@@ -5978,10 +5978,10 @@ class RenaultEvCenterPanel extends HTMLElement {
     money("d_tag", (t.tagliandi || 0) - (e.tagliandi || 0));
     money("t_bollo", t.bollo); money("e_bollo", e.bollo);
     money("d_bollo", (t.bollo || 0) - (e.bollo || 0));
-    money("t_tot", t.totale); money("e_tot", e.totale); money("d_tot", a.differenza);
+    const di = a.da_installazione;
+    money("t_tot", t.totale); money("e_tot", e.totale); money("d_tot", di && di.differenza !== null && di.differenza !== undefined ? di.differenza : a.differenza);
     money("fv_eur", a.fv_eur); money("fv_kwh", a.fv_kwh);
     // confronto "da installazione" (solo dati reali)
-    const di = a.da_installazione;
     money("i_diff", di ? di.differenza : null);
     money("i_term", di ? di.termica : null);
     money("i_ele", di ? di.elettrica : null);
@@ -6011,7 +6011,7 @@ class RenaultEvCenterPanel extends HTMLElement {
       bar.innerHTML = row("🔴 Auto termica", t.totale, "#e05555")
         + row("🟢 Auto elettrica", e.totale, "#22c55e")
         + `<div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between">
-             <b>💚 Risparmio</b><b style="color:var(--accent);font-size:19px">${this._fmtMoney(a.differenza, 2)} ${this._moneyUnit()}</b></div>`;
+             <b>💚 Risparmio</b><b style="color:var(--accent);font-size:19px">${this._fmtMoney(di && di.differenza !== null && di.differenza !== undefined ? di.differenza : a.differenza, 2)} ${this._moneyUnit()}</b></div>`;
     }
   }
   _wb_state_txt() {
