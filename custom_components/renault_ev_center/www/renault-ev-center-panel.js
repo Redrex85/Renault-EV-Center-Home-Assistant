@@ -6394,7 +6394,7 @@ class RenaultEvCenterPanel extends HTMLElement {
           const nm = NOMI_MESI()[parseInt(m, 10) - 1] || m;
           return `<details class="mese" data-tk="${y}-${m}" ${op(`${y}-${m}`, `${y}-${m}` === lastKey)}>
             <summary>▼ ${nm} <span class="tr">${rs.length} ${_pl(rs.length, "giorni")} · <b>${this._i(this._distV(kmM))} ${this._distUnit()}</b></span></summary>
-            ${rs.map((r) => `<div class="giorno">• <b>${this._d(r.data)}</b> — ${this._fmtDist(r.km, 1)} ${this._distUnit()} <span class="badge">${this._fmtMoney(effOf(r), 1)} ${this._moneyUnit()}</span> · ${this._fmtMoney(r.costo, 2)} ${this._moneyUnit()}</div>`).join("")}
+            ${rs.map((r) => `<div class="giorno">• <b>${this._d(r.data)}</b> — ${this._fmtDist(r.km, 1)} ${this._distUnit()} <span class="badge">${this._fmtEff(effOf(r), 1)} ${this._effUnit()}</span> · ${this._fmtMoney(r.costo, 2)} ${this._moneyUnit()}</div>`).join("")}
           </details>`;
         }).join("")}
       </details>`;
