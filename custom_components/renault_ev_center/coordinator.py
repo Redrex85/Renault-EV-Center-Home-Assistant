@@ -1572,6 +1572,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 if _inst.get("odometer") != _man:
                     _inst["odometer"] = _man
                     _inst["date"] = _inst.get("date") or today_key
+                _inst.pop("mode", None)
             elif _man == 0:
                 # 0 = dall'inizio vita auto: conta tutti i km, cresce col contachilometri
                 if _f(_inst.get("odometer")) != 0.0 or _inst.get("mode") != "birth":
@@ -1761,8 +1762,8 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             # con 10000 km: quei km non sono tuoi, il costo termico va sui tuoi).
             _base0 = _f(self.store.data.get("install", {}).get("odometer"))
             # 0 = dall'inizio vita auto (tutti i km); 1 = sentinel installazione; >=100 = baseline manuale
-            if _base0 == 0 and _f(self.store.data.get("install", {}).get("mode")) == "birth":
-                km_tot = odometer
+            if _f(self.store.data.get("install", {}).get("mode")) == "birth":
+                km_tot = odometer if _base0 == 0 else max(0.0, odometer - _base0)
             elif 100 <= _base0 < odometer:
                 km_tot = odometer - _base0
             else:
@@ -1884,8 +1885,8 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             _odo_base = _f(_inst.get("odometer"))
             savings["install_odometer"] = 0.0 if _inst_mode == "birth" else (round(_odo_base, 1) if _odo_base > 0 else None)
             savings["install_date"] = _inst.get("date") or None
-            _birth = _inst_mode == "birth"
-            _base_ok = (_birth and odometer > 0) or (_odo_base >= 100 and odometer > _odo_base)
+            _birth = _inst_mode == "birth" and _odo_base == 0
+            _base_ok = (_birth and odometer > 0) or (not _birth and _odo_base >= 100 and odometer > _odo_base)
             if _base_ok:
                 km_i = odometer if _birth else (odometer - _odo_base)
                 termica_i = km_i * litri_100 * _prezzo_of(lambda d: True) / 100.0

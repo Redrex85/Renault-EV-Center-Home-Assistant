@@ -1,10 +1,11 @@
 ## 1.1.46 - Fix display/pannello, notifiche e risparmi
 
-- **Fix garbling UI pannello**: riparate emoji/bandiere/label corrotte in "Aspetto e lingua", "Unit? e visualizzazione" e automazioni (es. "Auto pronta"). Ripuliti anche artefatti `?` da formattazione errata.
-- **Fix formattazione unit?**: corretti casi in cui km/kWh/kWh/100km/% venivano mostrati come valuta (es. tabella Salute batteria, viaggi/statistiche).
+- **Fix garbling UI pannello**: riparate emoji/bandiere/label corrotte in "Aspetto e lingua", "Unità e visualizzazione" e automazioni (es. "Auto pronta"). Ripuliti anche artefatti `?` da formattazione errata.
+- **Fix formattazione unità**: corretti casi in cui km/kWh/kWh/100km/% venivano mostrati come valuta (es. tabella Salute batteria, viaggi/statistiche).
 - **Notifica avvio ricarica**: usa il nome auto configurato (es. "Megane") invece di "{cap}-kWh".
 - **Notifica auto pronta**: nuovo orario configurabile `notify_ready_time` in opzioni (default 21:00), accanto al riepilogo giornaliero.
-- **Fix risparmi `install_odo=0` (birth)**: il confronto `da_installazione` ora viene calcolato anche in modalit? "dall'inizio vita auto" (baseline 0, km = odometro totale).
+- **Fix risparmi `install_odo=0` (birth)**: il confronto `da_installazione` ora viene calcolato anche in modalità "dall'inizio vita auto" (baseline 0, km = odometro totale); hardening baseline `_man==0`/`mode=birth`, `km_tot`, `_base_ok`.
+
 
 ## 1.1.45 - Partenze apprese, shadow mode, unit? display e fix risparmi
 
