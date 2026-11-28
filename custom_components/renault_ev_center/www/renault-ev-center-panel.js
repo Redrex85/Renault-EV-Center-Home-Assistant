@@ -20,7 +20,7 @@
  */
 
 /** Versione compilata: usata per l'auto-refresh quando l'integrazione viene aggiornata. */
-const REC_VER = "1.1.49-beta";
+const REC_VER = "1.1.50-beta";
 let _recVerChecked = false;
 /** timestamp del caricamento pagina: cache-busting della foto utente senza flicker */
 const _REC_PAGE_TS = Date.now();
@@ -3968,6 +3968,10 @@ class RenaultEvCenterPanel extends HTMLElement {
         return (typeof k === "number" && k > 0) ? k * 100 : c100;
       }
       case "risp_netto_tot": {
+        const s = S._sensorByPrefix("risparmio_totale_vs");
+        const a = s && s.attributes ? s.attributes : null;
+        const di = a && a.da_installazione;
+        if (a && a.install_odometer === 0 && di && typeof di.differenza === "number") return di.differenza;
         const vs = [S._field("risp_tot"), S._field("risp_tagliandi"), S._field("risp_bollo")].filter((v) => typeof v === "number");
         return vs.length ? vs.reduce((a, v) => a + v, 0) : null;
       }
@@ -6651,8 +6655,8 @@ const PAGES = () => ({
     <div class="card"><h3>${_t("h3_efficienza", "Efficienza")}</h3>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
         <div style="text-align:center"><div class="big" style="font-size:24px;color:var(--accent)" data-f="perc_100km" data-dec="1">—</div><div style="color:var(--muted);font-size:10.5px">% batt./100km</div></div>
-        <div style="text-align:center"><div class="big" style="font-size:24px" data-f="costo_km" data-dec="3">—</div><div style="color:var(--muted);font-size:10.5px">costo/km</div></div>
-        <div style="text-align:center"><div class="big" style="font-size:24px" data-f="costo_100" data-dec="2">—</div><div style="color:var(--muted);font-size:10.5px">costo/100km</div></div>
+        <div style="text-align:center"><div class="big" style="font-size:24px" data-f="costo_km" data-dec="3">—</div><div style="color:var(--muted);font-size:10.5px">€/km</div></div>
+        <div style="text-align:center"><div class="big" style="font-size:24px" data-f="costo_100" data-dec="2">—</div><div style="color:var(--muted);font-size:10.5px">€/100km</div></div>
       </div>
       <div style="margin-top:10px">
         <div class="row"><span>${_t("lbl_viaggio_in_corso", "Viaggio in corso")}</span><b data-f="trip_attivo">—</b></div>
@@ -7108,7 +7112,7 @@ const PAGES = () => ({
       <div class="inp"><span>${_t("lbl_currency", "Valuta")}</span>
         <select data-disp="cur" style="width:150px"><option value="EUR">? EUR</option><option value="GBP">? GBP</option></select></div>
       <div class="inp"><span>${_t("lbl_fx_gbp", "Tasso EUR→GBP")}</span>
-        <input data-disp="fx" type="number" step="0.0001" min="0.1" max="5" style="width:110px"><span class="u">?/?</span></div>
+        <input data-disp="fx" type="number" step="0.0001" min="0.1" max="5" style="width:110px"><span class="u">£/€</span></div>
       <div class="inp"><span>${_t("lbl_dec_sep", "Separatore decimali")}</span>
         <select data-disp="dec" style="width:150px">
           <option value="locale">${_t("opt_dec_locale", "Locale (lingua)")}</option>
