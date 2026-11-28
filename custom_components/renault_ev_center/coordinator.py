@@ -48,6 +48,7 @@ from .const import (
     CONF_NOTIFY_SERVICE,
     CONF_RESERVE_KM,
     CONF_NOTIFY_SUMMARY_TIME,
+    CONF_NOTIFY_READY_TIME,
     CONF_NOTIFY_TEXTS,
     CONF_ODOMETER,
     CONF_NOTIFY_CHARGE_START,
@@ -59,6 +60,7 @@ from .const import (
     DEFAULT_LOW_SOC_DAYS,
     DEFAULT_NOTIFY_SCADENZE_TIME,
     DEFAULT_NOTIFY_SUMMARY_TIME,
+    DEFAULT_NOTIFY_READY_TIME,
     WEEKDAYS,
     CONF_GSE_ENABLED,
     CONF_GSE_WPA,
@@ -343,7 +345,7 @@ def _charge_split(c: dict[str, Any]) -> tuple[float, float, float, float]:
 _NOTIFY_L10N: dict[str, dict[str, str]] = {
     "it": {
         "cs_title": "⚡ Ricarica avviata",
-        "cs_msg": "La {cap:.0f}-kWh si sta caricando.\nTipo: {tipo}\nBatteria: {soc}%",
+        "cs_msg": "La {nome} si sta caricando.\nTipo: {tipo}\nBatteria: {soc}%",
         "lb_title": "⚠️ Batteria bassa",
         "lb_msg": "Batteria al {soc}% ({rng} km).\nCollega la wallbox!",
         "bal_title": "🏠 Bilanciamento casa",
@@ -374,7 +376,7 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
     },
     "en": {
         "cs_title": "⚡ Charging started",
-        "cs_msg": "The {cap:.0f}-kWh is charging.\nType: {tipo}\nBattery: {soc}%",
+        "cs_msg": "{nome} is charging.\nType: {tipo}\nBattery: {soc}%",
         "lb_title": "⚠️ Low battery",
         "lb_msg": "Battery at {soc}% ({rng} km).\nPlug in the wallbox!",
         "bal_title": "🏠 Home balancing",
@@ -405,7 +407,7 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
     },
     "fr": {
         "cs_title": "⚡ Recharge démarrée",
-        "cs_msg": "La {cap:.0f} kWh se recharge.\nType : {tipo}\nBatterie : {soc} %",
+        "cs_msg": "{nome} est en charge.\nType : {tipo}\nBatterie : {soc} %",
         "lb_title": "⚠️ Batterie faible",
         "lb_msg": "Batterie à {soc} % ({rng} km).\nBranchez la wallbox !",
         "bal_title": "🏠 Équilibrage maison",
@@ -683,6 +685,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         self.notify_days = int(_f(opts.get(CONF_NOTIFY_DAYS), 30))
         # ora (HH:MM) dalle quali partono le notifiche "a orario": riepilogo e scadenze
         self.notify_summary_time = str(opts.get(CONF_NOTIFY_SUMMARY_TIME) or DEFAULT_NOTIFY_SUMMARY_TIME)[:5]
+        self.notify_ready_time = str(opts.get(CONF_NOTIFY_READY_TIME) or DEFAULT_NOTIFY_READY_TIME)[:5]
         self.notify_scadenze_time = str(opts.get(CONF_NOTIFY_SCADENZE_TIME) or DEFAULT_NOTIFY_SCADENZE_TIME)[:5]
         self.tagliando_mode = str(opts.get(CONF_TAGLIANDO_MODE) or "km")
         self.tagliando_data = str(opts.get(CONF_TAGLIANDO_DATA) or "")
@@ -1877,11 +1880,14 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             # È il numero PIÙ AFFIDABILE: entrambi i lati nascono da dati reali
             # (km percorsi con l'integrazione attiva vs ricariche registrate), zero input manuale.
             _inst = self.store.data.get("install", {})
+            _inst_mode = str(_inst.get("mode") or "")
             _odo_base = _f(_inst.get("odometer"))
-            savings["install_odometer"] = 0.0 if str(self.store.data.get("install", {}).get("mode")) == "birth" else (round(_odo_base, 1) if _odo_base > 0 else None)
+            savings["install_odometer"] = 0.0 if _inst_mode == "birth" else (round(_odo_base, 1) if _odo_base > 0 else None)
             savings["install_date"] = _inst.get("date") or None
-            if _odo_base > 0 and odometer > _odo_base:
-                km_i = odometer - _odo_base
+            _birth = _inst_mode == "birth"
+            _base_ok = (_birth and odometer > 0) or (_odo_base >= 100 and odometer > _odo_base)
+            if _base_ok:
+                km_i = odometer if _birth else (odometer - _odo_base)
                 termica_i = km_i * litri_100 * _prezzo_of(lambda d: True) / 100.0
                 elettrica_i = _f(savings.get("elettrico_totale"))  # solo ricariche registrate
                 savings["da_installazione"] = {
@@ -3704,7 +3710,12 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 self.persist(force=True)
             return
 
-        if now.hour < 20:                   # la sera, quando si decide se collegare
+        rt = str(getattr(self, "notify_ready_time", "21:00") or "21:00")
+        try:
+            rh, rm = (int(x) for x in rt.split(":")[:2])
+        except Exception:
+            rh, rm = 21, 0
+        if (now.hour, now.minute) < (rh, rm):  # ora notifica auto pronta configurabile
             return
         if str(counters.get("last_ready") or "") == now.date().isoformat():
             return
@@ -4066,9 +4077,10 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         # --- avvio / fine ricarica ------------------------------------------------
         if events.get("charge_started") and self._switch_on("notify_start"):
             zona = data.get("tipo_ricarica", "")
+            nome_auto = self.entry.data.get(CONF_NAME) or self.entry.options.get(CONF_NAME) or self.entry.title or "Auto"
             await self._send_notify(
                 self._tr("cs_title"),
-                self._tr("cs_msg", cap=data.get('capacity', 60), tipo=zona,
+                self._tr("cs_msg", nome=nome_auto, tipo=zona,
                          soc=data.get('battery')),
             )
         # --- fine ricarica: notifica NATIVA (nessuna automazione da creare) --------

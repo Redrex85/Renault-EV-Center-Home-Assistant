@@ -227,7 +227,8 @@
               "low_soc_start": "Početak vremenskog prozora",
               "low_soc_end": "Kraj vremenskog prozora",
               "low_soc_days": "Dani u tjednu",
-              "reserve_km": "Rezervni km uvijek spremni (minimum tipi?nog dana)"
+              "reserve_km": "Rezervni km uvijek spremni (minimum tipi?nog dana)",
+              "notify_ready_time": "Vrijeme obavijesti auto spreman"
             }
           },
           "advanced": {
@@ -445,7 +446,8 @@
               "low_soc_start": "Početak vremenskog prozora",
               "low_soc_end": "Kraj vremenskog prozora",
               "low_soc_days": "Dani u tjednu",
-              "reserve_km": "Rezervni km uvijek spremni (minimum tipi?nog dana)"
+              "reserve_km": "Rezervni km uvijek spremni (minimum tipi?nog dana)",
+              "notify_ready_time": "Vrijeme obavijesti auto spreman"
             }
           },
           "advanced": {

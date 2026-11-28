@@ -227,7 +227,8 @@
               "low_soc_start": "Beginn des Zeitfensters",
               "low_soc_end": "Ende des Zeitfensters",
               "low_soc_days": "Wochentage",
-              "reserve_km": "Reserve-km immer bereit (Minimum eines typischen Tages)"
+              "reserve_km": "Reserve-km immer bereit (Minimum eines typischen Tages)",
+              "notify_ready_time": "Uhrzeit Benachrichtigung Auto bereit"
             }
           },
           "advanced": {
@@ -445,7 +446,8 @@
               "low_soc_start": "Beginn des Zeitfensters",
               "low_soc_end": "Ende des Zeitfensters",
               "low_soc_days": "Wochentage",
-              "reserve_km": "Reserve-km immer bereit (Minimum eines typischen Tages)"
+              "reserve_km": "Reserve-km immer bereit (Minimum eines typischen Tages)",
+              "notify_ready_time": "Uhrzeit Benachrichtigung Auto bereit"
             }
           },
           "advanced": {

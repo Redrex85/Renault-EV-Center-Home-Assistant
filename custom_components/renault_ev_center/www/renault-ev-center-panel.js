@@ -20,7 +20,7 @@
  */
 
 /** Versione compilata: usata per l'auto-refresh quando l'integrazione viene aggiornata. */
-const REC_VER = "1.1.45";
+const REC_VER = "1.1.46";
 let _recVerChecked = false;
 /** timestamp del caricamento pagina: cache-busting della foto utente senza flicker */
 const _REC_PAGE_TS = Date.now();
@@ -5093,8 +5093,8 @@ class RenaultEvCenterPanel extends HTMLElement {
       const rows = this._list(this._sid(tb.dataset.attrList));
       tb.innerHTML = rows.slice(0, 8).map((r) =>
         `<tr><td>${_esc(r.zona ?? r.nome ?? r.rotta ?? r.tipo ?? "—")}</td><td>${_esc(r.viaggi ?? r.n ?? "—")}</td>
-        <td>${this._fmtMoney(parseFloat(r.km ?? 0), 1)} ${this._moneyUnit()}</td>
-        <td><span class="badge">${this._fmtMoney(parseFloat(r.kwh_100km ?? r.efficienza ?? r.eff ?? 0), 1)} ${this._moneyUnit()}</span></td></tr>`).join("")
+        <td>${this._fmtDist(parseFloat(r.km ?? 0), 1)} ${this._distUnit()}</td>
+        <td><span class="badge">${this._fmtEff(parseFloat(r.kwh_100km ?? r.efficienza ?? r.eff ?? 0), 1)} ${this._effUnit()}</span></td></tr>`).join("")
         || `<tr><td colspan="4" style="color:var(--muted)">Nessun dato</td></tr>`;
     });
     this._tableRotte(root);
@@ -6016,7 +6016,7 @@ class RenaultEvCenterPanel extends HTMLElement {
   }
   _wb_state_txt() {
     const p = this._num(this._sid("wallbox_potenza"), "sensor.wallbox_instant_power", this._car("sensor", "battery_charger_power"));
-    if (p !== null) return p > 0 ? `${this._fmtMoney(p, 2)} ${this._moneyUnit()} kW` : "Inattiva";
+    if (p !== null) return p > 0 ? `${this._fmt(p, 2)} kW` : "Inattiva";
     const b = this._st(this._sid("wallbox"), `binary_sensor.wallbox_${this._cfg.car}`, this._car("binary_sensor", "wallbox"), this._car("binary_sensor", "charging"));
     if (!b) return "—";
     const v = this._slug(b.state);
@@ -6055,12 +6055,12 @@ class RenaultEvCenterPanel extends HTMLElement {
     const head = document.createElement("div");
     head.dataset.c = "bars7-head";
     head.style.cssText = "font-size:11.5px;color:var(--muted);margin-bottom:8px";
-    head.textContent = `7 ${_ui("giorni")}: ${this._i(this._distV(totKm))} ${this._distUnit()} · ${this._fmtMoney(totKwh, 1)} ${this._moneyUnit()} kWh` +
-      (media > 0 ? ` · media ${this._fmtMoney(media, 2)} ${this._moneyUnit()} km/kWh` : "");
+    head.textContent = `7 ${_ui("giorni")}: ${this._i(this._distV(totKm))} ${this._distUnit()} · ${this._fmt(totKwh, 1)} kWh` +
+      (media > 0 ? ` · media ${this._fmt(media, 2)} km/kWh` : "");
     box.parentElement.insertBefore(head, box);
     box.innerHTML = data.map((d) => {
       const h = d.km > 0 ? Math.round((d.km / max) * 100) : 2;
-      const tip = `${d.km} km · ${this._fmtMoney(d.kwh, 2)} ${this._moneyUnit()} kWh · ${this._fmtMoney(d.eff, 1)} ${this._moneyUnit()} kWh/100km${d.pct ? " · " + d.pct + "% usata" : ""}`;
+      const tip = `${d.km} km · ${this._fmt(d.kwh, 2)} kWh · ${this._fmt(d.eff, 1)} kWh/100km${d.pct ? " · " + d.pct + "% usata" : ""}`;
       return `<div title="${tip}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%">
         <span style="font-size:10px;font-weight:700;color:var(--txt)">${d.km > 0 ? Math.round(d.km) : ""}</span>
         <div style="width:100%;background:var(--accent);opacity:.85;border-radius:4px 4px 0 0;height:${h}%"></div>
@@ -6152,9 +6152,9 @@ class RenaultEvCenterPanel extends HTMLElement {
           <td>${r ? this._fmt(pub, 1) + " kWh" : (futuro ? "" : "0,0 kWh")}</td>
           <td>${r && km ? this._i(this._distV(km)) + " " + this._distUnit() : (futuro ? "attesa" : "0 km")}</td></tr>`;
       }).join("");
-      return `<details class="anno" data-mk="${y}" ${op(y)}><summary><span class="tr">${y} · ${this._fmtMoney(tC, 2)} ${this._moneyUnit()} € · ${this._fmtMoney(tK, 1)} ${this._moneyUnit()} kWh · ${_ui("FV")} ${this._fmtMoney(tFv, 1)} ${this._moneyUnit()} · ${_ui("Bat")} ${this._fmtMoney(tBat, 1)} ${this._moneyUnit()} · ${_ui("Pub")} ${this._fmtMoney(tPub, 1)} ${this._moneyUnit()} · ${this._i(this._distV(tKm))} ${this._distUnit()}</span></summary>
+      return `<details class="anno" data-mk="${y}" ${op(y)}><summary><span class="tr">${y} · ${this._fmtMoney(tC, 2)} ${this._moneyUnit()} € · ${this._fmt(tK, 1)} kWh · ${_ui("FV")} ${this._fmtMoney(tFv, 1)} ${this._moneyUnit()} · ${_ui("Bat")} ${this._fmtMoney(tBat, 1)} ${this._moneyUnit()} · ${_ui("Pub")} ${this._fmtMoney(tPub, 1)} ${this._moneyUnit()} · ${this._i(this._distV(tKm))} ${this._distUnit()}</span></summary>
         <table><tr><th>Mese</th><th>Costo</th><th>Ricaricati</th><th>Ricariche FV</th><th>Batteria FV</th><th>Ricariche Pubbliche</th><th>KM</th></tr>${rows}
-        <tr class="totrow"><td>${_ui("TOTALE")}</td><td>${this._fmtMoney(tC, 2)} ${this._moneyUnit()} €</td><td>${this._fmtMoney(tK, 1)} ${this._moneyUnit()} kWh</td><td>${this._fmtMoney(tFv, 1)} ${this._moneyUnit()} kWh</td><td>${this._fmtMoney(tBat, 1)} ${this._moneyUnit()} kWh</td><td>${this._fmtMoney(tPub, 1)} ${this._moneyUnit()} kWh</td><td>${this._i(this._distV(tKm))} ${this._distUnit()}</td></tr></table></details>`;
+        <tr class="totrow"><td>${_ui("TOTALE")}</td><td>${this._fmtMoney(tC, 2)} ${this._moneyUnit()} €</td><td>${this._fmt(tK, 1)} kWh</td><td>${this._fmt(tFv, 1)} kWh</td><td>${this._fmt(tBat, 1)} kWh</td><td>${this._fmt(tPub, 1)} kWh</td><td>${this._i(this._distV(tKm))} ${this._distUnit()}</td></tr></table></details>`;
     }).join("") || `<div style="color:var(--muted)">${_ui("Nessun dato per l'anno scelto")}</div>`;
     box.querySelectorAll("details[data-mk]").forEach((d) => {
       d.addEventListener("toggle", () => { this._mesiOpen[d.dataset.mk] = d.open; });
@@ -6214,9 +6214,9 @@ class RenaultEvCenterPanel extends HTMLElement {
         ? `${Math.round(r.batteria_inizio)}% → ${Math.round(r.batteria_fine)}%`
         : (d !== undefined && d !== null ? d + "%" : "—");
       return `<tr><td>${this._d(r.data)}</td>        <td>${r.stima_orario ? "≈ " : ""}${r.ora_inizio ?? "—"}${r.ora_fine ? "–" + r.ora_fine : ""}</td>
-        <td><b>${this._fmtMoney(parseFloat(r.km ?? r.chilometri ?? 0), 1)} ${this._moneyUnit()}</b></td>
-        <td>${soc}</td><td>${d !== undefined && d !== null ? d + "%" : "—"}</td><td>${this._fmtMoney(parseFloat(r.kwh_consumati ?? r.kwh ?? 0), 2)} ${this._moneyUnit()}</td>
-        <td><span class="badge">${this._fmtMoney(parseFloat(eff ?? 0), 1)} ${this._moneyUnit()}</span></td>
+        <td><b>${this._fmtDist(parseFloat(r.km ?? r.chilometri ?? 0), 1)} ${this._distUnit()}</b></td>
+        <td>${soc}</td><td>${d !== undefined && d !== null ? d + "%" : "—"}</td><td>${this._fmt(parseFloat(r.kwh_consumati ?? r.kwh ?? 0), 2)} kWh</td>
+        <td><span class="badge">${this._fmtEff(parseFloat(eff ?? 0), 1)} ${this._effUnit()}</span></td>
         <td>${this._fmtMoney(parseFloat(r.costo_stimato ?? r.costo ?? 0), 2)} ${this._moneyUnit()} €</td>
         <td>${_esc(this._zn(r.zona_partenza ?? r.ricarica_precedente))}${r.luogo_partenza ? `<br><span style="color:var(--muted);font-size:11px">${_esc(r.luogo_partenza)}${r.paese_partenza ? " · " + _esc(r.paese_partenza) : ""}</span>` : ""}</td>
         <td>${_esc(this._zn(r.zona_arrivo))}${r.luogo_arrivo ? `<br><span style="color:var(--muted);font-size:11px">${_esc(r.luogo_arrivo)}${r.paese_arrivo ? " · " + _esc(r.paese_arrivo) : ""}</span>` : ""}</td></tr>`;
@@ -6330,8 +6330,8 @@ class RenaultEvCenterPanel extends HTMLElement {
       const eff = r.efficienza !== undefined ? parseFloat(r.efficienza) : (rete > 0 && !isNaN(batt) ? batt / rete * 100 : NaN);
       const dsoc = (r.soc_end !== undefined && r.soc_start !== undefined) ? "+" + Math.round(r.soc_end - r.soc_start) + "%" : "—";
       return `<tr><td>${this._d(r.data)}</td><td>${dsoc}</td>
-        <td>${this._fmtMoney(rete, 2)} ${this._moneyUnit()}</td><td>${this._fmtMoney(batt, 2)} ${this._moneyUnit()}</td>
-        <td><span class="badge">${this._fmtMoney(eff, 1)} ${this._moneyUnit()}%</span></td></tr>`;
+        <td>${this._fmt(rete, 2)} kWh</td><td>${isNaN(batt) ? "?" : this._fmt(batt, 2) + " kWh"}</td>
+        <td><span class="badge">${isNaN(eff) ? "?" : this._fmt(eff, 1) + "%"}</span></td></tr>`;
     }).join("") || `<tr><td colspan="5" style="color:var(--muted)">${_ui("Nessuna sessione")}</td></tr>`;
   }
   _treeViaggi(root) {
@@ -6390,7 +6390,7 @@ class RenaultEvCenterPanel extends HTMLElement {
           const nm = NOMI_MESI()[parseInt(m, 10) - 1] || m;
           return `<details class="mese" data-tk="${y}-${m}" ${op(`${y}-${m}`, `${y}-${m}` === lastKey)}>
             <summary>▼ ${nm} <span class="tr">${rs.length} ${_pl(rs.length, "giorni")} · <b>${this._i(this._distV(kmM))} ${this._distUnit()}</b></span></summary>
-            ${rs.map((r) => `<div class="giorno">• <b>${this._d(r.data)}</b> — ${this._fmtMoney(r.km, 1)} ${this._moneyUnit()} km <span class="badge">${this._fmtMoney(effOf(r), 1)} ${this._moneyUnit()}</span> · ${this._fmtMoney(r.costo, 2)} ${this._moneyUnit()} €</div>`).join("")}
+            ${rs.map((r) => `<div class="giorno">• <b>${this._d(r.data)}</b> — ${this._fmtDist(r.km, 1)} ${this._distUnit()} <span class="badge">${this._fmtMoney(effOf(r), 1)} ${this._moneyUnit()}</span> · ${this._fmtMoney(r.costo, 2)} ${this._moneyUnit()} €</div>`).join("")}
           </details>`;
         }).join("")}
       </details>`;
@@ -6455,7 +6455,7 @@ class RenaultEvCenterPanel extends HTMLElement {
       // data-nostate: senza l'attributo mostra "—" invece dello STATO del sensore
       // (lo stato è in giorni: mostrarlo come "km" dava 35096 km fasulli)
       if (v === null) v = el.dataset.nostate ? "—" : (s ? s.state : "—");
-      if (typeof v === "object") v = v.rotta ? `${v.rotta} · ${this._fmtMoney(parseFloat(v.eff ?? 0), 1)} ${this._moneyUnit()} kWh/100km` : (v.value ?? v.testo ?? JSON.stringify(v));
+      if (typeof v === "object") v = v.rotta ? `${v.rotta} · ${this._fmt(parseFloat(v.eff ?? 0), 1)} kWh/100km` : (v.value ?? v.testo ?? JSON.stringify(v));
       el.textContent = String(v);
     });
   }

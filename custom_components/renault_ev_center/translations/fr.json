@@ -227,7 +227,8 @@
               "low_soc_start": "Début plage horaire",
               "low_soc_end": "Fin plage horaire",
               "low_soc_days": "Jours de la semaine",
-              "reserve_km": "Km de r?serve toujours pr?ts (minimum du jour type)"
+              "reserve_km": "Km de r?serve toujours pr?ts (minimum du jour type)",
+              "notify_ready_time": "Heure notification voiture pr?te"
             }
           },
           "advanced": {
@@ -445,7 +446,8 @@
               "low_soc_start": "Début plage horaire",
               "low_soc_end": "Fin plage horaire",
               "low_soc_days": "Jours de la semaine",
-              "reserve_km": "Km de r?serve toujours pr?ts (minimum du jour type)"
+              "reserve_km": "Km de r?serve toujours pr?ts (minimum du jour type)",
+              "notify_ready_time": "Heure notification voiture pr?te"
             }
           },
           "advanced": {

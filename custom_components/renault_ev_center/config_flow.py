@@ -92,6 +92,7 @@ from .const import (
     CONF_NOTIFY_SERVICE,
     CONF_RESERVE_KM,
     CONF_NOTIFY_SUMMARY_TIME,
+    CONF_NOTIFY_READY_TIME,
     CONF_TAGLIANDO_DATA,
     CONF_TAGLIANDO_MODE,
     CONF_NAME,
@@ -169,6 +170,7 @@ from .const import (
     DEFAULT_RESERVE_KM,
     DEFAULT_NOTIFY_SCADENZE_TIME,
     DEFAULT_NOTIFY_SUMMARY_TIME,
+    DEFAULT_NOTIFY_READY_TIME,
     DEFAULT_POLL_INTERVAL,
     DEFAULT_PRICE_HOME,
     DEFAULT_PRICE_PUBLIC,
@@ -587,6 +589,7 @@ def _settings_schema(defaults: dict[str, Any], lang: str = "it") -> vol.Schema:
             vol.Optional(CONF_NOTIFY_DAYS, default=defaults.get(CONF_NOTIFY_DAYS, DEFAULT_NOTIFY_DAYS)): NumberSelector(
                 NumberSelectorConfig(min=1, max=90, step=1, unit_of_measurement=_unit(lang, "gg"))),
             vol.Optional(CONF_NOTIFY_SUMMARY_TIME, default=defaults.get(CONF_NOTIFY_SUMMARY_TIME, DEFAULT_NOTIFY_SUMMARY_TIME)): TimeSelector(),
+            vol.Optional(CONF_NOTIFY_READY_TIME, default=defaults.get(CONF_NOTIFY_READY_TIME, DEFAULT_NOTIFY_READY_TIME)): TimeSelector(),
             vol.Optional(CONF_NOTIFY_SCADENZE_TIME, default=defaults.get(CONF_NOTIFY_SCADENZE_TIME, DEFAULT_NOTIFY_SCADENZE_TIME)): TimeSelector(),
             vol.Required(CONF_NOTIFY_CHARGE_START, default=defaults.get(CONF_NOTIFY_CHARGE_START, True)): BooleanSelector(),
             vol.Required(CONF_NOTIFY_CHARGE_END, default=defaults.get(CONF_NOTIFY_CHARGE_END, True)): BooleanSelector(),
