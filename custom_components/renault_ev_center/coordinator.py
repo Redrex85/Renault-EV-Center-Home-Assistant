@@ -1897,6 +1897,21 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                     "elettrica": round(elettrica_i, 2),
                     "differenza": round(termica_i - elettrica_i, 2),
                 }
+                # allinea il confronto "totale" alla baseline install_odo:
+                # 0 = tutti i km (odometro), 10000 = km da 10000 in poi
+                carb_corr = km_i * litri_100 * _prezzo_of(lambda d: True) / 100.0
+                savings["termica_totale"] = round(carb_corr, 2)
+                if "termica" in savings and isinstance(savings["termica"], dict):
+                    savings["termica"]["carburante"] = round(carb_corr, 2)
+                    savings["termica"]["totale"] = round(
+                        carb_corr + _f(savings["termica"].get("tagliandi"))
+                        + _f(savings["termica"].get("bollo")), 2)
+                _e_corr = _f(savings.get("elettrico_totale"))
+                savings["totale"] = round(carb_corr - _e_corr, 2)
+                if "elettrica" in savings and isinstance(savings["elettrica"], dict):
+                    savings["differenza"] = round(
+                        _f(savings["termica"].get("totale")) - _f(savings["elettrica"].get("totale")), 2)
+                savings["netto"] = savings["differenza"]
 
             # --- fotovoltaico: quanto hai risparmiato caricando col sole -----------
             kwh_fv = sum(_charge_split(c)[0] for c in charges)
