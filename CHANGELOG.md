@@ -1,3 +1,8 @@
+## 1.1.47 - Release stabile
+
+- Partenze apprese, shadow mode, notifiche auto pronta con orario configurabile, unità display, fix `install_odo` e calcolo carburante dalla baseline (`0` = tutti i km, `>=100` = da quel km).
+- Fix pannello: simboli valuta, unità costo/km e kWh/100km, scadenze km, archivio viaggi, formattazione valori.
+
 ## 1.1.47-beta - Beta di test (1.1.46 + fix)
 
 Beta per test prima di final. Include fix pannello `?`, unit? formattazione, `notify_ready_time`, nome auto notifica, `install_odo=0`/birth risparmi hardening. Non comandare wallbox con sistema apprendimento.
