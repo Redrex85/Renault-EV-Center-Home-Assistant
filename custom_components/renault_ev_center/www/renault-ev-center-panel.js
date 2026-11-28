@@ -5977,7 +5977,7 @@ class RenaultEvCenterPanel extends HTMLElement {
     money("t_carb", t.carburante); money("e_ric", e.ricariche);
     money("e_pre", e.ricariche_pre);
     root.querySelectorAll('[data-sv="pre_kwh"]').forEach((el) => { el.textContent = this._fmt(a.pre_kwh || 0, 1); });
-    money("d_carb", (t.carburante || 0) - ((e.ricariche || 0) + (e.ricariche_pre || 0)));
+    money("d_carb", (t.carburante || 0) - (e.ricariche || 0));
     money("t_tag", t.tagliandi); money("e_tag", e.tagliandi);
     money("d_tag", (t.tagliandi || 0) - (e.tagliandi || 0));
     money("t_bollo", t.bollo); money("e_bollo", e.bollo);
