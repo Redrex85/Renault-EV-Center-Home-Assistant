@@ -89,7 +89,7 @@
               "charging_entity": "Sensore/binary sensor in carica",
               "plug_entity": "Stato spina collegata (opzionale)",
               "location_entity": "Tracker GPS posizione auto (opzionale)",
-              "install_odo": "Chilometri all'attivazione (0 = dal giorno d'installazione, 1 = dall'inizio vita auto; usata: km alla data d'acquisto)"
+              "install_odo": "Chilometri all'attivazione ? 0 = dall'inizio vita auto (tutti i km), 1 = dal giorno d'installazione, ?100 = km odometro a quella data"
             }
           },
           "commands": {
@@ -226,7 +226,8 @@
               "low_soc_threshold": "% minima promemoria",
               "low_soc_start": "Inizio fascia oraria",
               "low_soc_end": "Fine fascia oraria",
-              "low_soc_days": "Giorni della settimana"
+              "low_soc_days": "Giorni della settimana",
+              "reserve_km": "Km di riserva sempre pronti (minimo del giorno tipico)"
             }
           },
           "advanced": {
@@ -306,7 +307,7 @@
               "charging_entity": "Sensore/binary sensor in carica",
               "plug_entity": "Stato spina collegata (opzionale)",
               "location_entity": "Tracker GPS posizione auto (opzionale)",
-              "install_odo": "Chilometri all'attivazione (0 = dal giorno d'installazione, 1 = dall'inizio vita auto; usata: km alla data d'acquisto)"
+              "install_odo": "Chilometri all'attivazione ? 0 = dall'inizio vita auto (tutti i km), 1 = dal giorno d'installazione, ?100 = km odometro a quella data"
             }
           },
           "commands": {
@@ -443,7 +444,8 @@
               "low_soc_threshold": "% minima promemoria",
               "low_soc_start": "Inizio fascia oraria",
               "low_soc_end": "Fine fascia oraria",
-              "low_soc_days": "Giorni della settimana"
+              "low_soc_days": "Giorni della settimana",
+              "reserve_km": "Km di riserva sempre pronti (minimo del giorno tipico)"
             }
           },
           "advanced": {
@@ -977,6 +979,9 @@
       },
       "notify_daily": {
         "name": "Riepilogo Giornaliero"
+      },
+      "notify_ready": {
+        "name": "Notifica auto pronta"
       }
     },
     "time": {

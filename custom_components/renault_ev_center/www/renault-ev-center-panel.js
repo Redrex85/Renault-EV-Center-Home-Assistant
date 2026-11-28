@@ -20,7 +20,7 @@
  */
 
 /** Versione compilata: usata per l'auto-refresh quando l'integrazione viene aggiornata. */
-const REC_VER = "1.1.44";
+const REC_VER = "1.1.45";
 let _recVerChecked = false;
 /** timestamp del caricamento pagina: cache-busting della foto utente senza flicker */
 const _REC_PAGE_TS = Date.now();
@@ -104,6 +104,17 @@ const I18N = {
     h3_sperimentazione_gse: "\u26A1 GSE trial",
     h3_bilanciamento_fotovoltaico: "\u2600\uFE0F Solar balancing",
     h3_lingua: "\u{1F310} Language",
+    h3_aspetto_lingua: "?? Aspetto e lingua",
+    h3_unita_visualizzazione: "?? Unit? e visualizzazione",
+    lbl_dist_unit: "Unit? distanza",
+    lbl_currency: "Valuta",
+    lbl_fx_gbp: "Tasso EUR?GBP",
+    lbl_dec_sep: "Separatore decimali",
+    opt_dec_locale: "Locale (lingua)",
+    opt_dec_comma: "Virgola (1.234,56)",
+    opt_dec_dot: "Punto (1,234.56)",
+    note_display_only: "Solo visualizzazione pannello: sensori e storico restano in km/?.",
+
     lbl_viaggio_in_corso: "Trip in progress",
     lbl_wallbox_ora: "⚡ Wallbox now",
     lbl_carburante_evitato: "Fuel avoided",
@@ -232,6 +243,7 @@ const I18N = {
    nt_start: "⚡ Charging started notification",
    nt_end: "🔋 Charging finished notification",
    nt_low: "⚠️ Low battery reminder",
+    nt_ready: "?? Car ready",
     lbl_prova_notifiche: "▶ Send a test notification (sample data)",
     note_nt_vars: "Variables: {zona} {kwh} {durata} {soc0} {soc1} {costo}. Empty = default text.",
     toast_notify_saved: "💾 Texts saved",
@@ -370,6 +382,17 @@ const I18N = {
     h3_sperimentazione_gse: "\u26A1 Expérimentation GSE",
     h3_bilanciamento_fotovoltaico: "\u2600\uFE0F Équilibrage solaire",
     h3_lingua: "\u{1F310} Langue",
+    h3_aspetto_lingua: "?? Apparence et langue",
+    h3_unita_visualizzazione: "?? Unit?s et affichage",
+    lbl_dist_unit: "Unit? de distance",
+    lbl_currency: "Devise",
+    lbl_fx_gbp: "Taux EUR?GBP",
+    lbl_dec_sep: "S?parateur d?cimal",
+    opt_dec_locale: "Locale (langue)",
+    opt_dec_comma: "Virgule (1.234,56)",
+    opt_dec_dot: "Point (1,234.56)",
+    note_display_only: "Affichage panneau uniquement : capteurs et historique restent en km/?.",
+
     lbl_viaggio_in_corso: "Trajet en cours",
     lbl_wallbox_ora: "⚡ Wallbox maintenant",
     lbl_carburante_evitato: "Carburant évité",
@@ -498,6 +521,7 @@ const I18N = {
    nt_start: "⚡ Notification début de charge",
    nt_end: "🔋 Notification fin de charge",
    nt_low: "⚠️ Rappel batterie faible",
+    nt_ready: "?? Voiture pr?te",
     lbl_prova_notifiche: "▶ Envoyer une notification de test (données d'exemple)",
     note_nt_vars: "Variables : {zona} {kwh} {durata} {soc0} {soc1} {costo}. Vide = texte par défaut.",
     toast_notify_saved: "💾 Textes enregistrés",
@@ -644,6 +668,17 @@ const I18N = {
     h3_sperimentazione_gse: "⚡ Prueba GSE",
     h3_bilanciamento_fotovoltaico: "☀️ Balanceo solar",
     h3_lingua: "🌐 Idioma",
+    h3_aspetto_lingua: "?? Aspecto e idioma",
+    h3_unita_visualizzazione: "?? Unidades y visualizaci?n",
+    lbl_dist_unit: "Unidad de distancia",
+    lbl_currency: "Moneda",
+    lbl_fx_gbp: "Tasa EUR?GBP",
+    lbl_dec_sep: "Separador decimal",
+    opt_dec_locale: "Local (idioma)",
+    opt_dec_comma: "Coma (1.234,56)",
+    opt_dec_dot: "Punto (1,234.56)",
+    note_display_only: "Solo visualizaci?n del panel: sensores e historial siguen en km/?.",
+
     lbl_viaggio_in_corso: "Viaje en curso",
     lbl_wallbox_ora: "⚡ Wallbox ahora",
     lbl_carburante_evitato: "Combustible evitado",
@@ -772,6 +807,7 @@ const I18N = {
    nt_start: "⚡ Notificación inicio de carga",
    nt_end: "🔋 Notificación fin de carga",
    nt_low: "⚠️ Recordatorio batería baja",
+    nt_ready: "?? Coche listo",
     lbl_prova_notifiche: "▶ Enviar una notificación de prueba (datos de ejemplo)",
     note_nt_vars: "Variables: {zona} {kwh} {durata} {soc0} {soc1} {costo}. Vacío = texto por defecto.",
     toast_notify_saved: "💾 Textos guardados",
@@ -918,6 +954,17 @@ const I18N = {
     h3_sperimentazione_gse: "⚡ GSE-Test",
     h3_bilanciamento_fotovoltaico: "☀️ Solarausgleich",
     h3_lingua: "🌐 Sprache",
+    h3_aspetto_lingua: "?? Darstellung & Sprache",
+    h3_unita_visualizzazione: "?? Einheiten & Anzeige",
+    lbl_dist_unit: "Entfernungseinheit",
+    lbl_currency: "W?hrung",
+    lbl_fx_gbp: "EUR?GBP-Kurs",
+    lbl_dec_sep: "Dezimaltrennzeichen",
+    opt_dec_locale: "Locale (Sprache)",
+    opt_dec_comma: "Komma (1.234,56)",
+    opt_dec_dot: "Punkt (1,234.56)",
+    note_display_only: "Nur Panel-Anzeige: Sensoren und Verlauf bleiben in km/?.",
+
     lbl_viaggio_in_corso: "Fahrt läuft",
     lbl_wallbox_ora: "⚡ Wallbox jetzt",
     lbl_carburante_evitato: "Vermiedener Kraftstoff",
@@ -1046,6 +1093,7 @@ const I18N = {
    nt_start: "⚡ Benachrichtigung Ladebeginn",
    nt_end: "🔋 Benachrichtigung Ladeende",
    nt_low: "⚠️ Erinnerung niedrige Batterie",
+    nt_ready: "?? Auto bereit",
     lbl_prova_notifiche: "▶ Testbenachrichtigung senden (Beispieldaten)",
     note_nt_vars: "Variablen: {zona} {kwh} {durata} {soc0} {soc1} {costo}. Leer = Standardtext.",
     toast_notify_saved: "💾 Texte gespeichert",
@@ -3256,7 +3304,7 @@ const PHRASES = [
 ];
 
 // --- Hrvatski prijevod (hr) ---
-I18N.hr = {"nav_p1":"Pregled","nav_p2":"Vožnje","nav_p3":"Statistika","nav_p4":"Punjenja","nav_p11":"Wallbox","nav_p5":"Zdravlje baterije","nav_p6":"Održavanje","nav_p7":"Uštede","nav_p8":"Dodatno","nav_p9":"Automatizacije","nav_p10":"Postavke","h3_comandi_renault":"Renault naredbe","h3_efficienza":"Učinkovitost","h3_oggi_a_colpo_d_occhio":"Danas ukratko","h3_ultima_ricarica":"Zadnje punjenje","h3_km_percorsi_7_giorni":"📈 Prijeđeni km (7 dana)","h3_cronologia_posizione":"📍 Povijest lokacija","h3_automazioni_attive":"🤖 Aktivne automatizacije","h3_scadenze_e_manutenzione":"🔧 Rokovi i održavanje","h3_archivio":"Arhiva","h3_dettaglio_viaggi_recenti":"Detalji nedavnih vožnji","h3_energia_caricata_differenziata":"Napunjena energija po izvoru","h3_percorrenza":"Kilometraža","h3_rotte_consumo_per_zona":"Rute (potrošnja po području)","h3_storico_mensile_tutti_gli_anni":"Mjesečna povijest (sve godine)","h3_aggiungi_ricarica_manuale":"➕ Dodaj ručno punjenje","h3_distribuzione_ricariche":"📊 Raspodjela punjenja","h3_storico_ricariche":"Povijest punjenja","h3_soh_ufficiale":"Službeni SOH ✏️","h3_soh_stimato":"Procijenjeni SOH","h3_kwh_per_1":"kWh po 1 %","h3_dove_finisce_l_energia":"Kamo odlazi energija","h3_sessioni_analizzate":"Analizirana punjenja","h3_tagliando":"🔧 Servis","h3_cambio_gomme":"🛞 Zamjena guma","h3_assicurazione":"🛡️ Osiguranje","h3_registra_intervento":"➕ Upiši održavanje","h3_interventi_registrati":"📋 Upisani servisi","h3_risparmio_manutenzione":"🏆 Ušteda na održavanju","h3_termica_vs_elettrica":"⚖️ Fosilno vs električno","h3_confronto_costi":"📊 Usporedba troškova","h3_risparmio_per_periodo":"📅 Ušteda po razdoblju","h3_fotovoltaico":"☀️ Solar","h3_come_si_calcola":"ℹ️ Kako se računa","h3_affidabilità_del_confronto":"🎯 Pouzdanost usporedbe","h3_vampire_drain":"🔋 Gubitak u mirovanju","h3_co2_evitata":"🌍 Izbjegnuti CO2","h3_scadenze":"📅 Rokovi","h3_meteo_vs_consumi":"🌦️ Vrijeme vs potrošnja","h3_top_e_stop_mese":"🏆 Najbolje i najgore · mjesec","h3_consumi_vs_temperatura":"🌡️ Potrošnja vs temperatura","h3_consumi_per_fascia":"📊 Potrošnja po dobu dana","h3_trend_mensile_kwh_100km":"📈 Mjesečni trend kWh/100 km","h3_efficienza_per_zona":"📍 Učinkovitost po području","h3_vampire_drain_7_gg":"🔋 Gubitak u mirovanju (7 dana)","h3_costo_ricarica_mese":"💶 Trošak punjenja · mjesec","h3_prezzo_medio_kwh":"⚡ Prosječna cijena €/kWh","h3_risparmio_vs_termica":"💰 Ušteda vs fosilno","h3_orario_di_partenza":"🕐 Vrijeme polaska","h3_note":"ℹ️ Napomene","h3_notifiche":"Obavijesti","h3_programma_ricarica":"⏰ Raspored punjenja","h3_programma_clima":"❄️ Raspored klime","h3_avviso_batteria_bassa":"🔔 Upozorenje: prazna baterija","h3_come_si_cambiano_i_parametri":"Kako mijenjati postavke","h3_prezzi_energia":"Cijene energije","h3_batteria":"Baterija","h3_reset_e_export":"Reset i izvoz","h3_palette_colori_renault":"🎨 Paleta (Renault boje)","h3_automazioni":"🤖 Automatizacije","h3_stato_wallbox":"🔌 Stanje wallboxa","h3_sessione_corrente":"⏱️ Trenutno punjenje","h3_stima_ricarica":"⏱️ Procjena punjenja","h3_potenza_wallbox_48_h":"⚡ Snaga wallboxa (48 h)","h3_bilanciamento_casa":"🏠 Balansiranje kućne potrošnje","h3_sperimentazione_gse":"⚡ GSE pokus","h3_bilanciamento_fotovoltaico":"☀️ Solarno balansiranje","h3_lingua":"🌐 Jezik","lbl_viaggio_in_corso":"Vožnja u tijeku","lbl_wallbox_ora":"⚡ Wallbox sada","lbl_carburante_evitato":"Ušteđeno gorivo","lbl_tagliandi":"+ Servisi","lbl_bollo":"+ Cestarina","lbl_consumata_oggi":"🔴 Potrošeno danas","lbl_kwh_usati_oggi":"🔋 kWh potrošeno danas","lbl_km_oggi":"🚗 Km danas","lbl_ricaricati_oggi":"⚡ Napunjeno danas","lbl_ricariche_oggi":"💰 Punjenja danas","lbl_ricariche_mensili":"💰 Punjenja ovaj mjesec","lbl_data":"Datum","lbl_energia":"Energija","lbl_batteria":"Baterija","lbl_media":"Prosjek","lbl_costo_eff":"Trošak · Učink.","lbl_casa_wallbox":"🏠 Kuća (wallbox)","lbl_fotovoltaico":"☀️ Solar","lbl_colonnine":"⚡ Javne punionice","lbl_dalla_rete_ac":"Iz mreže (AC)","lbl_in_batteria":"U bateriju","lbl_dispersa":"Izgubljeno","lbl_efficienza":"Učinkovitost","lbl_prossimo_km":"Sljedeći (km)","lbl_speso_finora":"Potrošeno do sada","lbl_scadenza_a_km":"Rok po km","lbl_scadenza_a_data":"Rok po datumu","lbl_ultimo_cambio_a":"Zadnja zamjena na","lbl_prossimo_cambio":"Sljedeća zamjena","lbl_ultimo_cambio_km":"Zadnja zamjena (km)","lbl_scadenza_a_data_opz":"Rok po datumu (opc.)","lbl_scadenza":"Rok","lbl_costo_annuo":"Godišnji trošak","lbl_termica_teorica_450_×_tagliandi":"Teorijski fosilni (450 € × servisi)","lbl_spesa_reale_ev":"Stvarni trošak EV-a","lbl_risparmio_tagliandi":"Ušteda na servisima","lbl_risparmio_bollo":"Ušteda na cestarini","lbl_mese":"Mjesec","lbl_anno":"Godina","lbl_km_miei_dall_attivazione":"Moji km (od aktivacije)","lbl_prezzo_carburante":"Cijena goriva","lbl_risparmiato_col_fv":"Ušteđeno solarom","lbl_energia_dal_fv":"Energija iz solara","lbl_ricaricato_fv_questo_mese":"Napunjeno solarom ovaj mjesec","lbl_energia_fv_totale":"Ukupno solarne energije","lbl_temperatura_esterna":"Vanjska temperatura","lbl_consumo_attuale":"Trenutna potrošnja","lbl_migliore":"Najbolje","lbl_peggiore":"Najgore","lbl_energia_casa_totale":"Energija kod kuće (ukupno)","lbl_servizio_notify":"📨 Servis obavijesti","lbl_attivo":"Aktivno","lbl_inizio":"Početak","lbl_fine":"Kraj","lbl_soc_obiettivo":"Ciljni SoC %","lbl_giorni":"Dani","lbl_orario":"Vrijeme","lbl_soglia":"Prag","lbl_dalle":"Od","lbl_alle":"Do","lbl_costo_casa":"Cijena kod kuće","lbl_costo_colonnina":"Cijena javne punionice","lbl_costo_fotovoltaico":"Cijena solara","lbl_obiettivo_ricarica":"Cilj punjenja","lbl_capacità":"Kapacitet","lbl_soh_ufficiale":"Službeni SOH","lbl_costo_assicurazione":"Cijena osiguranja","lbl_servizio_notify_2":"Servis obavijesti","lbl_preavviso_scadenze":"Podsjetnik na rokove","lbl_lingua_pannello":"Jezik panela","lbl_potenza_ora":"Snaga sada","lbl_corrente":"Struja","lbl_tensione":"Napon","lbl_temperatura":"Temperatura","lbl_motivo_limite":"Razlog ograničenja","lbl_tempo_di_ricarica":"Vrijeme punjenja","lbl_potenza_wallbox":"Snaga wallboxa","lbl_energia_totale":"Ukupna energija","lbl_limite":"Ograničenje","lbl_tempo_stimato":"Procijenjeno trajanje","lbl_orario_stimato":"Procijenjeno vrijeme","lbl_costo_stimato":"Procijenjeni trošak","lbl_consumo_casa":"Potrošnja kuće","lbl_soglia_contatore":"Prag brojila","lbl_ampere_wallbox":"Ampera wallboxa","lbl_attiva":"Aktivno","lbl_limite_adesso":"Ograničenje sada","lbl_fascia_piena":"Puni pojas","lbl_batteria_solo_senza_sole":"Baterija samo bez sunca","lbl_surplus_rete":"Višak u mrežu","lbl_prelievo_rete":"Uzimanje iz mreže","lbl_ampere_impostati":"Postavljeni amperi","opt_tutti_gli_anni":"Sve godine","opt_tutti_i_mesi":"Svi mjeseci","opt_casa":"Kuća","opt_fotovoltaico":"Solar","opt_pubblica":"Javno","opt_manuale":"Ručno","opt_tagliando":"Servis","opt_cambio_gomme":"Zamjena guma","opt_riparazione":"Popravak","opt_altro":"Ostalo","opt_settimana":"Tjedan","opt_mese":"Mjesec","opt_stagione":"Sezona","opt_tutto":"Sve","opt_automatica_home_assistant":"Automatski (Home Assistant)","note_stima_verso_il_obiettivo_configurato_con":"Procjena do postavljenog ciljnog %. Kad se auto ne puni, prikazuje zadnje stanje.","note_sopra_la_soglia_10_min_ridotta_a_sotto_l":"Iznad praga 10 min → smanjeni A; ispod 80 % 15 min → maks. A. Senzor/brojilo u <b>Postavke → Balansiranje kuće</b>.","note_fuori_fascia_la_wallbox_è_limitata_alla_":"Izvan pojasa wallbox je ograničen na smanjenu snagu. Vremena u <b>Postavke → GSE pokus</b>.","note_adatta_gli_ampere_per_tenere_il_prelievo":"Prilagođava ampere da uzimanje iz mreže bude ~0. Uz <b>Baterija samo bez sunca</b> auto se danju puni <b>čistim solarom</b>; kućna baterija uskače tek kad se uzima iz mreže (večer/noć). Senzori u <b>Postavke → Solar</b>.","ph_es_colonnina_dc_autostrada":"npr. DC punionica na autocesti","ph_es_60000":"npr. 60000","ttl_filtra_settimana":"Filtar: tjedan","ttl_filtra_mese":"Filtar: mjesec","ttl_filtra_anno":"Filtar: godina","note_confronto":"Usporedba <b>od instalacije</b> je najpouzdanija: obje strane dolaze iz stvarnih podataka (km odvoženi uz aktivnu integraciju vs upisana punjenja). <b>Ukupna</b> ovisi o kWh/€ upisanima u Postavke → Cijene. Obje koriste km <b>od aktivacije</b>, ne cijelu kilometražu: km koje su odvozili drugi (rabljeni auto) ne ulaze u usporedbu.","note_crea":"Obavijesti (početak, kraj punjenja, prazna baterija) šalje sama integracija: automatizacije nisu potrebne. Ako još imaš stare \"Renault EV Center\" automatizacije, obriši ih u Postavke → Automatizacije da ne dobivaš dvostruke obavijesti. Gotovi primjeri su u examples/.","mesi":"siječanj|veljača|ožujak|travanj|svibanj|lipanj|srpanj|kolovoz|rujan|listopad|studeni|prosinac","lbl_nt_start":"Naslov početka","lbl_nt_end_title":"Naslov završetka","lbl_nt_end_body":"Poruka završetka","ph_nt_body":"📍 {zona}\n⚡️ {kwh:.2f} kWh\n🕐 {durata:.2f} h\n📊 {soc0:.0f}% → {soc1:.0f}%\n💰 €{costo:.2f}","btn_notify_save":"💾 Spremi tekstove","nt_sum":"📊 Dnevni sažetak","nt_start":"⚡ Obavijest o početku punjenja","nt_end":"🔋 Obavijest o kraju punjenja","nt_low":"⚠️ Podsjetnik: prazna baterija","lbl_prova_notifiche":"▶ Pošalji probnu obavijest (primjer podataka)","note_nt_vars":"Varijable: {zona} {kwh} {durata} {soc0} {soc1} {costo}. Prazno = zadani tekst.","toast_notify_saved":"💾 Tekstovi spremljeni","h3_backup":"💾 Sigurnosna kopija podataka","btn_export_data":"⬇️ Izvezi sve podatke","btn_import_data":"⬆️ Uvezi iz datoteke","note_backup":"Jedna JSON datoteka s vožnjama, punjenjima, poviješću i brojačima. Uvoz na drugoj instalaciji zamjenjuje podatke.","toast_export_ok":"✅ Kopija preuzeta","toast_import_ok":"✅ Podaci uvezeni","toast_import_err":"⚠️ Neispravna datoteka ili neuspjela radnja","confirm_import":"Zamijeniti sve podatke sadržajem datoteke? Ovo se ne može poništiti.","h3_zone_ricariche":"🗺️ Zone punjenja","btn_salva_zone":"💾 Spremi zone","note_zone":"Punjenja u ovim zonama računaju se kao javna, po cijeni koju postaviš. Kuća (home) ostaje zona za balansiranje wallboxa i solar.","toast_zone_salvate":"💾 Zone spremljene","mode_dark":"Tamno","mode_light":"Svijetlo","theme_ev":"EV Center","theme_blu":"Plavi Megane","theme_giallo":"R5 žuta","theme_verde":"R4 zelena","theme_aviation":"Aviation siva","chip_in_carica":"🔌 Puni se","chip_non_in_carica":"🔓 Ne puni se","state_in_carica":"Puni se","state_non_in_carica":"Ne puni se","chip_collegata":"🔗 Priključen","chip_scollegata":"🔗 Isključen","state_collegata":"Priključen","state_scollegata":"Isključen","wb_attiva":"Wallbox aktivan","st_available":"Spreman","st_charging":"Puni","st_preparing":"Priprema","st_suspended":"Pauzirano","st_finishing":"Završava","st_faulted":"Greška","st_idle":"Miruje","st_connected":"Priključen","st_disconnected":"Isključen","st_completed":"Završeno","st_error":"Greška","st_need_auth":"Priključen, čeka","st_paused":"Pauzirano","st_locked":"Zaključan","toast_no_ac":"⚠️ Nije pronađena naredba za klimu u autu","toast_no_start":"⚠️ Nije pronađen početak punjenja (poveži 'Charge start button' u postavkama)","toast_no_wb_start":"⚠️ Nije pronađena naredba za pokretanje wallboxa (postavi wallbox)","toast_no_wb_stop":"⚠️ Zaustavljanje wallboxa nije povezano (Postavke → Wallbox → Charge stop)","toast_no_horn":"⚠️ Sirena nije povezana (Postavke → Naredbe)","toast_no_lights":"⚠️ Svjetla nisu povezana (Postavke → Naredbe)","toast_kwh":"⚠️ Upiši kWh","confirm_del_charge":"Obrisati ovo punjenje?","btn_save_charge":"💾 Spremi promjene","btn_add_charge":"💾 Upiši punjenje","ttl_edit_charge":"Uredi","ttl_del_charge":"Obriši","ttl_split_charge":"Podijeli","toast_charge_split":"✂️ Punjenje podijeljeno","ph_cerca":"🔍 Traži…","cal_today":"Danas","toast_charge_added":"➕ Punjenje upisano","toast_charge_updated":"✏️ Punjenje ažurirano","toast_charge_deleted":"🗑 Punjenje obrisano","toast_no_stop":"⚠️ Zaustavljanje punjenja nije povezano (Postavke → Wallbox)"};
+I18N.hr = {"h3_aspetto_lingua":"?? Izgled i jezik","h3_unita_visualizzazione":"?? Jedinice i prikaz","lbl_dist_unit":"Jedinica udaljenosti","lbl_currency":"Valuta","lbl_fx_gbp":"Te?aj EUR?GBP","lbl_dec_sep":"Decimalni separator","opt_dec_locale":"Lokalno (jezik)","opt_dec_comma":"Zarez (1.234,56)","opt_dec_dot":"To?ka (1,234.56)","note_display_only":"Samo prikaz panela: senzori i povijest ostaju u km/?.","nav_p1":"Pregled","nav_p2":"Vožnje","nav_p3":"Statistika","nav_p4":"Punjenja","nav_p11":"Wallbox","nav_p5":"Zdravlje baterije","nav_p6":"Održavanje","nav_p7":"Uštede","nav_p8":"Dodatno","nav_p9":"Automatizacije","nav_p10":"Postavke","h3_comandi_renault":"Renault naredbe","h3_efficienza":"Učinkovitost","h3_oggi_a_colpo_d_occhio":"Danas ukratko","h3_ultima_ricarica":"Zadnje punjenje","h3_km_percorsi_7_giorni":"📈 Prijeđeni km (7 dana)","h3_cronologia_posizione":"📍 Povijest lokacija","h3_automazioni_attive":"🤖 Aktivne automatizacije","h3_scadenze_e_manutenzione":"🔧 Rokovi i održavanje","h3_archivio":"Arhiva","h3_dettaglio_viaggi_recenti":"Detalji nedavnih vožnji","h3_energia_caricata_differenziata":"Napunjena energija po izvoru","h3_percorrenza":"Kilometraža","h3_rotte_consumo_per_zona":"Rute (potrošnja po području)","h3_storico_mensile_tutti_gli_anni":"Mjesečna povijest (sve godine)","h3_aggiungi_ricarica_manuale":"➕ Dodaj ručno punjenje","h3_distribuzione_ricariche":"📊 Raspodjela punjenja","h3_storico_ricariche":"Povijest punjenja","h3_soh_ufficiale":"Službeni SOH ✏️","h3_soh_stimato":"Procijenjeni SOH","h3_kwh_per_1":"kWh po 1 %","h3_dove_finisce_l_energia":"Kamo odlazi energija","h3_sessioni_analizzate":"Analizirana punjenja","h3_tagliando":"🔧 Servis","h3_cambio_gomme":"🛞 Zamjena guma","h3_assicurazione":"🛡️ Osiguranje","h3_registra_intervento":"➕ Upiši održavanje","h3_interventi_registrati":"📋 Upisani servisi","h3_risparmio_manutenzione":"🏆 Ušteda na održavanju","h3_termica_vs_elettrica":"⚖️ Fosilno vs električno","h3_confronto_costi":"📊 Usporedba troškova","h3_risparmio_per_periodo":"📅 Ušteda po razdoblju","h3_fotovoltaico":"☀️ Solar","h3_come_si_calcola":"ℹ️ Kako se računa","h3_affidabilità_del_confronto":"🎯 Pouzdanost usporedbe","h3_vampire_drain":"🔋 Gubitak u mirovanju","h3_co2_evitata":"🌍 Izbjegnuti CO2","h3_scadenze":"📅 Rokovi","h3_meteo_vs_consumi":"🌦️ Vrijeme vs potrošnja","h3_top_e_stop_mese":"🏆 Najbolje i najgore · mjesec","h3_consumi_vs_temperatura":"🌡️ Potrošnja vs temperatura","h3_consumi_per_fascia":"📊 Potrošnja po dobu dana","h3_trend_mensile_kwh_100km":"📈 Mjesečni trend kWh/100 km","h3_efficienza_per_zona":"📍 Učinkovitost po području","h3_vampire_drain_7_gg":"🔋 Gubitak u mirovanju (7 dana)","h3_costo_ricarica_mese":"💶 Trošak punjenja · mjesec","h3_prezzo_medio_kwh":"⚡ Prosječna cijena €/kWh","h3_risparmio_vs_termica":"💰 Ušteda vs fosilno","h3_orario_di_partenza":"🕐 Vrijeme polaska","h3_note":"ℹ️ Napomene","h3_notifiche":"Obavijesti","h3_programma_ricarica":"⏰ Raspored punjenja","h3_programma_clima":"❄️ Raspored klime","h3_avviso_batteria_bassa":"🔔 Upozorenje: prazna baterija","h3_come_si_cambiano_i_parametri":"Kako mijenjati postavke","h3_prezzi_energia":"Cijene energije","h3_batteria":"Baterija","h3_reset_e_export":"Reset i izvoz","h3_palette_colori_renault":"🎨 Paleta (Renault boje)","h3_automazioni":"🤖 Automatizacije","h3_stato_wallbox":"🔌 Stanje wallboxa","h3_sessione_corrente":"⏱️ Trenutno punjenje","h3_stima_ricarica":"⏱️ Procjena punjenja","h3_potenza_wallbox_48_h":"⚡ Snaga wallboxa (48 h)","h3_bilanciamento_casa":"🏠 Balansiranje kućne potrošnje","h3_sperimentazione_gse":"⚡ GSE pokus","h3_bilanciamento_fotovoltaico":"☀️ Solarno balansiranje","h3_lingua":"🌐 Jezik","lbl_viaggio_in_corso":"Vožnja u tijeku","lbl_wallbox_ora":"⚡ Wallbox sada","lbl_carburante_evitato":"Ušteđeno gorivo","lbl_tagliandi":"+ Servisi","lbl_bollo":"+ Cestarina","lbl_consumata_oggi":"🔴 Potrošeno danas","lbl_kwh_usati_oggi":"🔋 kWh potrošeno danas","lbl_km_oggi":"🚗 Km danas","lbl_ricaricati_oggi":"⚡ Napunjeno danas","lbl_ricariche_oggi":"💰 Punjenja danas","lbl_ricariche_mensili":"💰 Punjenja ovaj mjesec","lbl_data":"Datum","lbl_energia":"Energija","lbl_batteria":"Baterija","lbl_media":"Prosjek","lbl_costo_eff":"Trošak · Učink.","lbl_casa_wallbox":"🏠 Kuća (wallbox)","lbl_fotovoltaico":"☀️ Solar","lbl_colonnine":"⚡ Javne punionice","lbl_dalla_rete_ac":"Iz mreže (AC)","lbl_in_batteria":"U bateriju","lbl_dispersa":"Izgubljeno","lbl_efficienza":"Učinkovitost","lbl_prossimo_km":"Sljedeći (km)","lbl_speso_finora":"Potrošeno do sada","lbl_scadenza_a_km":"Rok po km","lbl_scadenza_a_data":"Rok po datumu","lbl_ultimo_cambio_a":"Zadnja zamjena na","lbl_prossimo_cambio":"Sljedeća zamjena","lbl_ultimo_cambio_km":"Zadnja zamjena (km)","lbl_scadenza_a_data_opz":"Rok po datumu (opc.)","lbl_scadenza":"Rok","lbl_costo_annuo":"Godišnji trošak","lbl_termica_teorica_450_×_tagliandi":"Teorijski fosilni (450 € × servisi)","lbl_spesa_reale_ev":"Stvarni trošak EV-a","lbl_risparmio_tagliandi":"Ušteda na servisima","lbl_risparmio_bollo":"Ušteda na cestarini","lbl_mese":"Mjesec","lbl_anno":"Godina","lbl_km_miei_dall_attivazione":"Moji km (od aktivacije)","lbl_prezzo_carburante":"Cijena goriva","lbl_risparmiato_col_fv":"Ušteđeno solarom","lbl_energia_dal_fv":"Energija iz solara","lbl_ricaricato_fv_questo_mese":"Napunjeno solarom ovaj mjesec","lbl_energia_fv_totale":"Ukupno solarne energije","lbl_temperatura_esterna":"Vanjska temperatura","lbl_consumo_attuale":"Trenutna potrošnja","lbl_migliore":"Najbolje","lbl_peggiore":"Najgore","lbl_energia_casa_totale":"Energija kod kuće (ukupno)","lbl_servizio_notify":"📨 Servis obavijesti","lbl_attivo":"Aktivno","lbl_inizio":"Početak","lbl_fine":"Kraj","lbl_soc_obiettivo":"Ciljni SoC %","lbl_giorni":"Dani","lbl_orario":"Vrijeme","lbl_soglia":"Prag","lbl_dalle":"Od","lbl_alle":"Do","lbl_costo_casa":"Cijena kod kuće","lbl_costo_colonnina":"Cijena javne punionice","lbl_costo_fotovoltaico":"Cijena solara","lbl_obiettivo_ricarica":"Cilj punjenja","lbl_capacità":"Kapacitet","lbl_soh_ufficiale":"Službeni SOH","lbl_costo_assicurazione":"Cijena osiguranja","lbl_servizio_notify_2":"Servis obavijesti","lbl_preavviso_scadenze":"Podsjetnik na rokove","lbl_lingua_pannello":"Jezik panela","lbl_potenza_ora":"Snaga sada","lbl_corrente":"Struja","lbl_tensione":"Napon","lbl_temperatura":"Temperatura","lbl_motivo_limite":"Razlog ograničenja","lbl_tempo_di_ricarica":"Vrijeme punjenja","lbl_potenza_wallbox":"Snaga wallboxa","lbl_energia_totale":"Ukupna energija","lbl_limite":"Ograničenje","lbl_tempo_stimato":"Procijenjeno trajanje","lbl_orario_stimato":"Procijenjeno vrijeme","lbl_costo_stimato":"Procijenjeni trošak","lbl_consumo_casa":"Potrošnja kuće","lbl_soglia_contatore":"Prag brojila","lbl_ampere_wallbox":"Ampera wallboxa","lbl_attiva":"Aktivno","lbl_limite_adesso":"Ograničenje sada","lbl_fascia_piena":"Puni pojas","lbl_batteria_solo_senza_sole":"Baterija samo bez sunca","lbl_surplus_rete":"Višak u mrežu","lbl_prelievo_rete":"Uzimanje iz mreže","lbl_ampere_impostati":"Postavljeni amperi","opt_tutti_gli_anni":"Sve godine","opt_tutti_i_mesi":"Svi mjeseci","opt_casa":"Kuća","opt_fotovoltaico":"Solar","opt_pubblica":"Javno","opt_manuale":"Ručno","opt_tagliando":"Servis","opt_cambio_gomme":"Zamjena guma","opt_riparazione":"Popravak","opt_altro":"Ostalo","opt_settimana":"Tjedan","opt_mese":"Mjesec","opt_stagione":"Sezona","opt_tutto":"Sve","opt_automatica_home_assistant":"Automatski (Home Assistant)","note_stima_verso_il_obiettivo_configurato_con":"Procjena do postavljenog ciljnog %. Kad se auto ne puni, prikazuje zadnje stanje.","note_sopra_la_soglia_10_min_ridotta_a_sotto_l":"Iznad praga 10 min → smanjeni A; ispod 80 % 15 min → maks. A. Senzor/brojilo u <b>Postavke → Balansiranje kuće</b>.","note_fuori_fascia_la_wallbox_è_limitata_alla_":"Izvan pojasa wallbox je ograničen na smanjenu snagu. Vremena u <b>Postavke → GSE pokus</b>.","note_adatta_gli_ampere_per_tenere_il_prelievo":"Prilagođava ampere da uzimanje iz mreže bude ~0. Uz <b>Baterija samo bez sunca</b> auto se danju puni <b>čistim solarom</b>; kućna baterija uskače tek kad se uzima iz mreže (večer/noć). Senzori u <b>Postavke → Solar</b>.","ph_es_colonnina_dc_autostrada":"npr. DC punionica na autocesti","ph_es_60000":"npr. 60000","ttl_filtra_settimana":"Filtar: tjedan","ttl_filtra_mese":"Filtar: mjesec","ttl_filtra_anno":"Filtar: godina","note_confronto":"Usporedba <b>od instalacije</b> je najpouzdanija: obje strane dolaze iz stvarnih podataka (km odvoženi uz aktivnu integraciju vs upisana punjenja). <b>Ukupna</b> ovisi o kWh/€ upisanima u Postavke → Cijene. Obje koriste km <b>od aktivacije</b>, ne cijelu kilometražu: km koje su odvozili drugi (rabljeni auto) ne ulaze u usporedbu.","note_crea":"Obavijesti (početak, kraj punjenja, prazna baterija) šalje sama integracija: automatizacije nisu potrebne. Ako još imaš stare \"Renault EV Center\" automatizacije, obriši ih u Postavke → Automatizacije da ne dobivaš dvostruke obavijesti. Gotovi primjeri su u examples/.","mesi":"siječanj|veljača|ožujak|travanj|svibanj|lipanj|srpanj|kolovoz|rujan|listopad|studeni|prosinac","lbl_nt_start":"Naslov početka","lbl_nt_end_title":"Naslov završetka","lbl_nt_end_body":"Poruka završetka","ph_nt_body":"📍 {zona}\n⚡️ {kwh:.2f} kWh\n🕐 {durata:.2f} h\n📊 {soc0:.0f}% → {soc1:.0f}%\n💰 €{costo:.2f}","btn_notify_save":"💾 Spremi tekstove","nt_sum":"📊 Dnevni sažetak","nt_start":"⚡ Obavijest o početku punjenja","nt_end":"🔋 Obavijest o kraju punjenja","nt_low":"⚠️ Podsjetnik: prazna baterija","lbl_prova_notifiche":"▶ Pošalji probnu obavijest (primjer podataka)","note_nt_vars":"Varijable: {zona} {kwh} {durata} {soc0} {soc1} {costo}. Prazno = zadani tekst.","toast_notify_saved":"💾 Tekstovi spremljeni","h3_backup":"💾 Sigurnosna kopija podataka","btn_export_data":"⬇️ Izvezi sve podatke","btn_import_data":"⬆️ Uvezi iz datoteke","note_backup":"Jedna JSON datoteka s vožnjama, punjenjima, poviješću i brojačima. Uvoz na drugoj instalaciji zamjenjuje podatke.","toast_export_ok":"✅ Kopija preuzeta","toast_import_ok":"✅ Podaci uvezeni","toast_import_err":"⚠️ Neispravna datoteka ili neuspjela radnja","confirm_import":"Zamijeniti sve podatke sadržajem datoteke? Ovo se ne može poništiti.","h3_zone_ricariche":"🗺️ Zone punjenja","btn_salva_zone":"💾 Spremi zone","note_zone":"Punjenja u ovim zonama računaju se kao javna, po cijeni koju postaviš. Kuća (home) ostaje zona za balansiranje wallboxa i solar.","toast_zone_salvate":"💾 Zone spremljene","mode_dark":"Tamno","mode_light":"Svijetlo","theme_ev":"EV Center","theme_blu":"Plavi Megane","theme_giallo":"R5 žuta","theme_verde":"R4 zelena","theme_aviation":"Aviation siva","chip_in_carica":"🔌 Puni se","chip_non_in_carica":"🔓 Ne puni se","state_in_carica":"Puni se","state_non_in_carica":"Ne puni se","chip_collegata":"🔗 Priključen","chip_scollegata":"🔗 Isključen","state_collegata":"Priključen","state_scollegata":"Isključen","wb_attiva":"Wallbox aktivan","st_available":"Spreman","st_charging":"Puni","st_preparing":"Priprema","st_suspended":"Pauzirano","st_finishing":"Završava","st_faulted":"Greška","st_idle":"Miruje","st_connected":"Priključen","st_disconnected":"Isključen","st_completed":"Završeno","st_error":"Greška","st_need_auth":"Priključen, čeka","st_paused":"Pauzirano","st_locked":"Zaključan","toast_no_ac":"⚠️ Nije pronađena naredba za klimu u autu","toast_no_start":"⚠️ Nije pronađen početak punjenja (poveži 'Charge start button' u postavkama)","toast_no_wb_start":"⚠️ Nije pronađena naredba za pokretanje wallboxa (postavi wallbox)","toast_no_wb_stop":"⚠️ Zaustavljanje wallboxa nije povezano (Postavke → Wallbox → Charge stop)","toast_no_horn":"⚠️ Sirena nije povezana (Postavke → Naredbe)","toast_no_lights":"⚠️ Svjetla nisu povezana (Postavke → Naredbe)","toast_kwh":"⚠️ Upiši kWh","confirm_del_charge":"Obrisati ovo punjenje?","btn_save_charge":"💾 Spremi promjene","btn_add_charge":"💾 Upiši punjenje","ttl_edit_charge":"Uredi","ttl_del_charge":"Obriši","ttl_split_charge":"Podijeli","toast_charge_split":"✂️ Punjenje podijeljeno","ph_cerca":"🔍 Traži…","cal_today":"Danas","toast_charge_added":"➕ Punjenje upisano","toast_charge_updated":"✏️ Punjenje ažurirano","toast_charge_deleted":"🗑 Punjenje obrisano","toast_no_stop":"⚠️ Zaustavljanje punjenja nije povezano (Postavke → Wallbox)"};
 (function () {
   const ui = {"\"Automatica\" segue la lingua di HA.":"\"Automatski\" prati jezik HA.","% batt./100km":"% bat./100 km","% batteria persa da fermo ogni giorno.":"% baterije izgubljeno u mirovanju dnevno.","% consumata oggi":"% potrošeno danas","% oggi":"% danas","(dichiarate,":"(deklarirano,","(revisione/bollo/assicurazione).":"(tehnički/cestarina/osiguranje).",", sotto la soglia, nella fascia oraria e nei giorni scelti.":", ispod praga, u odabranom vremenu i danima.",". La linea tratteggiata è la tendenza. Passa il mouse sui punti per i dettagli.":". Isprekidana linija je trend. Prijeđi mišem preko točaka za detalje.",": km × consumo × prezzo carburante + tagliandi + bollo.":": km × potrošnja × cijena goriva + servisi + cestarina.",": l'integrazione aggiunge l'":": integracija dodaje ",": ricariche registrate + quelle dichiarate + tagliandi reali + bollo EV.":": upisana punjenja + deklarirana + stvarni servisi + cestarina za EV.",": servizio notify, % minima e fascia oraria del promemoria, modalità programmazione (orario o %), orari e % di avvio/stop, pulsante di avvio carica e number target per lo stop. Gli interruttori si trovano anche tra i dispositivi (\"Renault EV Center\" → switch).":": servis obavijesti, min. % podsjetnika i vremenski prozor, način rasporeda (vrijeme ili %), vremena i % početka/kraja, gumb za početak punjenja i ciljni broj za zaustavljanje. Prekidači su i pod uređajima (\"Renault EV Center\" → prekidač).",": termica − elettrica. Periodi (mese/anno) usano i dati di quel periodo.":": fosilno − električno. Razdoblja (mjesec/godina) koriste podatke tog razdoblja.","= capacità × SOH ÷ 100":"= kapacitet × SOH ÷ 100","A che ora parti di più: histogram per ora.":"Kad najčešće krećeš: histogram po satu.","Anno:":"Godina:","Arrivo · via · paese":"Dolazak · ulica · država","Automazioni":"Automatizacije","Avg efficienza":"Prosj. učinkovitost","Avvia A/C":"Upali klimu","Avvia carica":"Pokreni punjenje","Batteria":"Baterija","Batteria FV":"Baterija FN","CAPACITÀ STIM. (kWh)":"PROCIJ. KAPACITET (kWh)","CO2 evitata vs termica (termica − rete).":"Izbjegnuti CO2 vs benzin (benzin − mreža).","Carica":"Punjenje","Caricati":"Napunjeno","Casa vs Pubblica":"Kuća vs javno","Clacson":"Sirena","Configura → Wallbox → Potenza istantanea":"Postavke → Wallbox → Trenutna snaga","Consumata":"Potrošeno","Consumo medio kWh/100km":"Prosječna potrošnja kWh/100 km","Costo":"Trošak","Costo totale €":"Ukupni trošak €","Costo €":"Trošak €","Da installazione":"Od instalacije","Data":"Datum","Descrizione":"Opis","Distanza km":"Udaljenost km","Distanza viaggi (km)":"Udaljenost vožnje (km)","Dom":"Ned","Durata":"Trajanje","Durata min":"Trajanje min","Durata media":"Prosječno trajanje","Eff.":"Učink.","Elettrica":"Električni","Energia caricata kWh":"Napunjena energija kWh","Energia totale kWh":"Ukupna energija kWh","Energia usata kWh":"Potrošena energija kWh","Extra":"Dodatno","Fine ricarica":"Kraj punjenja","Freddo = blu, caldo = rosso":"Hladno = plavo, toplo = crveno","Gio":"Čet","Il risparmio è la differenza fra quello che avresti speso con l'auto termica e quello che hai speso davvero.":"Ušteda je razlika između onoga što bi potrošio s fosilnim autom i onoga što si stvarno potrošio.","Impostazioni":"Postavke","Impostazioni → Integrazioni → Renault EV Center → Configura":"Postavke → Integracije → Renault EV Center → Configure","Indirizzo":"Adresa","Inserisci i":"Upiši","Km":"Km","Km / Giorni":"Km / dani","La schedulazione crea/aggiorna un'":"Raspored stvara/ažurira","Lampeggia":"Žmigavci","Lun":"Pon","Manutenzione":"Održavanje","Mar":"Uto","Media kWh/100km in ogni fascia di temperatura. Passa il mouse sulle barre per i dettagli.":"Prosječni kWh/100 km u svakom temperaturnom pojasu. Prijeđi mišem preko stupaca za detalje.","Media mensile del consumo: vedi se migliora o peggiora.":"Mjesečna prosječna potrošnja: vidi poboljšava li se ili pogoršava.","Media per stagione":"Prosjek po sezoni","Mer":"Sri","NOMINALE (kWh)":"NAZIVNI (kWh)","Nessun cambio di posizione registrato.":"Nema zabilježene promjene lokacije.","Nessuna scadenza":"Nema roka","Non in carica":"Ne puni se","Ora":"Vrijeme","Panoramica":"Pregled","Partenza · via · paese":"Polazak · ulica · država","Periodo":"Razdoblje","Potenza picco kW":"Vršna snaga kW","Premi ▸":"Pritisni ▸","Premе il tasto Avvia A/C all'orario scelto (modo/temperatura non sono inviabili coi button Renault).":"Pritišće gumb za klimu u odabrano vrijeme (način/temperatura se ne mogu poslati Renault gumbima).","Presa":"Utikač","Prezzo medio di ogni kWh ricaricato.":"Prosječna cijena svakog napunjenog kWh.","Prezzo medio €/kWh":"Prosječna cijena €/kWh","Prossima scadenza":"Sljedeći rok","Quanto avresti speso a termica vs quanto hai speso con l'EV.":"Koliko bi potrošio na gorivo vs koliko si potrošio na EV.","Quanto spendi ogni mese in ricariche.":"Koliko svaki mjesec trošiš na punjenje.","Rete":"Mreža","Ricariche":"Punjenja","Rinnova +1 anno":"Obnovi +1 godina","Rinnova +6 mesi":"Obnovi +6 mjeseci","Risparmi":"Uštede","Risparmio":"Ušteda","Risparmio = kWh dal FV × (costo rete casa − costo FV).":"Ušteda = kWh iz solara × (cijena mreže kod kuće − cijena solara).","Rotta":"Ruta","Sab":"Sub","Salute batteria":"Zdravlje baterije","Scadenze: da":"Rokovi: od","Sensore preso da":"Senzor iz","Sessioni":"Punjenja","Settimana:":"Tjedan:","Sono le automazioni create in Home Assistant (Impostazioni → Automazioni). Accendile/spegni da qui, senza YAML.":"Ovo su automatizacije stvorene u Home Assistantu (Postavke → Automatizacije). Pali ih i gasi ovdje, bez YAML-a.","Spesa":"Trošak","Statistiche":"Statistika","Temi HA in /themes: renault-blu, giallo, verde, aviation":"HA teme u /themes: renault-blu, giallo, verde, aviation","Tempo di guida":"Vrijeme vožnje","Termica":"Benzin","Tipo":"Vrsta","Totale":"Ukupno","Totale viaggi":"Ukupno vožnji","Tutto in":"Sve uključeno","Un punto per viaggio (≥3 km): kWh/100km vs temperatura.":"Jedna točka po vožnji (≥3 km): kWh/100 km vs temperatura.","Una notifica al giorno quando l'auto è":"Jedna obavijest dnevno kad je auto","Usati":"Iskorišteno","Utile per le colonnine DC. Se lasci vuoto il costo, resta 0 €.":"Korisno za DC punionice. Ako ostaviš cijenu praznu, ostaje 0 €.","Vampire drain: % persa a fermo (batteria spenta).":"Gubitak u mirovanju: % izgubljen dok auto stoji (ugašen).","Ven":"Pet","Viaggi":"Vožnje","Viaggi totali":"Ukupno vožnji","Voce":"Stavka","WLTP casa madre a 100% vs reale (capacità ÷ media di tutti i viaggi).":"Tvornički WLTP na 100 % vs stvarni (kapacitet ÷ prosjek svih vožnji).","Zona ricarica":"Zona punjenja","a":"do","a casa":"kod kuće","automazione":"automatizacija","configurato e ti dice a quanti km cambiarle.":" i javlja ti na koliko km ih mijenjati.","costo/100km":"trošak/100 km","costo/km":"trošak/km","da":"od","dalle ricariche a casa":"od punjenja kod kuće","evitata = termica − rete":"izbjegnuto = benzin − mreža","gg":"d","in Home Assistant (orario + giorni) che preme il tasto di avvio.":"u Home Assistantu (vrijeme + dani) koja pritišće gumb za početak.","intervallo gomme":"postavljeni interval guma","interventi)":"servisa)","kWh a bordo":"kWh u bateriji","kWh oggi":"kWh danas","kWh oggi · ieri":"kWh danas · jučer","kWh) · Mese:":"kWh) · Mjesec:","kWh/100km medi per zona d'arrivo: dove consumi di più.":"Prosječni kWh/100 km po području dolaska: gdje najviše trošiš.","km dal":"km od","km dall'attivazione (odometro − km iniziali)":"km od aktivacije (kilometraža − početni km)","km dell'ultimo cambio":"km zadnje zamjene","modificabile, si salva nel number":"može se mijenjati, sprema se u broj","· termica":"· benzin","— include i valori dichiarati":"— uključuje deklarirane vrijednosti","— solo dati reali ✅":"— samo stvarni podaci ✅","€ vs elettrica":"€ vs električni","€/anno":"€/godina","⏹️ FERMA":"⏹️ STOP","▶️ AVVIA":"▶️ START","★ NETTO":"★ NETO","⛽ Carburante":"⛽ Gorivo","✖ azzera date":"✖ obriši datume","✨ Crea automazioni consigliate":"✨ Stvori preporučene automatizacije","➕ Aggiungi intervento":"➕ Dodaj servis","🎚️ Corrente di carica (A)":"🎚️ Struja punjenja (A)","🏁 Chiudi viaggio ora":"🏁 Zatvori vožnju sada","💚 Differenza":"💚 Razlika","💰 Risparmio netto":"💰 Neto ušteda","💾 Applica corrente":"💾 Primijeni struju","💾 Registra ricarica":"💾 Upiši punjenje","💾 Salva":"💾 Spremi","💾 Salva giorni":"💾 Spremi dane","💾 Salva programma clima":"💾 Spremi raspored klime","💾 Salva programma ricarica":"💾 Spremi raspored punjenja","💾 Salva scadenza tagliando":"💾 Spremi rok servisa","📄 Bollo":"📄 Cestarina","📥 Esporta viaggi CSV":"📥 Izvezi vožnje u CSV","🔄 Aggiorna posizione auto":"🔄 Osvježi lokaciju auta","🔄 Reset contatori Costi":"🔄 Resetiraj brojače troškova","🔄 Reset contatori Energia":"🔄 Resetiraj brojače energije","🔄 Reset contatori Km":"🔄 Resetiraj brojače km","🔧 Tagliandi":"🔧 Servisi","🔴 Auto termica":"🔴 Fosilni auto","🕘 Ricariche prima":"🕘 Ranija punjenja","🟢 Auto elettrica":"🟢 Električni auto","🤖 Automazioni create — attiva/disattiva":"🤖 Stvorene automatizacije — uklj./isklj.","🧭 Range reale vs dichiarato":"🧭 Stvarni vs deklarirani domet","Sconosciuto":"Nepoznato","attivo":"aktivno","spento":"isključeno","Netto":"Neto","Reale · media viaggi":"Stvarni · prosjek vožnji","Dichiarato · WLTP":"Deklarirani · WLTP","casa madre al 100%":"tvornički na 100 %","Nessun number corrente wallbox in configurazione":"Nije postavljen broj za struju wallboxa","Nessun viaggio per il filtro scelto":"Nema vožnji za odabrani filtar","n. viaggi":"br. vožnji","ora di partenza":"vrijeme polaska","zona d'arrivo":"područje dolaska","giorno":"dan","mese":"mjesec","Km Percorsi":"Prijeđeni km","Media Consumi":"Prosj. potrošnja","Primavera":"Proljeće","Estate":"Ljeto","Autunno":"Jesen","Inverno":"Zima","Cambio gomme":"Zamjena guma","Assicurazione":"Osiguranje","Tagliando":"Servis","Bollo":"Cestarina","Revisione":"Tehnički","Gomme":"Gume","Scadenza":"Rok","giorni":"dana","Km mancanti":"km preostalo","Nessun dato":"Nema podataka","Nessun intervento":"Nema servisa","Ricarica":"Punjenje","Avvia":"Početak","Ferma":"Stop"};
   const ui2 = {"Oggi":"Danas","Ieri":"Jučer","Settimana":"Tjedan","Mese":"Mjesec","Anno":"Godina","Fuori":"Vani","Casa":"Kuća","Pubblica":"Javno","attesa":"čeka","viaggi":"vožnji","AC (lenta)":"AC (sporo)","DC (fast)":"DC (brzo)","i filtri":"filtere","in archivio":"u arhivi","Tagliando annuale":"Godišnji servis","(consegna)":"(isporuka)","Nessun dato stagionale":"Nema sezonskih podataka","Nessun viaggio nel periodo scelto (servono viaggi ≥3 km con la temperatura esterna).":"Nema vožnje u odabranom razdoblju (potrebne vožnje ≥3 km s vanjskom temperaturom).","Tutte":"Sve","Tutto":"Sve","Tutti":"Sve","Auto in movimento":"Auto u vožnji","Auto parcheggiata":"Auto parkiran","Inattiva":"Neaktivno","Km oggi":"Km danas","Fotovoltaico":"Solar","Gennaio":"Siječanj","Febbraio":"Veljača","Marzo":"Ožujak","Aprile":"Travanj","Maggio":"Svibanj","Giugno":"Lipanj","Luglio":"Srpanj","Agosto":"Kolovoz","Settembre":"Rujan","Ottobre":"Listopad","Novembre":"Studeni","Dicembre":"Prosinac","Ricarica a Casa":"Punjenje kod kuće","Ricarica Pubblica":"Javno punjenje","Non disponibile":"Nije dostupno","In carica (potenza non nota)":"Puni se (snaga nepoznata)","Nessun viaggio.":"Nema vožnji.","Nessuna ricarica registrata":"Nema zabilježenih punjenja","Nessuna sessione":"Nema sesija","Nessun dato storico.":"Nema povijesnih podataka.","Nessun dato risparmio.":"Nema podataka o uštedi.","Nessun dato per le fasce.":"Nema podataka po tarifama.","Nessun dato per il filtro":"Nema podataka za odabrani filtar","Nessun dato per l'anno scelto":"Nema podataka za odabranu godinu","Nessun intervento registrato":"Nema zabilježenih servisa","Dati insufficienti.":"Nedovoljno podataka.","Grafico non disponibile.":"Grafikon nije dostupan.","Mappa non disponibile":"Karta nije dostupna","Posizione non disponibile":"Lokacija nije dostupna","Nessuna automazione attiva (Renault/Wallbox/Bilanciamento).":"Nema aktivnih automatizacija (Renault/Wallbox/Balansiranje).","Nessuna automazione Renault trovata. Usa \"Crea automazioni consigliate\" in Impostazioni.":"Nije pronađena Renault automatizacija. Koristi \"Stvori preporučene automatizacije\" u Postavkama.","Elimina":"Izbriši","Modifica":"Uredi","Fascia di temperatura":"Raspon temperature","kWh/100km (media)":"kWh/100 km (prosjek)","Ricariche FV":"Punjenja iz solara","Ricariche Pubbliche":"Javna punjenja","SOH stimato %":"Procijenjeni SOH %","Potenza istantanea wallbox":"Trenutna snaga wallboxa","Mappa il sensore":"Poveži senzor","in Configura → Wallbox.":"u Postavkama → Wallbox.","Serve la card «apexcharts-card»":"Potrebna je kartica «apexcharts-card»","Per vedere questo grafico installa da":"Za prikaz ovog grafikona instaliraj iz","poi riavvia Home Assistant e ricarica la pagina.":"zatim ponovno pokreni Home Assistant i osvježi stranicu.","Attiva il confronto con l'auto termica in":"Omogući usporedbu s benzinskim autom u","Configura → Risparmi":"Postavke → Uštede","Nessuno storico mensile ancora":"Još nema mjesečne povijesti","Ricaricati":"Napunjeno","SOH ufficiale %":"Službeni SOH %","Temperatura esterna (°C)":"Vanjska temperatura (°C)","A/C avviata":"Klima pokrenuta","Avvia carica (auto)":"Pokreni punjenje (auto)","Viaggio chiuso":"Vožnja završena","CSV esportato":"CSV izvezen","Aggiornamento auto richiesto":"Zatraženo osvježavanje auta","Km azzerati":"Kilometri vraćeni na nulu","Energia azzerata":"Energija vraćena na nulu","Costi azzerati":"Troškovi vraćeni na nulu","Rinnovata +6 mesi":"Produljeno za 6 mjeseci","Rinnovata +1 anno":"Produljeno za 1 godinu","Ricarica avviata":"Punjenje pokrenuto","Ricarica fermata":"Punjenje zaustavljeno","Luci":"Svjetla","Luci lampeggianti":"Bljeskanje svjetlima","Giorni avviso salvati":"Dani upozorenja spremljeni","Stop carica":"Zaustavi punjenje","Intervento registrato":"Servis zabilježen","🔔 Notifiche — attiva/disattiva":"🔔 Obavijesti — uključi/isključi","Notifica attivata":"Obavijest uključena","Notifica disattivata":"Obavijest isključena","Automazione attivata":"Automatizacija uključena","Automazione disattivata":"Automatizacija isključena","Avvio ricarica":"Početak punjenja","Batteria bassa":"Niska razina baterije","Riepilogo giornaliero":"Dnevni sažetak","Scadenze":"Rokovi","Bilanciamento casa":"Balansiranje opterećenja kuće","Bilanciamento solare":"Balansiranje prema solaru","GSE stop":"GSE zaustavljanje","GSE ripresa":"GSE nastavak","Avvio programmato":"Planirani početak","da configurare":"treba postaviti","TOTALE":"UKUPNO","sess":"sesija","gg":"dana","giorni":"dana","FV":"Sol","Bat":"Bat","Pub":"Jav","⚠️ Mancano i kWh/€ caricati prima: questo valore è gonfiato (le ricariche fatte prima non sono contate). Compila Configura → Prezzi.":"⚠️ Nedostaju kWh/€ napunjeni prije integracije: ova vrijednost je prenapuhana (ranija punjenja nisu uračunata). Ispuni Postavke → Cijene.","Nessun dato.":"Nema podataka.","inviato":"poslano","Filtro":"Filtar","Limite corrente":"Ograničenje struje","Intervento eliminato":"Servis obrisan","Ricarica eliminata":"Punjenje obrisano","Ricarica separata":"Punjenje podijeljeno","Ricarica modificata":"Punjenje ažurirano","Ricarica registrata":"Punjenje upisano","Notifica di prova inviata":"Probna obavijest poslana","Testi salvati":"Tekstovi spremljeni","Zone salvate":"Zone spremljene","A/C: 21 °C":"Klima: 21 °C","Configura → Bilanciamento casa":"Postavke → Balansiranje kuće","Configura → Fotovoltaico":"Postavke → Solar","Configura → Sperimentazione GSE":"Postavke → GSE pokus","Configura → Prezzi":"Postavke → Cijene","Configura → Comandi":"Postavke → Naredbe","Configura → Wallbox":"Postavke → Wallbox","Batteria solo senza sole":"Baterija samo bez sunca","Archivio viaggi vuoto":"Arhiva vožnji prazna","Per vedere questo grafico installa da":"Za prikaz ovog grafikona instaliraj iz","poi riavvia Home Assistant e ricarica la pagina.":"zatim ponovno pokreni Home Assistant i osvježi stranicu."};
@@ -3649,11 +3697,37 @@ class RenaultEvCenterPanel extends HTMLElement {
     const v = s ? this._attrAny(s, ["list", "items", "trips", "days", "viaggi", "ricariche", "data", "rows", "righe", "rotte"]) : null;
     return Array.isArray(v) ? v : [];
   }
-  _fmt(v, dec = 1) {
-    if (v === null || v === undefined || isNaN(v)) return "—";
-    return v.toLocaleString("it-IT", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  _disp() {
+    try {
+      return {
+        dist: localStorage.getItem("rec_dist_unit") || "km",
+        cur: localStorage.getItem("rec_currency") || "EUR",
+        fx: parseFloat(localStorage.getItem("rec_fx_gbp") || "0.86") || 0.86,
+        dec: localStorage.getItem("rec_dec_sep") || "locale",
+      };
+    } catch (_) { return { dist: "km", cur: "EUR", fx: 0.86, dec: "locale" }; }
   }
-  _i(v) { return v === null || v === undefined || isNaN(v) ? "—" : Math.round(v).toLocaleString("it-IT"); }
+  _locNum() {
+    const d = this._disp().dec;
+    if (d === "dot") return "en-US";
+    if (d === "comma") return "it-IT";
+    return _loc();
+  }
+  _fmt(v, dec = 1) {
+    if (v === null || v === undefined || isNaN(v)) return "?";
+    return Number(v).toLocaleString(this._locNum(), { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+  _i(v) { return v === null || v === undefined || isNaN(v) ? "?" : Math.round(Number(v)).toLocaleString(this._locNum()); }
+  _distUnit() { return this._disp().dist === "mi" ? "mi" : "km"; }
+  _moneyUnit() { return this._disp().cur === "GBP" ? "?" : "?"; }
+  _distV(v) { if (v === null || v === undefined || isNaN(v)) return null; const n = Number(v); return this._disp().dist === "mi" ? n * 0.621371 : n; }
+  _moneyV(v) { if (v === null || v === undefined || isNaN(v)) return null; const n = Number(v); return this._disp().cur === "GBP" ? n * this._disp().fx : n; }
+  _fmtDist(v, dec = 1) { const n = this._distV(v); return n === null ? "?" : this._fmt(n, dec); }
+  _fmtMoney(v, dec = 2) { const n = this._moneyV(v); return n === null ? "?" : this._fmt(n, dec); }
+  _effUnit() { return this._disp().dist === "mi" ? "kWh/100mi" : "kWh/100km"; }
+  _effV(v) { if (v === null || v === undefined || isNaN(v)) return null; const n = Number(v); return this._disp().dist === "mi" ? n / 0.621371 : n; }
+  _fmtEff(v, dec = 1) { const n = this._effV(v); return n === null ? "?" : this._fmt(n, dec); }
+
   _d(iso) { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : (iso || "—"); }
   _zn(z) {
     const s = String(z ?? "").trim();
@@ -4447,6 +4521,19 @@ class RenaultEvCenterPanel extends HTMLElement {
         this._translateDom();
       });
     }
+    // impostazioni visualizzazione (solo pannello, localStorage)
+    const dmap = { dist: "rec_dist_unit", cur: "rec_currency", fx: "rec_fx_gbp", dec: "rec_dec_sep" };
+    this.shadowRoot.querySelectorAll("[data-disp]").forEach((el) => {
+      const k = el.dataset.disp, ls = dmap[k];
+      if (!ls) return;
+      const saved = localStorage.getItem(ls);
+      if (saved !== null && saved !== "") el.value = saved;
+      if (k === "fx" && (saved === null || saved === "")) el.value = "0.86";
+      el.addEventListener("change", () => {
+        localStorage.setItem(ls, el.value);
+        this._update();
+      });
+    });
     // notify salvato localmente → config runtime se non impostato in YAML
     if (!this._cfg.notify) { const nn = localStorage.getItem("rec_notify"); if (nn) this._cfg.notify = nn; }
     this._update();
@@ -4647,6 +4734,7 @@ class RenaultEvCenterPanel extends HTMLElement {
       ["notifica_avvio_ricarica", _t("nt_start", "⚡ Notifica avvio ricarica")],
       ["notifica_fine_ricarica", _t("nt_end", "🔋 Notifica fine ricarica")],
       ["promemoria_batteria_bassa", _t("nt_low", "⚠️ Promemoria batteria bassa")],
+      ["notifica_auto_pronta", _t("nt_ready", "?? Auto pronta")],
     ];
     const sig = rows.map(([k]) => S._swid(k)).join("|");
     if (host.dataset.sig !== sig) {
@@ -5005,8 +5093,8 @@ class RenaultEvCenterPanel extends HTMLElement {
       const rows = this._list(this._sid(tb.dataset.attrList));
       tb.innerHTML = rows.slice(0, 8).map((r) =>
         `<tr><td>${_esc(r.zona ?? r.nome ?? r.rotta ?? r.tipo ?? "—")}</td><td>${_esc(r.viaggi ?? r.n ?? "—")}</td>
-        <td>${this._fmt(parseFloat(r.km ?? 0), 1)}</td>
-        <td><span class="badge">${this._fmt(parseFloat(r.kwh_100km ?? r.efficienza ?? r.eff ?? 0), 1)}</span></td></tr>`).join("")
+        <td>${this._fmtMoney(parseFloat(r.km ?? 0), 1)} ${this._moneyUnit()}</td>
+        <td><span class="badge">${this._fmtMoney(parseFloat(r.kwh_100km ?? r.efficienza ?? r.eff ?? 0), 1)} ${this._moneyUnit()}</span></td></tr>`).join("")
         || `<tr><td colspan="4" style="color:var(--muted)">Nessun dato</td></tr>`;
     });
     this._tableRotte(root);
@@ -5041,7 +5129,7 @@ class RenaultEvCenterPanel extends HTMLElement {
     if (tbSc) {
       tbSc.innerHTML = _scRows.slice(0, 6).map((r) => {
         const haKm = r.km !== undefined && r.km !== null && !isNaN(parseFloat(r.km));
-        const val = haKm ? `${this._i(parseFloat(r.km))} km` : `${r.giorni ?? r.gg ?? "—"} ${_ui("gg")}`;
+        const val = haKm ? `${this._i(this._distV(parseFloat(r.km)))} ${this._distUnit()}` : `${r.giorni ?? r.gg ?? "—"} ${_ui("gg")}`;
         return `<tr><td>${_esc(r.tipo ?? r.nome ?? "—")}</td><td><b>${_esc(val)}</b></td></tr>`;
       }).join("") || `<tr><td colspan="2" style="color:var(--muted)">Nessuna scadenza</td></tr>`;
     }
@@ -5051,7 +5139,7 @@ class RenaultEvCenterPanel extends HTMLElement {
         const g = parseInt(r.giorni ?? r.gg, 10);
         // se la scadenza è per KM mostro i km mancanti (es. cambio gomme), altrimenti i giorni
         const haKm = r.km !== undefined && r.km !== null && !isNaN(parseFloat(r.km));
-        const val = haKm ? `${this._i(parseFloat(r.km))} km` : (isNaN(g) ? "—" : g + " " + _ui("gg"));
+        const val = haKm ? `${this._i(this._distV(parseFloat(r.km)))} ${this._distUnit()}` : (isNaN(g) ? "—" : g + " " + _ui("gg"));
         const ref = haKm ? parseFloat(r.km) : g;
         const col = isNaN(ref) ? "var(--muted)" : (ref <= 15 ? "var(--bad)" : ref <= 45 ? "var(--warn)" : "var(--good)");
         return `<div class="row"><span>${_esc(r.tipo ?? r.nome ?? "—")}</span>` +
@@ -5089,14 +5177,14 @@ class RenaultEvCenterPanel extends HTMLElement {
       const rows = this._list(this._sid("percorrenza"));
       const r = rows.find((x) => this._slug(String(x.nome ?? "")) === per);
       const v = r ? parseFloat(r[key]) : NaN;
-      el.textContent = isNaN(v) ? "—" : (key === "km" ? this._i(v) + " km" : this._fmt(v, 2) + " kWh");
+      el.textContent = isNaN(v) ? "—" : (key === "km" ? this._i(this._distV(v)) + " " + this._distUnit() : this._fmt(v, 2) + " kWh");
     });
     // tabella storico tagliandi
     const tbTag = root.querySelector('[data-c="tab-tagliandi"]');
     if (tbTag) {
       const rows = this._list(this._sid("tagliandi"));
       tbTag.innerHTML = rows.slice(0, 12).map((r) =>
-        `<tr><td>${_esc(this._d(r.data))}</td><td>${this._i(parseFloat(r.km) || 0)}</td><td>${_esc(r.tipo ?? "—")}</td><td><b>${this._fmt(parseFloat(r.costo ?? r.euro ?? 0), 0)} €</b></td><td><span class="dchip" data-mdel="${_esc(r.id)}" title="Elimina">🗑</span></td></tr>`).join("")
+        `<tr><td>${_esc(this._d(r.data))}</td><td>${this._i(parseFloat(r.km) || 0)}</td><td>${_esc(r.tipo ?? "—")}</td><td><b>${this._fmtMoney(parseFloat(r.costo ?? r.euro ?? 0), 0)} ${this._moneyUnit()} €</b></td><td><span class="dchip" data-mdel="${_esc(r.id)}" title="Elimina">🗑</span></td></tr>`).join("")
         || `<tr><td colspan="5" style="color:var(--muted)">${_ui("Nessun intervento registrato")}</td></tr>`;
     }
     // righe top/stop da attributi oggetto: [data-topstop="migliore|kwh_per_100km"]
@@ -5439,7 +5527,7 @@ class RenaultEvCenterPanel extends HTMLElement {
         <span style="width:11px;height:11px;border-radius:50%;background:${p.color};flex:0 0 auto"></span>
         <span style="flex:1">${p.label}</span>
         <b>${p.n || 0}</b><span style="color:var(--muted)"> ${_ui("sess")} · </span>
-        <b>${this._fmt(p.value || 0, 2)}</b><span style="color:var(--muted)"> kWh · ${pct}%</span></div>`;
+        <b>${this._fmtMoney(p.value || 0, 2)} ${this._moneyUnit()}</b><span style="color:var(--muted)"> kWh · ${pct}%</span></div>`;
     }).join("");
     return `<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
       <div style="position:relative;width:150px;height:150px;border-radius:50%;background:${bg};flex:0 0 auto">
@@ -5916,19 +6004,19 @@ class RenaultEvCenterPanel extends HTMLElement {
       const max = Math.max(t.totale || 0, e.totale || 0, 1);
       const row = (label, val, color) => `
         <div style="margin-bottom:12px">
-          <div style="display:flex;justify-content:space-between;font-size:12.5px"><span>${label}</span><b>${this._fmt(val, 2)} €</b></div>
+          <div style="display:flex;justify-content:space-between;font-size:12.5px"><span>${label}</span><b>${this._fmtMoney(val, 2)} ${this._moneyUnit()} €</b></div>
           <div style="height:14px;border-radius:7px;background:var(--panel2);margin-top:5px;overflow:hidden">
             <i style="display:block;height:14px;border-radius:7px;width:${Math.max(3, ((val || 0) / max) * 100)}%;background:${color}"></i></div>
         </div>`;
       bar.innerHTML = row("🔴 Auto termica", t.totale, "#e05555")
         + row("🟢 Auto elettrica", e.totale, "#22c55e")
         + `<div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between">
-             <b>💚 Risparmio</b><b style="color:var(--accent);font-size:19px">${this._fmt(a.differenza, 2)} €</b></div>`;
+             <b>💚 Risparmio</b><b style="color:var(--accent);font-size:19px">${this._fmtMoney(a.differenza, 2)} ${this._moneyUnit()} €</b></div>`;
     }
   }
   _wb_state_txt() {
     const p = this._num(this._sid("wallbox_potenza"), "sensor.wallbox_instant_power", this._car("sensor", "battery_charger_power"));
-    if (p !== null) return p > 0 ? `${this._fmt(p, 2)} kW` : "Inattiva";
+    if (p !== null) return p > 0 ? `${this._fmtMoney(p, 2)} ${this._moneyUnit()} kW` : "Inattiva";
     const b = this._st(this._sid("wallbox"), `binary_sensor.wallbox_${this._cfg.car}`, this._car("binary_sensor", "wallbox"), this._car("binary_sensor", "charging"));
     if (!b) return "—";
     const v = this._slug(b.state);
@@ -5967,12 +6055,12 @@ class RenaultEvCenterPanel extends HTMLElement {
     const head = document.createElement("div");
     head.dataset.c = "bars7-head";
     head.style.cssText = "font-size:11.5px;color:var(--muted);margin-bottom:8px";
-    head.textContent = `7 ${_ui("giorni")}: ${this._i(totKm)} km · ${this._fmt(totKwh, 1)} kWh` +
-      (media > 0 ? ` · media ${this._fmt(media, 2)} km/kWh` : "");
+    head.textContent = `7 ${_ui("giorni")}: ${this._i(this._distV(totKm))} ${this._distUnit()} · ${this._fmtMoney(totKwh, 1)} ${this._moneyUnit()} kWh` +
+      (media > 0 ? ` · media ${this._fmtMoney(media, 2)} ${this._moneyUnit()} km/kWh` : "");
     box.parentElement.insertBefore(head, box);
     box.innerHTML = data.map((d) => {
       const h = d.km > 0 ? Math.round((d.km / max) * 100) : 2;
-      const tip = `${d.km} km · ${this._fmt(d.kwh, 2)} kWh · ${this._fmt(d.eff, 1)} kWh/100km${d.pct ? " · " + d.pct + "% usata" : ""}`;
+      const tip = `${d.km} km · ${this._fmtMoney(d.kwh, 2)} ${this._moneyUnit()} kWh · ${this._fmtMoney(d.eff, 1)} ${this._moneyUnit()} kWh/100km${d.pct ? " · " + d.pct + "% usata" : ""}`;
       return `<div title="${tip}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%">
         <span style="font-size:10px;font-weight:700;color:var(--txt)">${d.km > 0 ? Math.round(d.km) : ""}</span>
         <div style="width:100%;background:var(--accent);opacity:.85;border-radius:4px 4px 0 0;height:${h}%"></div>
@@ -6017,8 +6105,8 @@ class RenaultEvCenterPanel extends HTMLElement {
     const rows = Object.entries(groups).sort((a, b) => b[1].km - a[1].km);
     tb.innerHTML = rows.map(([k, g]) => {
       const eff = g.km > 0 ? g.kwh / g.km * 100 : 0;
-      return `<tr><td>${_esc(k)}</td><td>${g.n}</td><td>${this._i(g.km)}</td><td>${this._fmt(g.kwh, 1)}</td>
-        <td><span class="badge">${this._fmt(eff, 1)}</span></td><td>${this._fmt(g.costo, 2)} €</td></tr>`;
+      return `<tr><td>${_esc(k)}</td><td>${g.n}</td><td>${this._i(g.km)}</td><td>${this._fmtMoney(g.kwh, 1)} ${this._moneyUnit()}</td>
+        <td><span class="badge">${this._fmtMoney(eff, 1)} ${this._moneyUnit()}</span></td><td>${this._fmtMoney(g.costo, 2)} ${this._moneyUnit()} €</td></tr>`;
     }).join("") || `<tr><td colspan="6" style="color:var(--muted)">${_ui("Nessun dato per il filtro")}</td></tr>`;
   }
   _tableMesi(root) {
@@ -6062,11 +6150,11 @@ class RenaultEvCenterPanel extends HTMLElement {
           <td>${r ? this._fmt(fv, 1) + " kWh" : (futuro ? "" : "0,0 kWh")}</td>
           <td>${r ? this._fmt(bat, 1) + " kWh" : (futuro ? "" : "0,0 kWh")}</td>
           <td>${r ? this._fmt(pub, 1) + " kWh" : (futuro ? "" : "0,0 kWh")}</td>
-          <td>${r && km ? this._i(km) + " km" : (futuro ? "attesa" : "0 km")}</td></tr>`;
+          <td>${r && km ? this._i(this._distV(km)) + " " + this._distUnit() : (futuro ? "attesa" : "0 km")}</td></tr>`;
       }).join("");
-      return `<details class="anno" data-mk="${y}" ${op(y)}><summary><span class="tr">${y} · ${this._fmt(tC, 2)} € · ${this._fmt(tK, 1)} kWh · ${_ui("FV")} ${this._fmt(tFv, 1)} · ${_ui("Bat")} ${this._fmt(tBat, 1)} · ${_ui("Pub")} ${this._fmt(tPub, 1)} · ${this._i(tKm)} km</span></summary>
+      return `<details class="anno" data-mk="${y}" ${op(y)}><summary><span class="tr">${y} · ${this._fmtMoney(tC, 2)} ${this._moneyUnit()} € · ${this._fmtMoney(tK, 1)} ${this._moneyUnit()} kWh · ${_ui("FV")} ${this._fmtMoney(tFv, 1)} ${this._moneyUnit()} · ${_ui("Bat")} ${this._fmtMoney(tBat, 1)} ${this._moneyUnit()} · ${_ui("Pub")} ${this._fmtMoney(tPub, 1)} ${this._moneyUnit()} · ${this._i(this._distV(tKm))} ${this._distUnit()}</span></summary>
         <table><tr><th>Mese</th><th>Costo</th><th>Ricaricati</th><th>Ricariche FV</th><th>Batteria FV</th><th>Ricariche Pubbliche</th><th>KM</th></tr>${rows}
-        <tr class="totrow"><td>${_ui("TOTALE")}</td><td>${this._fmt(tC, 2)} €</td><td>${this._fmt(tK, 1)} kWh</td><td>${this._fmt(tFv, 1)} kWh</td><td>${this._fmt(tBat, 1)} kWh</td><td>${this._fmt(tPub, 1)} kWh</td><td>${this._i(tKm)} km</td></tr></table></details>`;
+        <tr class="totrow"><td>${_ui("TOTALE")}</td><td>${this._fmtMoney(tC, 2)} ${this._moneyUnit()} €</td><td>${this._fmtMoney(tK, 1)} ${this._moneyUnit()} kWh</td><td>${this._fmtMoney(tFv, 1)} ${this._moneyUnit()} kWh</td><td>${this._fmtMoney(tBat, 1)} ${this._moneyUnit()} kWh</td><td>${this._fmtMoney(tPub, 1)} ${this._moneyUnit()} kWh</td><td>${this._i(this._distV(tKm))} ${this._distUnit()}</td></tr></table></details>`;
     }).join("") || `<div style="color:var(--muted)">${_ui("Nessun dato per l'anno scelto")}</div>`;
     box.querySelectorAll("details[data-mk]").forEach((d) => {
       d.addEventListener("toggle", () => { this._mesiOpen[d.dataset.mk] = d.open; });
@@ -6126,10 +6214,10 @@ class RenaultEvCenterPanel extends HTMLElement {
         ? `${Math.round(r.batteria_inizio)}% → ${Math.round(r.batteria_fine)}%`
         : (d !== undefined && d !== null ? d + "%" : "—");
       return `<tr><td>${this._d(r.data)}</td>        <td>${r.stima_orario ? "≈ " : ""}${r.ora_inizio ?? "—"}${r.ora_fine ? "–" + r.ora_fine : ""}</td>
-        <td><b>${this._fmt(parseFloat(r.km ?? r.chilometri ?? 0), 1)}</b></td>
-        <td>${soc}</td><td>${d !== undefined && d !== null ? d + "%" : "—"}</td><td>${this._fmt(parseFloat(r.kwh_consumati ?? r.kwh ?? 0), 2)}</td>
-        <td><span class="badge">${this._fmt(parseFloat(eff ?? 0), 1)}</span></td>
-        <td>${this._fmt(parseFloat(r.costo_stimato ?? r.costo ?? 0), 2)} €</td>
+        <td><b>${this._fmtMoney(parseFloat(r.km ?? r.chilometri ?? 0), 1)} ${this._moneyUnit()}</b></td>
+        <td>${soc}</td><td>${d !== undefined && d !== null ? d + "%" : "—"}</td><td>${this._fmtMoney(parseFloat(r.kwh_consumati ?? r.kwh ?? 0), 2)} ${this._moneyUnit()}</td>
+        <td><span class="badge">${this._fmtMoney(parseFloat(eff ?? 0), 1)} ${this._moneyUnit()}</span></td>
+        <td>${this._fmtMoney(parseFloat(r.costo_stimato ?? r.costo ?? 0), 2)} ${this._moneyUnit()} €</td>
         <td>${_esc(this._zn(r.zona_partenza ?? r.ricarica_precedente))}${r.luogo_partenza ? `<br><span style="color:var(--muted);font-size:11px">${_esc(r.luogo_partenza)}${r.paese_partenza ? " · " + _esc(r.paese_partenza) : ""}</span>` : ""}</td>
         <td>${_esc(this._zn(r.zona_arrivo))}${r.luogo_arrivo ? `<br><span style="color:var(--muted);font-size:11px">${_esc(r.luogo_arrivo)}${r.paese_arrivo ? " · " + _esc(r.paese_arrivo) : ""}</span>` : ""}</td></tr>`;
     }).join("") || `<tr><td colspan="10" style="color:var(--muted)">${_ui("Nessun viaggio per il filtro scelto")}</td></tr>`;
@@ -6219,16 +6307,16 @@ class RenaultEvCenterPanel extends HTMLElement {
       return `<tr><td>${this._d(r.data)}${r.ora_inizio ? " · " + r.ora_inizio : ""}</td>
         <td>${_esc(r.tipo ?? "—")}${r.zona && r.zona !== r.tipo && !["Fuori", "—"].includes(r.zona) ? `<br><span style="color:var(--muted);font-size:11px">🗺️ ${_esc(r.zona)}</span>` : ""}${r.note ? `<br><span style="color:var(--muted);font-size:11px">${_esc(r.note)}</span>` : ""}${r.luogo ? `<br><span style="color:var(--muted);font-size:11px">📍 ${_esc(r.luogo)}${r.paese ? " · " + _esc(r.paese) : ""}</span>` : ""}</td><td>${dur}</td>
         <td><b>${dsoc}</b></td>
-        <td>${this._fmt(parseFloat(r.kwh ?? r.energia ?? 0), 2)}</td>
-        <td>${this._fmt(parseFloat(r.potenza_media_kw ?? r.kw_medio ?? 0), 2)}</td>
-        <td>${this._fmt(parseFloat(r.kwh > 0 ? r.costo / r.kwh : NaN), 3)}</td>
-        <td><b>${this._fmt(parseFloat(r.costo ?? 0), 2)} €</b></td>
+        <td>${this._fmtMoney(parseFloat(r.kwh ?? r.energia ?? 0), 2)} ${this._moneyUnit()}</td>
+        <td>${this._fmtMoney(parseFloat(r.potenza_media_kw ?? r.kw_medio ?? 0), 2)} ${this._moneyUnit()}</td>
+        <td>${this._fmtMoney(parseFloat(r.kwh > 0 ? r.costo / r.kwh : NaN), 3)} ${this._moneyUnit()}</td>
+        <td><b>${this._fmtMoney(parseFloat(r.costo ?? 0), 2)} ${this._moneyUnit()} €</b></td>
         <td style="white-space:nowrap">${r.id != null ? `${r._merged ? `<span class="dchip" data-csplit="${r.id}" title="${_t("ttl_split_charge", "Separa")}">✂️</span> ` : ""}<span class="dchip" data-cedit="${r.id}" title="${_t("ttl_edit_charge", "Modifica")}">✏️</span> <span class="dchip" data-cdel="${r.id}" title="${_t("ttl_del_charge", "Elimina")}">🗑</span>` : ""}</td></tr>`;
     });
     if (vis.length) {
       const totKwh = vis.reduce((a, r) => a + (parseFloat(r.kwh ?? r.energia ?? 0) || 0), 0);
       const totCost = vis.reduce((a, r) => a + (parseFloat(r.costo ?? 0) || 0), 0);
-      cells.push(`<tr class="totrow"><td colspan="4" style="color:var(--muted);font-weight:700">${_ui("TOTALE")} (${vis.length})</td><td><b>${this._fmt(totKwh, 2)}</b></td><td></td><td></td><td><b>${this._fmt(totCost, 2)} €</b></td><td></td></tr>`);
+      cells.push(`<tr class="totrow"><td colspan="4" style="color:var(--muted);font-weight:700">${_ui("TOTALE")} (${vis.length})</td><td><b>${this._fmtMoney(totKwh, 2)} ${this._moneyUnit()}</b></td><td></td><td></td><td><b>${this._fmtMoney(totCost, 2)} ${this._moneyUnit()} €</b></td><td></td></tr>`);
     }
     tb.innerHTML = cells.join("") || `<tr><td colspan="9" style="color:var(--muted)">${_ui("Nessuna ricarica registrata")}</td></tr>`;
   }
@@ -6242,8 +6330,8 @@ class RenaultEvCenterPanel extends HTMLElement {
       const eff = r.efficienza !== undefined ? parseFloat(r.efficienza) : (rete > 0 && !isNaN(batt) ? batt / rete * 100 : NaN);
       const dsoc = (r.soc_end !== undefined && r.soc_start !== undefined) ? "+" + Math.round(r.soc_end - r.soc_start) + "%" : "—";
       return `<tr><td>${this._d(r.data)}</td><td>${dsoc}</td>
-        <td>${this._fmt(rete, 2)}</td><td>${this._fmt(batt, 2)}</td>
-        <td><span class="badge">${this._fmt(eff, 1)}%</span></td></tr>`;
+        <td>${this._fmtMoney(rete, 2)} ${this._moneyUnit()}</td><td>${this._fmtMoney(batt, 2)} ${this._moneyUnit()}</td>
+        <td><span class="badge">${this._fmtMoney(eff, 1)} ${this._moneyUnit()}%</span></td></tr>`;
     }).join("") || `<tr><td colspan="5" style="color:var(--muted)">${_ui("Nessuna sessione")}</td></tr>`;
   }
   _treeViaggi(root) {
@@ -6296,13 +6384,13 @@ class RenaultEvCenterPanel extends HTMLElement {
       const tot = Object.values(mesi).flat();
       const km = tot.reduce((a, r) => a + r.km, 0);
       return `<details class="anno" data-tk="${y}" ${op(y, true)}>
-        <summary>▼ ${y} <span class="tr">${tot.length} ${_pl(tot.length, "giorni")} · <b>${this._i(km)} km</b></span></summary>
+        <summary>▼ ${y} <span class="tr">${tot.length} ${_pl(tot.length, "giorni")} · <b>${this._i(this._distV(km))} ${this._distUnit()}</b></span></summary>
         ${Object.entries(mesi).sort((a, b) => b[0].localeCompare(a[0])).map(([m, rs]) => {
           const kmM = rs.reduce((a, r) => a + r.km, 0);
           const nm = NOMI_MESI()[parseInt(m, 10) - 1] || m;
           return `<details class="mese" data-tk="${y}-${m}" ${op(`${y}-${m}`, `${y}-${m}` === lastKey)}>
-            <summary>▼ ${nm} <span class="tr">${rs.length} ${_pl(rs.length, "giorni")} · <b>${this._i(kmM)} km</b></span></summary>
-            ${rs.map((r) => `<div class="giorno">• <b>${this._d(r.data)}</b> — ${this._fmt(r.km, 1)} km <span class="badge">${this._fmt(effOf(r), 1)}</span> · ${this._fmt(r.costo, 2)} €</div>`).join("")}
+            <summary>▼ ${nm} <span class="tr">${rs.length} ${_pl(rs.length, "giorni")} · <b>${this._i(this._distV(kmM))} ${this._distUnit()}</b></span></summary>
+            ${rs.map((r) => `<div class="giorno">• <b>${this._d(r.data)}</b> — ${this._fmtMoney(r.km, 1)} ${this._moneyUnit()} km <span class="badge">${this._fmtMoney(effOf(r), 1)} ${this._moneyUnit()}</span> · ${this._fmtMoney(r.costo, 2)} ${this._moneyUnit()} €</div>`).join("")}
           </details>`;
         }).join("")}
       </details>`;
@@ -6353,7 +6441,7 @@ class RenaultEvCenterPanel extends HTMLElement {
     const icons = { Inverno: "❄️", Primavera: "🌸", Estate: "☀️", Autunno: "🍂" };
     box.innerHTML = ["Inverno", "Primavera", "Estate", "Autunno"].map((s) => {
       const eff = acc[s].km > 0 ? acc[s].kwh / acc[s].km * 100 : NaN;
-      return `<div class="row"><span>${icons[s]} ${s}</span><b>${isNaN(eff) ? "—" : this._fmt(eff, 1) + " kWh/100km"}</b></div>`;
+      return `<div class="row"><span>${icons[s]} ${s}</span><b>${isNaN(eff) ? "—" : this._fmtEff(eff, 1) + " " + this._effUnit()}</b></div>`;
     }).join("") || `<div style="color:var(--muted)">${_ui("Nessun dato stagionale")}</div>`;
   }
   _rowsAttr(root) {
@@ -6367,7 +6455,7 @@ class RenaultEvCenterPanel extends HTMLElement {
       // data-nostate: senza l'attributo mostra "—" invece dello STATO del sensore
       // (lo stato è in giorni: mostrarlo come "km" dava 35096 km fasulli)
       if (v === null) v = el.dataset.nostate ? "—" : (s ? s.state : "—");
-      if (typeof v === "object") v = v.rotta ? `${v.rotta} · ${this._fmt(parseFloat(v.eff ?? 0), 1)} kWh/100km` : (v.value ?? v.testo ?? JSON.stringify(v));
+      if (typeof v === "object") v = v.rotta ? `${v.rotta} · ${this._fmtMoney(parseFloat(v.eff ?? 0), 1)} ${this._moneyUnit()} kWh/100km` : (v.value ?? v.testo ?? JSON.stringify(v));
       el.textContent = String(v);
     });
   }
@@ -7001,21 +7089,33 @@ const PAGES = () => ({
       <div data-c="zone-rows"><div style="color:var(--muted);font-size:12px">—</div></div>
       <div class="btn" data-cmd="save_zones" style="margin-top:8px">${_t("btn_salva_zone", "💾 Salva zone")}</div>
       <div style="color:var(--muted);font-size:11px;margin-top:6px">${_t("note_zone", "Le ricariche in queste zone contano come pubbliche, con il prezzo che imposti. Home resta la zona dei bilanciamenti wallbox e del fotovoltaico.")}</div></div>
-    <div class="card palette"><h3>${_t("h3_palette_colori_renault", "🎨 Palette (colori Renault)")}</h3>
+    <div class="card palette"><h3>${_t("h3_aspetto_lingua", "?? Aspetto e lingua")}</h3>
+      <div style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">${_t("h3_palette_colori_renault", "?? Palette (colori Renault)")}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${THEMES.map(([id, dot, label]) => `<button class="btn" data-palette="${id}"><span class="sw" style="background:${dot}"></span> ${_t("theme_" + id, label)}</button>`).join("")}</div>
-      <div style="color:var(--muted);font-size:11px;margin-top:8px">Temi HA in /themes: renault-blu, giallo, verde, aviation</div></div>
-    <div class="card"><h3>${_t("h3_lingua", "🌐 Lingua")}</h3>
-      <div class="inp"><span>${_t("lbl_lingua_pannello", "Lingua pannello")}</span>
+      <div class="inp" style="margin-top:12px"><span>${_t("lbl_lingua_pannello", "Lingua pannello")}</span>
         <select data-lang style="width:130px">
-          <option value="">🌐 ${_t("opt_automatica_home_assistant", "Automatica (Home Assistant)")}</option>
-          <option value="it">🇮🇹 Italiano</option>
-          <option value="en">🇬🇧 English</option>
-          <option value="fr">🇫🇷 Français</option>
-          <option value="es">🇪🇸 Español</option>
-          <option value="de">🇩🇪 Deutsch</option>
-          <option value="hr">🇭🇷 Hrvatski</option>
+          <option value="">?? ${_t("opt_automatica_home_assistant", "Automatica (Home Assistant)")}</option>
+          <option value="it">???? Italiano</option>
+          <option value="en">???? English</option>
+          <option value="fr">???? Fran?ais</option>
+          <option value="es">???? Espa?ol</option>
+          <option value="de">???? Deutsch</option>
+          <option value="hr">???? Hrvatski</option>
         </select></div>
-      <div style="color:var(--muted);font-size:11px;margin-top:4px">"Automatica" segue la lingua di HA.</div></div>
+      <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:10px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em">${_t("h3_unita_visualizzazione", "?? Unit? e visualizzazione")}</div>
+      <div class="inp"><span>${_t("lbl_dist_unit", "Unit? distanza")}</span>
+        <select data-disp="dist" style="width:150px"><option value="km">km</option><option value="mi">mi</option></select></div>
+      <div class="inp"><span>${_t("lbl_currency", "Valuta")}</span>
+        <select data-disp="cur" style="width:150px"><option value="EUR">? EUR</option><option value="GBP">? GBP</option></select></div>
+      <div class="inp"><span>${_t("lbl_fx_gbp", "Tasso EUR?GBP")}</span>
+        <input data-disp="fx" type="number" step="0.0001" min="0.1" max="5" style="width:110px"><span class="u">?/?</span></div>
+      <div class="inp"><span>${_t("lbl_dec_sep", "Separatore decimali")}</span>
+        <select data-disp="dec" style="width:150px">
+          <option value="locale">${_t("opt_dec_locale", "Locale (lingua)")}</option>
+          <option value="comma">${_t("opt_dec_comma", "Virgola (1.234,56)")}</option>
+          <option value="dot">${_t("opt_dec_dot", "Punto (1,234.56)")}</option>
+        </select></div>
+      <div style="color:var(--muted);font-size:11.5px;margin-top:4px">${_t("note_display_only", "Solo visualizzazione pannello: sensori e storico restano in km/?.")}</div></div>
     <div class="card"><h3>${_t("h3_notifiche", "🔔 Notifiche")}</h3>
       <div class="inp"><span>${_t("lbl_servizio_notify_2", "Servizio notify")}</span><input data-ls="rec_notify" data-f="notify" style="width:110px"><span class="u"></span></div>
       <div class="inp"><span>${_t("lbl_preavviso_scadenze", "Preavviso scadenze")}</span><input data-ls="rec_preavviso" value="30"><span class="u">gg</span></div>

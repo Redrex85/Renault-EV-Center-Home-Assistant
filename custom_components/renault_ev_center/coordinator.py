@@ -46,6 +46,7 @@ from .const import (
     CONF_NOTIFY_DAYS,
     CONF_NOTIFY_SCADENZE_TIME,
     CONF_NOTIFY_SERVICE,
+    CONF_RESERVE_KM,
     CONF_NOTIFY_SUMMARY_TIME,
     CONF_NOTIFY_TEXTS,
     CONF_ODOMETER,
@@ -148,6 +149,7 @@ DEFAULT_WB_START_W,
     DEFAULT_TAGLIANDO_INTERVALLO,
     DEFAULT_ASSICURAZIONE_COSTO,
     DEFAULT_NOTIFY_DAYS,
+    DEFAULT_RESERVE_KM,
     DOMAIN,
     MANUFACTURER,
     TRIP_MIN_KM,
@@ -156,7 +158,15 @@ DEFAULT_WB_START_W,
     WALLBOX_CHARGING_STATES,
     WALLBOX_FINISHED_TOKENS,
 )
+from .departures import (
+    MIN_SAMPLES,
+    DayStat,
+    need_for,
+    next_departure,
+    weekday_stats,
+)
 from .meters import DeltaMeter, PeriodMeter, period_keys
+from .shadow import ShadowLog, decide
 from .store import MateStore
 from .trip_engine import TripEngine, aggregate, group_by_day
 
@@ -348,6 +358,11 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "dead_msg": "Scadenze in arrivo:\n{righe}",
         "auto_start_title": "🔋 Ricarica avviata",
         "auto_start_msg": "La ricarica è iniziata alle {{ now().strftime('%d-%m-%Y %H:%M') }}",
+        "ready_title": "?? Auto pronta per domani",
+        "ready_body": "Partenza tipica di {km} km: batteria al {soc}%, mancano {kwh} kWh. Attacca la spina stasera.",
+        "ready_body_unk": "Partenza tipica di {km} km: batteria al {soc}%, mancano {kwh} kWh. Controlla che l'auto sia in carica.",
+        "ready_now_title": "?? Carica ora",
+        "ready_now_body": "Tra poco parti: mancano {kwh} kWh (batteria al {soc}%). Avvia la ricarica adesso.",
         "sum_title": "📊 Oggi con la tua Renault",
         "sum_km": "Km oggi", "sum_energy": "Energia consumata oggi",
         "sum_cost": "Costo totale energia oggi (stimato, tariffa casa)",
@@ -374,6 +389,11 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "dead_msg": "Upcoming deadlines:\n{righe}",
         "auto_start_title": "🔋 Charging started",
         "auto_start_msg": "Charging started at {{ now().strftime('%d-%m-%Y %H:%M') }}",
+        "ready_title": "?? Ready to leave tomorrow",
+        "ready_body": "Typical trip of {km} km: battery at {soc}%, {kwh} kWh missing. Plug in tonight.",
+        "ready_body_unk": "Typical trip of {km} km: battery at {soc}%, {kwh} kWh missing. Check the car is charging.",
+        "ready_now_title": "?? Charge now",
+        "ready_now_body": "You leave soon: {kwh} kWh missing (battery {soc}%). Start charging now.",
         "sum_title": "📊 Today with your Renault",
         "sum_km": "Km today", "sum_energy": "Energy used today",
         "sum_cost": "Total energy cost today (estimated, home tariff)",
@@ -400,6 +420,11 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "dead_msg": "Échéances à venir :\n{righe}",
         "auto_start_title": "🔋 Recharge démarrée",
         "auto_start_msg": "Recharge démarrée à {{ now().strftime('%d-%m-%Y %H:%M') }}",
+        "ready_title": "?? Voiture pr?te demain",
+        "ready_body": "Trajet type de {km} km : batterie ? {soc}%, {kwh} kWh manquants. Branchez ce soir.",
+        "ready_body_unk": "Trajet type de {km} km : batterie ? {soc}%, {kwh} kWh manquants. V?rifiez que la voiture charge.",
+        "ready_now_title": "?? Chargez maintenant",
+        "ready_now_body": "D?part prochain : {kwh} kWh manquants (batterie {soc}%). Lancez la charge maintenant.",
         "sum_title": "📊 Aujourd'hui avec votre Renault",
         "sum_km": "Km aujourd'hui", "sum_energy": "Énergie consommée aujourd'hui",
         "sum_cost": "Coût total énergie aujourd'hui (estimé, tarif maison)",
@@ -426,6 +451,11 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "dead_msg": "Vencimientos próximos:\n{righe}",
         "auto_start_title": "🔋 Recarga iniciada",
         "auto_start_msg": "Recarga iniciada a las {{ now().strftime('%d-%m-%Y %H:%M') }}",
+        "ready_title": "?? Coche listo ma?ana",
+        "ready_body": "Trayecto t?pico de {km} km: bater?a al {soc}%, faltan {kwh} kWh. Conecta esta noche.",
+        "ready_body_unk": "Trayecto t?pico de {km} km: bater?a al {soc}%, faltan {kwh} kWh. Comprueba que el coche est? cargando.",
+        "ready_now_title": "?? Carga ahora",
+        "ready_now_body": "Sales pronto: faltan {kwh} kWh (bater?a al {soc}%). Empieza a cargar ahora.",
         "sum_title": "📊 Hoy con tu Renault",
         "sum_km": "Km hoy", "sum_energy": "Energía consumida hoy",
         "sum_cost": "Coste total energía hoy (estimado, tarifa casa)",
@@ -452,6 +482,11 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "dead_msg": "Anstehende Fristen:\n{righe}",
         "auto_start_title": "🔋 Laden gestartet",
         "auto_start_msg": "Laden gestartet um {{ now().strftime('%d-%m-%Y %H:%M') }}",
+        "ready_title": "?? Morgen bereit",
+        "ready_body": "Typische Fahrt von {km} km: Akku bei {soc}%, {kwh} kWh fehlen. Heute Abend einstecken.",
+        "ready_body_unk": "Typische Fahrt von {km} km: Akku bei {soc}%, {kwh} kWh fehlen. Pr?fen, ob das Auto l?dt.",
+        "ready_now_title": "?? Jetzt laden",
+        "ready_now_body": "Du f?hrst bald: {kwh} kWh fehlen (Akku {soc}%). Jetzt laden starten.",
         "sum_title": "📊 Heute mit deinem Renault",
         "sum_km": "Km heute", "sum_energy": "Heute verbrauchte Energie",
         "sum_cost": "Gesamtenergiekosten heute (geschätzt, Haustarif)",
@@ -529,6 +564,11 @@ _UI_L10N: dict[str, dict[str, str]] = {
         "risp_bollo": "Usteda na cestarini vs", "risp_netto": "Neto usteda vs",
         "tipo_nessuna": "Ne puni se", "tipo_casa": "Punjenje kod kuce",
         "tipo_fv": "Solarno punjenje", "tipo_pubblica": "Javno punjenje",
+        "ready_title": "?? Auto spreman za sutra",
+        "ready_body": "Tipi?no putovanje od {km} km: baterija na {soc}%, nedostaje {kwh} kWh. Priklju?i ve?eras.",
+        "ready_body_unk": "Tipi?no putovanje od {km} km: baterija na {soc}%, nedostaje {kwh} kWh. Provjeri puni li se auto.",
+        "ready_now_title": "?? Napuni sada",
+        "ready_now_body": "Uskoro kre?e?: nedostaje {kwh} kWh (baterija {soc}%). Pokreni punjenje sada.",
         "scad_assicurazione": "Osiguranje", "scad_bollo": "Cestarina",
         "scad_revisione": "Tehnicki", "scad_tagliando": "Servis",
         "scad_gomme": "Zamjena guma", "scad_tagliando_annuale": "Godisnji servis (isporuka)",
@@ -662,6 +702,10 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         _days = opts.get(CONF_LOW_SOC_DAYS)
         self.low_soc_days = [str(d) for d in _days] if isinstance(_days, (list, tuple)) and _days \
             else list(DEFAULT_LOW_SOC_DAYS)
+        # --- partenze apprese (avviso "auto pronta") e shadow mode --------------
+        self.reserve_km = _f(opts.get(CONF_RESERVE_KM), DEFAULT_RESERVE_KM)
+        self._dep_stats: dict[int, DayStat] | None = None
+        self._dep_ts = 0.0
         # --- sperimentazione GSE -------------------------------------------------
         self.gse_wpa = max(_f(opts.get(CONF_GSE_WPA), DEFAULT_GSE_WPA), 1.0)
         self.gse_kw_max = _f(opts.get(CONF_GSE_KW_MAX), DEFAULT_GSE_KW_MAX)
@@ -1525,12 +1569,17 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 if _inst.get("odometer") != _man:
                     _inst["odometer"] = _man
                     _inst["date"] = _inst.get("date") or today_key
+            elif _man == 0:
+                # 0 = dall'inizio vita auto: conta tutti i km, cresce col contachilometri
+                if _f(_inst.get("odometer")) != 0.0 or _inst.get("mode") != "birth":
+                    _inst["odometer"] = 0.0
+                    _inst["mode"] = "birth"
+                    _inst["date"] = _inst.get("date") or today_key
             elif _f(_inst.get("odometer")) < 100:
-                # valori di default (0/1 km) non sono una scelta: la baseline si
-                # aggancia all'odometro attuale, altrimenti "da quando usi
-                # l'integrazione" contava TUTTI i km dell'auto (segnalato)
+                # 1 (default) = dal giorno d'installazione: aggancia una volta l'odometro attuale
                 _inst["odometer"] = round(odometer, 1)
                 _inst["date"] = today_key
+                _inst.pop("mode", None)
         if not self.today_rec or self.today_rec.get("data") != today_key:
             if self.today_rec.get("data"):
                 prev = dict(self.today_rec)
@@ -1615,6 +1664,9 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             arch_mese[prev_mese] = round(_f(self.km_meters["monthly"].last), 1)
 
         self.persist()
+
+        # statistiche di partenza: i viaggi/ordini non cambiano piu' spesso di cosi'
+        self._refresh_departures()
 
         # --- stime ricarica ---------------------------------------------------------
         # target: se la carica programmata è attiva uso il SUO SoC (quello dell'automazione),
@@ -1705,9 +1757,13 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             # Km MIEI: si parte dall'odometro all'attivazione (auto comprata usata
             # con 10000 km: quei km non sono tuoi, il costo termico va sui tuoi).
             _base0 = _f(self.store.data.get("install", {}).get("odometer"))
-            # baseline inaffidabile (1 km): meglio i km davvero tracciati
-            # dell'odometro intero (0 = "usa i viaggi", vedi _periodo)
-            km_tot = odometer - _base0 if 100 <= _base0 < odometer else 0.0
+            # 0 = dall'inizio vita auto (tutti i km); 1 = sentinel installazione; >=100 = baseline manuale
+            if _base0 == 0 and _f(self.store.data.get("install", {}).get("mode")) == "birth":
+                km_tot = odometer
+            elif 100 <= _base0 < odometer:
+                km_tot = odometer - _base0
+            else:
+                km_tot = 0.0
 
             def _chg_cost(pred) -> float:
                 """Costo ricariche del periodo, dai RECORD (i meter live non sono affidabili)."""
@@ -1822,7 +1878,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             # (km percorsi con l'integrazione attiva vs ricariche registrate), zero input manuale.
             _inst = self.store.data.get("install", {})
             _odo_base = _f(_inst.get("odometer"))
-            savings["install_odometer"] = round(_odo_base, 1) if _odo_base > 0 else None
+            savings["install_odometer"] = 0.0 if str(self.store.data.get("install", {}).get("mode")) == "birth" else (round(_odo_base, 1) if _odo_base > 0 else None)
             savings["install_date"] = _inst.get("date") or None
             if _odo_base > 0 and odometer > _odo_base:
                 km_i = odometer - _odo_base
@@ -2384,9 +2440,13 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 await self.async_restore_auto_states()
             except Exception:  # noqa: BLE001
                 pass
+        # shadow mode: un passo per poll, solo osservazione (nessun comando)
+        self._shadow_tick(data, wb_delta, now)
+        # avviso "auto pronta" per la partenza tipica (serale + rete di sicurezza)
+        await self._check_departure_ready(now)
         return data
 
-    # ------------------------------------------------------------ fine ricarica
+    # ----------------------------------------- fine ricarica
     def _restore_charge_session(self) -> None:
         """Riprende la sessione aperta prima di un riavvio di Home Assistant."""
         raw = self.store.data.get("charge_session")
@@ -3575,6 +3635,111 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         except (KeyError, IndexError, ValueError):
             # testo utente con placeholder sbagliati: non far fallire la notifica
             return s
+
+    # ------------------------------------------- partenze apprese / auto pronta
+    def _refresh_departures(self) -> None:
+        """Statistiche di partenza per giorno della settimana: al massimo all'ora."""
+        ts = time.time()
+        if self._dep_stats is not None and ts - self._dep_ts < 3600:
+            return
+        self._dep_ts = ts
+        daily = list(self.store.data.get("daily") or [])
+        oggi = str((self.today_rec or {}).get("data") or "")
+        if oggi and all(str(d.get("data") or "") != oggi for d in daily):
+            daily.append(self.today_rec)   # il giorno corrente non e' ancora in archivio
+        self._dep_stats = weekday_stats(
+            list(self.store.data.get("trips") or []), daily, now=datetime.now(),
+            charges=list(self.store.data.get("charges") or []))
+
+    @property
+    def dep_need(self):
+        """Quanta energia serve per la partenza tipica del giorno corrente."""
+        stat = (self._dep_stats or {}).get(datetime.now().weekday())
+        soc = _num(self.hass, self.opts.get(CONF_BATTERY_LEVEL), 0.0)
+        if not 0 < soc <= 100:
+            soc = None                     # SoC ignoto: si parte da vuoto
+        return need_for(stat, self.reserve_km, soc, self.capacity,
+                        stat.consumption if stat else None)
+
+    @staticmethod
+    def _ready_vals(need, soc: float) -> dict[str, Any]:
+        return {"km": need.km, "kwh": need.charge_kwh, "soc": int(round(soc)),
+                "fonte": need.source}
+
+    async def _check_departure_ready(self, now: datetime) -> None:
+        """Avviso serale "auto pronta" e, entro 3 ore dalla partenza, "carica ora"."""
+        if not self.notify_service or not self._switch_on("notify_ready"):
+            return
+        if self._dep_stats is None:
+            return
+        stat = self._dep_stats.get(now.weekday())
+        if stat is None or stat.samples < MIN_SAMPLES:
+            return                          # pochi campioni: niente da dichiarare
+        soc = _num(self.hass, self.opts.get(CONF_BATTERY_LEVEL), 0.0)
+        if not 0 < soc <= 100:
+            return                          # SoC ignoto: non si inventa un avviso
+        plug = self._plug_connected()
+        if plug:
+            return                          # gia' collegata: non serve avvisare
+        need = self.dep_need
+        if need.charge_kwh <= 1.0:
+            return                          # la batteria basta gia': niente da fare
+        counters = self.store.data.setdefault("counters", {})
+        vals = self._ready_vals(need, soc)
+
+        # rete di sicurezza: entro 3 ore dalla partenza, se manchia energia
+        dep = next_departure(now, self._dep_stats, reserve_km=self.reserve_km)
+        if dep is not None and 0 <= (dep - now).total_seconds() <= 3 * 3600:
+            ultimo = str(counters.get("last_ready_now") or "")
+            scaduto = True
+            if ultimo:
+                try:
+                    scaduto = (now - datetime.fromisoformat(ultimo)).total_seconds() > 3 * 3600
+                except ValueError:
+                    scaduto = True
+            if scaduto:
+                await self._send_notify(self._tr("ready_now_title", **vals),
+                                        self._tr("ready_now_body", **vals))
+                counters["last_ready_now"] = now.isoformat(timespec="seconds")
+                self.persist(force=True)
+            return
+
+        if now.hour < 20:                   # la sera, quando si decide se collegare
+            return
+        if str(counters.get("last_ready") or "") == now.date().isoformat():
+            return
+        # spina ignota: testo neutro, non si afferma che l'auto sia scollegata
+        body = "ready_body" if plug is False else "ready_body_unk"
+        await self._send_notify(self._tr("ready_title", **vals), self._tr(body, **vals))
+        counters["last_ready"] = now.date().isoformat()
+        self.persist(force=True)
+
+    def _shadow_tick(self, data: dict[str, Any], energy_kwh: float, now: datetime) -> None:
+        """Registra intenzione vs realta' del quartod'ora: nessun comando, solo log."""
+        soc = _f(data.get("battery"), 0.0)
+        charging = bool(data.get("charging"))
+        plugged = self._plug_connected()
+        if plugged is None or not 0 < soc <= 100:
+            decision = None                  # spina/SoC ignoti: nessuna prova
+        else:
+            sc = (self.store.data.get("schedule", {}) or {}).get("ricarica") or {}
+            attivo = bool(sc.get("attivo"))
+            if attivo and self._setting_opt("charge_sched_mode",
+                                            self.charge_sched_mode) == "orario":
+                giorni = [d for d in (sc.get("giorni") or []) if d in WEEKDAYS]
+                oggi_ok = not giorni or WEEKDAYS[now.weekday()] in giorni
+                plan = oggi_ok and _in_window(
+                    now.strftime("%H:%M"),
+                    str(sc.get("inizio") or "") or self.charge_start_time,
+                    str(sc.get("fine") or "") or self.charge_stop_time)
+            else:
+                plan = attivo
+            decision = decide(soc=soc, target_soc=data.get("target_soc"),
+                              plugged=plugged, charging=charging, plan_window=plan)
+        log = ShadowLog(self.store.data.get("shadow"))
+        if log.update(now, decision, charging, energy_kwh):
+            self.store.data["shadow"] = log.to_dict()
+            self.persist(force=True)
 
     async def _send_notify(self, title: str, message: str) -> None:
         """Invia una notifica tramite il servizio notify configurato."""

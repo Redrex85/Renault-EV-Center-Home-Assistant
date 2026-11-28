@@ -1,3 +1,12 @@
+## 1.1.45 - Partenze apprese, shadow mode, unit? display e fix risparmi
+
+- **Partenze apprese (solo avvisi, nessun controllo wallbox)**: sensore `uso_tipico` impara km tipici e orario di prima partenza per weekday dai viaggi (p80, ultimi 8 campioni). Attributi: `settimana`, `partenza_prevista`, `fonte`, `campioni`, `kwh_mancanti`, `target_soc`.
+- **Notifiche auto pronta**: avviso serale dopo 20:00 se SoC insufficiente (1/giorno) + "carica ora" entro 3h dalla partenza (max ogni 3h). Switch `Notifica auto pronta`. Spina collegata ? silenzio; spina ignota ? testo neutro.
+- **`reserve_km`** (opzioni, default 50 km): pavimento sempre garantito; l'apprendimento alza solo se il giorno tipico ? pi? lungo.
+- **Shadow mode**: log quarti intenzione vs realt?, nessun comando wallbox. Sensore `shadow_accordo` (%) con `giorni/quarti/pronti`.
+- **Aspetto e lingua + Unit? e visualizzazione**: palette e lingua in un solo riquadro; sotto opzioni display-only per distanza km/mi, valuta EUR/GBP con tasso EUR?GBP manuale, separatore decimali (locale/virgola/punto). Sensori e storico restano in km/?.
+- **Fix `install_odo` / risparmi**: semantica coerente ? `0` = dall'inizio vita auto (tutti i km, cresce con l'odometro), `1` = dal giorno d'installazione (auto-cattura), `>=100` = km odometro alla data scelta. Etichette aggiornate in IT/EN/FR/ES/DE/HR.
+
 ## 1.1.44 - Release: ricarica programmata, kWh a bordo, ora delle notifiche
 
 Tre correzioni, due delle quali da segnalazione degli utenti.

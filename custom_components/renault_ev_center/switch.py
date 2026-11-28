@@ -24,6 +24,7 @@ async def async_setup_entry(
     coordinator: RenaultMateCoordinator = hass.data[DOMAIN][entry.entry_id]
     entities = [
         MateSwitch(coordinator, "notify_daily", True, "mdi:calendar-today"),
+        MateSwitch(coordinator, "notify_ready", True, "mdi:car-clock"),
         MateSwitch(coordinator, "notify_start", True, "mdi:battery-charging"),
         MateSwitch(coordinator, "notify_end", True, "mdi:battery-charging-complete"),
         MateSwitch(coordinator, "low_soc", True, "mdi:battery-alert"),

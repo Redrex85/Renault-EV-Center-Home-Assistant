@@ -89,7 +89,7 @@
               "charging_entity": "Senzor/binarni senzor punjenja",
               "plug_entity": "Stanje utikača (opcionalno)",
               "location_entity": "GPS tracker auta (opcionalno)",
-              "install_odo": "Km pri aktivaciji (0 = od dana instalacije, 1 = od rođenja auta; rabljeni auto: km na dan kupnje)"
+              "install_odo": "Km pri aktivaciji ? 0 = od ro?enja auta (svi km), 1 = od dana instalacije, ?100 = km na broja?u na taj datum"
             }
           },
           "commands": {
@@ -226,7 +226,8 @@
               "low_soc_threshold": "Min. % za podsjetnik",
               "low_soc_start": "Početak vremenskog prozora",
               "low_soc_end": "Kraj vremenskog prozora",
-              "low_soc_days": "Dani u tjednu"
+              "low_soc_days": "Dani u tjednu",
+              "reserve_km": "Rezervni km uvijek spremni (minimum tipi?nog dana)"
             }
           },
           "advanced": {
@@ -306,7 +307,7 @@
               "charging_entity": "Senzor/binarni senzor punjenja",
               "plug_entity": "Stanje utikača (opcionalno)",
               "location_entity": "GPS tracker auta (opcionalno)",
-              "install_odo": "Km pri aktivaciji (0 = od dana instalacije, 1 = od rođenja auta; rabljeni auto: km na dan kupnje)"
+              "install_odo": "Km pri aktivaciji ? 0 = od ro?enja auta (svi km), 1 = od dana instalacije, ?100 = km na broja?u na taj datum"
             }
           },
           "commands": {
@@ -443,7 +444,8 @@
               "low_soc_threshold": "Min. % za podsjetnik",
               "low_soc_start": "Početak vremenskog prozora",
               "low_soc_end": "Kraj vremenskog prozora",
-              "low_soc_days": "Dani u tjednu"
+              "low_soc_days": "Dani u tjednu",
+              "reserve_km": "Rezervni km uvijek spremni (minimum tipi?nog dana)"
             }
           },
           "advanced": {
@@ -977,6 +979,9 @@
       },
       "notify_daily": {
         "name": "Dnevni sažetak"
+      },
+      "notify_ready": {
+        "name": "Obavijest auto spreman"
       }
     },
     "time": {

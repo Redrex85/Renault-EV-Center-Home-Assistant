@@ -90,6 +90,10 @@ CONF_ASSICURAZIONE_DATA = "assicurazione_data"
 DEFAULT_NOTIFY_DAYS = 30
 DEFAULT_ASSICURAZIONE_COSTO = 400.0
 
+# partenze apprese: riserva di km sempre garantita (pavimento, non tetto)
+CONF_RESERVE_KM = "reserve_km"
+DEFAULT_RESERVE_KM = 50.0
+
 # dashboard automatica e modello auto
 CONF_CREATE_DASHBOARD = "create_dashboard"
 CONF_MODEL = "model"

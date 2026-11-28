@@ -89,7 +89,7 @@
               "charging_entity": "Capteur en charge",
               "plug_entity": "Statut prise (optionnel)",
               "location_entity": "Traqueur GPS voiture (optionnel)",
-              "install_odo": "Km à l'activation (0 = depuis l'installation, 1 = depuis la naissance de l'auto ; occasion : km à la date d'achat)"
+              "install_odo": "Compteur ? l'activation ? 0 = depuis le d?but de vie de l'auto (tous les km), 1 = depuis l'installation, ?100 = km au compteur ? cette date"
             }
           },
           "commands": {
@@ -226,7 +226,8 @@
               "low_soc_threshold": "% minimum rappel",
               "low_soc_start": "Début plage horaire",
               "low_soc_end": "Fin plage horaire",
-              "low_soc_days": "Jours de la semaine"
+              "low_soc_days": "Jours de la semaine",
+              "reserve_km": "Km de r?serve toujours pr?ts (minimum du jour type)"
             }
           },
           "advanced": {
@@ -306,7 +307,7 @@
               "charging_entity": "Capteur en charge",
               "plug_entity": "Statut prise (optionnel)",
               "location_entity": "Traqueur GPS voiture (optionnel)",
-              "install_odo": "Km à l'activation (0 = depuis l'installation, 1 = depuis la naissance de l'auto ; occasion : km à la date d'achat)"
+              "install_odo": "Compteur ? l'activation ? 0 = depuis le d?but de vie de l'auto (tous les km), 1 = depuis l'installation, ?100 = km au compteur ? cette date"
             }
           },
           "commands": {
@@ -443,7 +444,8 @@
               "low_soc_threshold": "% minimum rappel",
               "low_soc_start": "Début plage horaire",
               "low_soc_end": "Fin plage horaire",
-              "low_soc_days": "Jours de la semaine"
+              "low_soc_days": "Jours de la semaine",
+              "reserve_km": "Km de r?serve toujours pr?ts (minimum du jour type)"
             }
           },
           "advanced": {
@@ -977,6 +979,9 @@
       },
       "notify_daily": {
         "name": "Résumé quotidien"
+      },
+      "notify_ready": {
+        "name": "Notification voiture pr?te"
       }
     },
     "time": {

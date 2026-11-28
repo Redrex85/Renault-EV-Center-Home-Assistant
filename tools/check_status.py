@@ -1644,6 +1644,48 @@ try:
 except Exception as e:
     bad(f"date configurazione: {e}")
 
+
+# ---------------------------------------------------------------- [70] partenze apprese
+print("\n[70] Partenze apprese (uso tipico + notifica auto pronta)")
+try:
+    dep = os.path.join(CC, "departures.py")
+    assert os.path.exists(dep), "manca departures.py"
+    dsrc = open(dep, encoding="utf-8").read()
+    for name in ("DayStat", "Need", "weekday_stats", "need_for", "next_departure", "summary"):
+        assert f"def {name}" in dsrc or f"class {name}" in dsrc, f"manca {name} in departures.py"
+    src = open(os.path.join(CC, "coordinator.py"), encoding="utf-8").read()
+    assert "_refresh_departures" in src and "_check_departure_ready" in src, "manca wiring partenze nel coordinator"
+    assert '_switch_on("notify_ready")' in src, "manca gate notify_ready"
+    sens = open(os.path.join(CC, "sensor.py"), encoding="utf-8").read()
+    assert "UsoTipico" in sens and "ShadowAccordo" in sens, "mancano sensori partenze/shadow"
+    sw = open(os.path.join(CC, "switch.py"), encoding="utf-8").read()
+    assert 'notify_ready' in sw, "manca switch notify_ready"
+    cf = open(os.path.join(CC, "config_flow.py"), encoding="utf-8").read()
+    assert "CONF_RESERVE_KM" in cf, "manca opzione reserve_km"
+    const = open(os.path.join(CC, "const.py"), encoding="utf-8").read()
+    assert 'CONF_RESERVE_KM = "reserve_km"' in const, "manca costante reserve_km"
+    for lang in ("strings.json", "translations/it.json", "translations/en.json",
+                 "translations/fr.json", "translations/es.json", "translations/de.json", "translations/hr.json"):
+        txt = open(os.path.join(CC, lang), encoding="utf-8").read()
+        assert '"notify_ready"' in txt, f"notify_ready mancante in {lang}"
+        assert '"reserve_km"' in txt, f"reserve_km mancante in {lang}"
+    ok("modulo partenze, sensori, switch, opzione e i18n presenti")
+except Exception as e:
+    bad(f"partenze apprese: {e}")
+
+# ---------------------------------------------------------------- [71] shadow mode
+print("\n[71] Shadow mode (validazione, nessun controllo)")
+try:
+    sh = os.path.join(CC, "shadow.py")
+    assert os.path.exists(sh), "manca shadow.py"
+    src = open(os.path.join(CC, "coordinator.py"), encoding="utf-8").read()
+    assert "_shadow_tick" in src and "ShadowLog" in src, "shadow non collegato nel coordinator"
+    sto = open(os.path.join(CC, "store.py"), encoding="utf-8").read()
+    assert '"shadow"' in sto, "shadow non persistito nello store"
+    ok("shadow mode: modulo puro, log quarti, sensore accordo, persistenza store")
+except Exception as e:
+    bad(f"shadow mode: {e}")
+
 # ---------------------------------------------------------------- esito
 print("\n" + "=" * 62)
 if problemi:

@@ -89,7 +89,7 @@
               "charging_entity": "Lade-Binärsensor/Sensor",
               "plug_entity": "Steckerstatus (optional)",
               "location_entity": "Auto-GPS-Tracker (optional)",
-              "install_odo": "km bei Aktivierung (0 = ab Installationstag, 1 = ab Fahrzeugleben; gebraucht: km am Kaufdatum)"
+              "install_odo": "Kilometerstand bei Aktivierung ? 0 = ab Fahrzeugbeginn (alle km), 1 = ab Installationstag, ?100 = Kilometerstand zu diesem Datum"
             }
           },
           "commands": {
@@ -226,7 +226,8 @@
               "low_soc_threshold": "Erinnerung min. %",
               "low_soc_start": "Beginn des Zeitfensters",
               "low_soc_end": "Ende des Zeitfensters",
-              "low_soc_days": "Wochentage"
+              "low_soc_days": "Wochentage",
+              "reserve_km": "Reserve-km immer bereit (Minimum eines typischen Tages)"
             }
           },
           "advanced": {
@@ -306,7 +307,7 @@
               "charging_entity": "Lade-Binärsensor/Sensor",
               "plug_entity": "Steckerstatus (optional)",
               "location_entity": "Auto-GPS-Tracker (optional)",
-              "install_odo": "km bei Aktivierung (0 = ab Installationstag, 1 = ab Fahrzeugleben; gebraucht: km am Kaufdatum)"
+              "install_odo": "Kilometerstand bei Aktivierung ? 0 = ab Fahrzeugbeginn (alle km), 1 = ab Installationstag, ?100 = Kilometerstand zu diesem Datum"
             }
           },
           "commands": {
@@ -443,7 +444,8 @@
               "low_soc_threshold": "Erinnerung min. %",
               "low_soc_start": "Beginn des Zeitfensters",
               "low_soc_end": "Ende des Zeitfensters",
-              "low_soc_days": "Wochentage"
+              "low_soc_days": "Wochentage",
+              "reserve_km": "Reserve-km immer bereit (Minimum eines typischen Tages)"
             }
           },
           "advanced": {
@@ -977,6 +979,9 @@
       },
       "notify_daily": {
         "name": "Tageszusammenfassung"
+      },
+      "notify_ready": {
+        "name": "Benachrichtigung Auto bereit"
       }
     },
     "time": {

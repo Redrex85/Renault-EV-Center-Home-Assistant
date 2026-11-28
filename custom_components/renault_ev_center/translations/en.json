@@ -89,7 +89,7 @@
               "charging_entity": "Charging sensor/binary sensor",
               "plug_entity": "Plug status (optional)",
               "location_entity": "Car GPS tracker (optional)",
-              "install_odo": "Km at activation (0 = from install day, 1 = from car birth; used car: km at purchase date)"
+              "install_odo": "Odometer at setup ? 0 = from car's first day (all km), 1 = from install day, ?100 = odometer km at that date"
             }
           },
           "commands": {
@@ -226,7 +226,8 @@
               "low_soc_threshold": "Reminder min %",
               "low_soc_start": "Time window start",
               "low_soc_end": "Time window end",
-              "low_soc_days": "Days of the week"
+              "low_soc_days": "Days of the week",
+              "reserve_km": "Reserve km always ready (typical day minimum)"
             }
           },
           "advanced": {
@@ -306,7 +307,7 @@
               "charging_entity": "Charging sensor/binary sensor",
               "plug_entity": "Plug status (optional)",
               "location_entity": "Car GPS tracker (optional)",
-              "install_odo": "Km at activation (0 = from install day, 1 = from car birth; used car: km at purchase date)"
+              "install_odo": "Odometer at setup ? 0 = from car's first day (all km), 1 = from install day, ?100 = odometer km at that date"
             }
           },
           "commands": {
@@ -443,7 +444,8 @@
               "low_soc_threshold": "Reminder min %",
               "low_soc_start": "Time window start",
               "low_soc_end": "Time window end",
-              "low_soc_days": "Days of the week"
+              "low_soc_days": "Days of the week",
+              "reserve_km": "Reserve km always ready (typical day minimum)"
             }
           },
           "advanced": {
@@ -977,6 +979,9 @@
       },
       "notify_daily": {
         "name": "Daily summary"
+      },
+      "notify_ready": {
+        "name": "Car ready notification"
       }
     },
     "time": {

@@ -90,6 +90,7 @@ from .const import (
     CONF_NOTIFY_DAYS,
     CONF_NOTIFY_SCADENZE_TIME,
     CONF_NOTIFY_SERVICE,
+    CONF_RESERVE_KM,
     CONF_NOTIFY_SUMMARY_TIME,
     CONF_TAGLIANDO_DATA,
     CONF_TAGLIANDO_MODE,
@@ -165,6 +166,7 @@ from .const import (
     DEFAULT_LOW_SOC_START,
     DEFAULT_LOW_SOC_END,
     DEFAULT_NOTIFY_DAYS,
+    DEFAULT_RESERVE_KM,
     DEFAULT_NOTIFY_SCADENZE_TIME,
     DEFAULT_NOTIFY_SUMMARY_TIME,
     DEFAULT_POLL_INTERVAL,
@@ -595,6 +597,8 @@ def _settings_schema(defaults: dict[str, Any], lang: str = "it") -> vol.Schema:
             vol.Optional(CONF_LOW_SOC_END, default=defaults.get(CONF_LOW_SOC_END, DEFAULT_LOW_SOC_END)): TimeSelector(),
             vol.Optional(CONF_LOW_SOC_DAYS, default=defaults.get(CONF_LOW_SOC_DAYS, DEFAULT_LOW_SOC_DAYS)): SelectSelector(
                 SelectSelectorConfig(options=_weekday_options(lang), multiple=True)),
+            vol.Optional(CONF_RESERVE_KM, default=defaults.get(CONF_RESERVE_KM, DEFAULT_RESERVE_KM)): NumberSelector(
+                NumberSelectorConfig(min=0, max=500, step=5, unit_of_measurement="km", mode=NumberSelectorMode.BOX)),
         }), {"collapsed": True}),
         vol.Required("advanced"): section(vol.Schema({
             vol.Required(CONF_POLL_INTERVAL, default=defaults.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL)): NumberSelector(
