@@ -20,7 +20,7 @@
  */
 
 /** Versione compilata: usata per l'auto-refresh quando l'integrazione viene aggiornata. */
-const REC_VER = "1.1.47-beta";
+const REC_VER = "1.1.48-beta";
 let _recVerChecked = false;
 /** timestamp del caricamento pagina: cache-busting della foto utente senza flicker */
 const _REC_PAGE_TS = Date.now();
@@ -5995,7 +5995,7 @@ class RenaultEvCenterPanel extends HTMLElement {
         ? _ui("⚠️ Mancano i kWh/€ caricati prima: questo valore è gonfiato (le ricariche fatte prima non sono contate). Compila Configura → Prezzi.")
         : "";
     });
-    root.querySelectorAll('[data-sv="km"]').forEach((el) => { el.textContent = this._i(a.km_totali); });
+    root.querySelectorAll('[data-sv="km"]').forEach((el) => { el.textContent = this._i((a.install_odometer === 0 && typeof di !== "undefined" && di) ? di.km : a.km_totali); });
     root.querySelectorAll('[data-sv="prezzo"]').forEach((el) => {
       el.textContent = (a.prezzo_termico === null || a.prezzo_termico === undefined)
         ? "—" : this._fmt(a.prezzo_termico, 2);

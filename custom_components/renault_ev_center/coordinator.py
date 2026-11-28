@@ -3542,7 +3542,16 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         today_key = oggi.strftime("%Y-%m-%d")
         if counters.get("last_notify") == today_key:
             return
-        vicine = [s for s in scadenze if s["giorni"] <= self.notify_days]
+        def _arrived(s):
+            km = s.get("km")
+            if km is None:
+                return True
+            try:
+                return float(str(km).replace(",", ".")) <= 0
+            except (TypeError, ValueError):
+                return True
+        # non notificare km-scadenze se restano km mancanti, anche se "giorni" stimati e' 0
+        vicine = [s for s in scadenze if s["giorni"] <= self.notify_days and _arrived(s)]
         if not vicine:
             return
         righe = "\n".join(f"• {s['nome']}: {s['data']} (tra {s['giorni']} gg)" for s in vicine)
