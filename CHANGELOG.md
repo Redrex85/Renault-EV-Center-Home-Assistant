@@ -1,3 +1,7 @@
+## 1.1.47-beta - Beta di test (1.1.46 + fix)
+
+Beta per test prima di final. Include fix pannello `?`, unit? formattazione, `notify_ready_time`, nome auto notifica, `install_odo=0`/birth risparmi hardening. Non comandare wallbox con sistema apprendimento.
+
 ## 1.1.46 - Fix display/pannello, notifiche e risparmi
 
 - **Fix garbling UI pannello**: riparate emoji/bandiere/label corrotte in "Aspetto e lingua", "Unità e visualizzazione" e automazioni (es. "Auto pronta"). Ripuliti anche artefatti `?` da formattazione errata.
