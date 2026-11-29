@@ -1,3 +1,10 @@
+## 1.1.48-beta - Apprendimento visivo
+
+- Nuova pagina **Auto pronta** con stato apprendimento, tabella settimanale, prossima partenza, kWh mancanti, target SoC, log notifiche e shadow mode.
+- Tile **Auto pronta** in Panoramica con semaforo: pronto / da caricare / in apprendimento / disattivo.
+- Attributi sensore `uso_tipico` estesi: `notifica_attiva`, `spina`, `ultimo_avviso`, `ultimo_carica_ora`.
+- Tutte le nuove etichette tradotte in IT/EN/FR/ES/DE/HR.
+
 ## 1.1.47 - Release stabile
 
 - Partenze apprese, shadow mode, notifiche auto pronta con orario configurabile, unità display, fix `install_odo` e calcolo carburante dalla baseline (`0` = tutti i km, `>=100` = da quel km).

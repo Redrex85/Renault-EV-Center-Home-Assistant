@@ -1482,6 +1482,15 @@ class UsoTipico(MateSensor):
         now = datetime.now()
         dep = next_departure(now, coord._dep_stats or {}, reserve_km=coord.reserve_km)
         stat = (coord._dep_stats or {}).get(now.weekday())
+        counters = coord.store.data.get("counters", {}) or {}
+        try:
+            attivo = bool(coord._switch_on("notify_ready"))
+        except Exception:
+            attivo = False
+        try:
+            spina = coord._plug_connected()
+        except Exception:
+            spina = None
         return {
             "settimana": departures_summary(coord._dep_stats or {}),
             "partenza_prevista": dep.isoformat(timespec="minutes") if dep else None,
@@ -1489,6 +1498,10 @@ class UsoTipico(MateSensor):
             "campioni": stat.samples if stat else 0,
             "kwh_mancanti": need.charge_kwh,
             "target_soc": need.target_soc,
+            "notifica_attiva": attivo,
+            "spina": spina,
+            "ultimo_avviso": counters.get("last_ready"),
+            "ultimo_carica_ora": counters.get("last_ready_now"),
         }
 
 
