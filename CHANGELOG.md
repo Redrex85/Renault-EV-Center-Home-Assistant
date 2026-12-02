@@ -1,3 +1,17 @@
+## 1.2.0 - Auto pronta visiva, notifiche e risparmi
+
+### 🧠 Sistema “auto pronta” (impara dai viaggi)
+- Il sensore `uso_tipico` impara dai viaggi già registrati i km tipici e l’orario di prima partenza per ogni giorno della settimana (p80/mediana, ultimi 8 campioni minimo 3). Sotto 3 campioni vale solo `reserve_km` (default 50 km): l’apprendimento può alzare il fabbisogno, non abbassarlo sotto la riserva. Con `home_charge_share < 0.3` usa solo la riserva (`fonte=away`). Nessun comando wallbox.
+- Attributi del sensore: `settimana`, `partenza_prevista`, `fonte` (`learned`/`reserve`/`away`/`plus`), `campioni`, `kwh_mancanti`, `target_soc`, più `notifica_attiva`, `spina`, `ultimo_avviso`, `ultimo_carica_ora` per la diagnostica.
+- Due notifiche: avviso serale configurabile (`notify_ready_time`, default 21:00) se il SoC non basta, e rete di sicurezza “carica ora” entro 3 ore dalla partenza (max una ogni 3 ore). Spina collegata = silenzio; spina ignota = testo neutro. Switch dedicato `Notifica auto pronta`.
+- Shadow mode: confronta ogni quarto d’ora intenzione e realtà senza comandare nulla. Sensore `shadow_accordo` con `giorni`, `quarti`, `pronti` (obiettivo ≥80% su ≥7 giorni). Dati nello store, inclusi in export/import.
+- **Visualizzazione**: nuova pagina **🧠 Auto pronta** nel menu e tile in Panoramica con stato (pronto / da caricare / in apprendimento / disattivo), tabella settimanale, prossima partenza, SoC target, kWh mancanti, log notifiche e pannello shadow. Tutto tradotto IT/EN/FR/ES/DE/HR.
+
+- **Risparmi**: `install_odo` coerente (`0` = dall’inizio vita auto, `1` = dal giorno d’installazione, `>=100` = km odometro alla data scelta); costo carburante calcolato dai km determinati dalla baseline; fix `da_installazione`, `km_totali`, `€€`, costi/km e archivio viaggi in kWh/100km.
+- **Pannello**: Aspetto e lingua in un solo riquadro; unità km/mi, EUR/GBP con tasso manuale, separatore decimali; solo display, sensori e storico restano km/€.
+- **Notifiche**: riepilogo giornaliero anche con km/kWh a 0; log esplicito quando la carica programmata non parte; nome auto nelle notifiche di avvio ricarica.
+- **Scadenze**: non arrivano più avvisi “cambio gomme” con km ancora mancanti; fix formattazione e garbling UI.
+
 ## 1.1.48 - Apprendimento visivo e notifiche
 
 - Nuova pagina **Auto pronta** e tile in Panoramica: stato apprendimento, settimana tipica, prossima partenza, kWh mancanti, log notifiche e shadow mode.
