@@ -3589,9 +3589,11 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         km = _f((d.get("km", {}).get("daily", {}) or {}).get("value"))
         km = max(km, _f(d.get("km_oggi_trip")))
         kwh = abs(_f(((d.get("kwh_batt", {}).get("daily", {}) or {}).get("down", {}) or {}).get("value")))
-        if km <= 0.5 or kwh <= 0:
-            return
-        cons = kwh / km * 100.0
+        # Prima: "if km <= 0.5 or kwh <= 0: return" faceva sparire il riepilogo
+        # nelle giornate senza viaggi/carica. Ora invia comunque i valori (0).
+        km = max(0.0, km)
+        kwh = max(0.0, kwh)
+        cons = kwh / km * 100.0 if km > 0 else 0.0
         costo = kwh * self.price_home
         righe = "\n".join([
             f"{self._tr('sum_km')}: {km:.1f} km",
@@ -4193,6 +4195,10 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 counters[key] = "1"
                 self.persist(force=True)
                 await self._press_start()
+            elif hhmm >= avvio and counters.get(key) != "1":
+                _LOGGER.info(
+                    "Carica programmata non avviata: finestra=%s giorno=%s carica=%s pulsante=%s orario=%s/%s",
+                    in_window, oggi_ok, charging, bool(self.charge_start_button), hhmm, avvio)
             # stop: fuori dalla finestra OPPURE SoC obiettivo raggiunto
             # (prima il SoC veniva ignorato: la carica proseguiva oltre il 70%)
             if charging and (not in_window or battery >= stop_target):

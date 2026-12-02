@@ -1,3 +1,8 @@
+## 1.1.53-beta - Riepilogo e diagnostica carica programmata
+
+- Il riepilogo giornaliero viene inviato anche nelle giornate senza km/kWh (prima veniva soppresso).
+- Log esplicito quando la carica programmata non parte, con finestra/giorno/stato carica/pulsante/orario.
+
 ## 1.1.48-beta - Apprendimento visivo
 
 - Nuova pagina **Auto pronta** con stato apprendimento, tabella settimanale, prossima partenza, kWh mancanti, target SoC, log notifiche e shadow mode.
