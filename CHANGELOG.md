@@ -1,3 +1,11 @@
+## 1.1.48 - Apprendimento visivo e notifiche
+
+- Nuova pagina **Auto pronta** e tile in Panoramica: stato apprendimento, settimana tipica, prossima partenza, kWh mancanti, log notifiche e shadow mode.
+- Attributi `uso_tipico`: `notifica_attiva`, `spina`, `ultimo_avviso`, `ultimo_carica_ora`. Etichette tradotte IT/EN/FR/ES/DE/HR.
+- Riepilogo giornaliero inviato anche nelle giornate senza km/kWh.
+- Log esplicito quando la carica programmata non parte (finestra, giorno, stato carica, pulsante, orario).
+- Fix scadenze km, formattazione valuta/unità e archivio viaggi.
+
 ## 1.1.53-beta - Riepilogo e diagnostica carica programmata
 
 - Il riepilogo giornaliero viene inviato anche nelle giornate senza km/kWh (prima veniva soppresso).
