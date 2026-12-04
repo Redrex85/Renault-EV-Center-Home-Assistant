@@ -36,6 +36,7 @@ CONF_WB_SESSION_TIME = "wallbox_session_time_entity"
 CONF_CAPACITY = "battery_capacity"
 CONF_TARGET_SOC = "target_soc"
 CONF_PRICE_HOME = "price_home"
+CONF_PRICE_HOME_ENTITY = "price_home_entity"
 CONF_PRICE_PUBLIC = "price_public"
 CONF_PRICE_SOLAR = "price_solar"
 # ricariche fatte PRIMA di installare l'integrazione (per il calcolo dei risparmi)

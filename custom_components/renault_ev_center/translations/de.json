@@ -185,7 +185,8 @@
               "price_7": "Preis Zone 7 (€/kWh)",
               "price_8": "Preis Zone 8 (€/kWh)",
               "pre_kwh": "kWh geladen VOR Nutzung der Integration (für Ersparnis)",
-              "pre_eur": "€ bereits vor der Integration fürs Laden ausgegeben (hat Vorrang vor kWh)"
+              "pre_eur": "€ bereits vor der Integration fürs Laden ausgegeben (hat Vorrang vor kWh)",
+              "price_home_entity": "Sensor Hausstrompreis (optional)"
             }
           },
           "fuel": {
@@ -404,7 +405,8 @@
               "price_7": "Preis Zone 7 (€/kWh)",
               "price_8": "Preis Zone 8 (€/kWh)",
               "pre_kwh": "kWh geladen VOR Nutzung der Integration (für Ersparnis)",
-              "pre_eur": "€ bereits vor der Integration fürs Laden ausgegeben (hat Vorrang vor kWh)"
+              "pre_eur": "€ bereits vor der Integration fürs Laden ausgegeben (hat Vorrang vor kWh)",
+              "price_home_entity": "Sensor Hausstrompreis (optional)"
             }
           },
           "fuel": {
@@ -447,7 +449,7 @@
               "low_soc_end": "Ende des Zeitfensters",
               "low_soc_days": "Wochentage",
               "reserve_km": "Reserve-km immer bereit (Minimum eines typischen Tages)",
-              "notify_ready_time": "Uhrzeit Benachrichtigung Auto bereit"
+              "notify_ready_time": "Abfahrtswarnzeit"
             }
           },
           "advanced": {
@@ -983,7 +985,7 @@
         "name": "Tageszusammenfassung"
       },
       "notify_ready": {
-        "name": "Benachrichtigung Auto bereit"
+        "name": "Warnung bereit zur Abfahrt"
       }
     },
     "time": {

@@ -185,7 +185,8 @@
               "price_7": "Prix zone 7 (€/kWh)",
               "price_8": "Prix zone 8 (€/kWh)",
               "pre_kwh": "kWh rechargés AVANT d'utiliser l'intégration (pour le calcul des économies)",
-              "pre_eur": "€ déjà dépensés en recharges avant l'intégration (priorité sur les kWh)"
+              "pre_eur": "€ déjà dépensés en recharges avant l'intégration (priorité sur les kWh)",
+              "price_home_entity": "Capteur prix énergie maison (optionnel)"
             }
           },
           "fuel": {
@@ -404,7 +405,8 @@
               "price_7": "Prix zone 7 (€/kWh)",
               "price_8": "Prix zone 8 (€/kWh)",
               "pre_kwh": "kWh rechargés AVANT d'utiliser l'intégration (pour le calcul des économies)",
-              "pre_eur": "€ déjà dépensés en recharges avant l'intégration (priorité sur les kWh)"
+              "pre_eur": "€ déjà dépensés en recharges avant l'intégration (priorité sur les kWh)",
+              "price_home_entity": "Capteur prix énergie maison (optionnel)"
             }
           },
           "fuel": {
@@ -447,7 +449,7 @@
               "low_soc_end": "Fin plage horaire",
               "low_soc_days": "Jours de la semaine",
               "reserve_km": "Km de r?serve toujours pr?ts (minimum du jour type)",
-              "notify_ready_time": "Heure notification voiture pr?te"
+              "notify_ready_time": "Heure alerte départ"
             }
           },
           "advanced": {
@@ -983,7 +985,7 @@
         "name": "Résumé quotidien"
       },
       "notify_ready": {
-        "name": "Notification voiture pr?te"
+        "name": "Alerte prêt au départ"
       }
     },
     "time": {
