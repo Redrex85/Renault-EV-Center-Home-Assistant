@@ -185,7 +185,8 @@
               "price_7": "Cijena zone 7 (€/kWh)",
               "price_8": "Cijena zone 8 (€/kWh)",
               "pre_kwh": "kWh napunjeno PRIJE korištenja integracije (za uštede)",
-              "pre_eur": "€ već potrošeno na punjenje prije integracije (ima prednost pred kWh)"
+              "pre_eur": "€ već potrošeno na punjenje prije integracije (ima prednost pred kWh)",
+              "price_home_entity": "Senzor cijene kućne energije (neobavezno)"
             }
           },
           "fuel": {
@@ -404,7 +405,8 @@
               "price_7": "Cijena zone 7 (€/kWh)",
               "price_8": "Cijena zone 8 (€/kWh)",
               "pre_kwh": "kWh napunjeno PRIJE korištenja integracije (za uštede)",
-              "pre_eur": "€ već potrošeno na punjenje prije integracije (ima prednost pred kWh)"
+              "pre_eur": "€ već potrošeno na punjenje prije integracije (ima prednost pred kWh)",
+              "price_home_entity": "Senzor cijene kućne energije (neobavezno)"
             }
           },
           "fuel": {
@@ -447,7 +449,7 @@
               "low_soc_end": "Kraj vremenskog prozora",
               "low_soc_days": "Dani u tjednu",
               "reserve_km": "Rezervni km uvijek spremni (minimum tipi?nog dana)",
-              "notify_ready_time": "Vrijeme obavijesti auto spreman"
+              "notify_ready_time": "Vrijeme obavijesti polaska"
             }
           },
           "advanced": {
@@ -983,7 +985,7 @@
         "name": "Dnevni sažetak"
       },
       "notify_ready": {
-        "name": "Obavijest auto spreman"
+        "name": "Obavijest spreman za polazak"
       }
     },
     "time": {

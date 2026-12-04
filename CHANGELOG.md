@@ -1,3 +1,9 @@
+## 1.2.1-beta - Nomi piu chiari, prezzo casa live e fix grafici
+
+- Rinominata la sezione “Auto pronta” in **Pronto per partire** (menu, tile e pagina), con un solo emoji e stati espliciti: ✅ Pronto per domani · ⚠️ Carica consigliata · 🎓 In apprendimento · ⚪ Avviso disattivo.
+- Nuovo selettore opzionale **Sensore prezzo energia casa**: se configurato e valido usa il prezzo live del sensore, altrimenti resta il valore fisso. Nessun entity_id cambiato.
+- Fix grafici ApexCharts e mappa: dopo il rebuild della shadow DOM i riferimenti alle card restavano agganciati a elementi rimossi, quindi il grafico appariva per mezzo secondo e poi spariva. Ora le cache vengono azzerate e si riaggancia solo se la card è ancora nel DOM.
+
 ## 1.2.0 - Auto pronta visiva, notifiche e risparmi
 
 ### 🧠 Sistema “auto pronta” (impara dai viaggi)
