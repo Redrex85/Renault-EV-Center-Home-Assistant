@@ -1,3 +1,8 @@
+## 1.2.2-beta - Fix grafico Panoramica e doppia icona
+
+- Fix definitivo del grafico ApexCharts che spariva dopo mezzo secondo: il riferimento alla card del grafico "Km percorsi" non veniva azzerato quando il pannello ricostruiva la sua DOM, quindi gli aggiornamenti successivi restavano agganciati a un elemento rimosso. Ora la card viene ricreata se non e piu nel DOM e non viene salvata se la DOM cambia durante l'attesa.
+- Rimosso il doppio emoji nella voce di menu "Pronto per partire".
+
 ## 1.2.1-beta - Nomi piu chiari, prezzo casa live e fix grafici
 
 - Rinominata la sezione “Auto pronta” in **Pronto per partire** (menu, tile e pagina), con un solo emoji e stati espliciti: ✅ Pronto per domani · ⚠️ Carica consigliata · 🎓 In apprendimento · ⚪ Avviso disattivo.
