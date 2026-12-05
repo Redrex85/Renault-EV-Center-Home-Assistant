@@ -3348,12 +3348,23 @@ I18N.hr = {"nav_p12":"Spreman za polazak","h3_apprendimento":"Spreman za polazak
   for (const k in ui2) if (UI2[k]) UI2[k].hr = ui2[k];
   PHRASES.forEach(([s, m]) => { if (ph[s]) m.hr = ph[s]; });
 })();
+// --- Nederlands (nl) ---
+// Base inglese finche' la traduzione non e' completa: si compilano SOLO questi
+// quattro oggetti, lasciando le chiavi identiche. Vedi docs/TRANSLATING.md.
+const NL_I18N = {};      // chiave I18N -> olandese (es. nav_p1: "Overzicht")
+const NL_UI = {};        // chiave = stringa italiana sorgente di UI
+const NL_UI2 = {};       // chiave = stringa italiana sorgente di UI2
+const NL_PHRASES = {};   // chiave = stringa italiana sorgente di PHRASES
+I18N.nl = Object.assign({}, I18N.en, NL_I18N);
+for (const k in UI) UI[k].nl = NL_UI[k] || UI[k].en || UI[k].it;
+for (const k in UI2) UI2[k].nl = NL_UI2[k] || UI2[k].en || UI2[k].it;
+PHRASES.forEach(([s, m]) => { m.nl = NL_PHRASES[s] || m.en || m.it; });
 let _UI_IDX = null;
 function _uiIndex() {
   if (_UI_IDX) return _UI_IDX;
   const R = {};
   const add = (key, e) => {
-    const L = { it: e.it || key, en: e.en, fr: e.fr, es: e.es, de: e.de, hr: e.hr };
+    const L = { it: e.it || key, en: e.en, fr: e.fr, es: e.es, de: e.de, hr: e.hr, nl: e.nl };
     for (const k in L) {
       const v = L[k];
       if (v) { R[v] = L; R[v.toLowerCase()] = L; }
@@ -3383,9 +3394,11 @@ function _ui(src) {
 /** forme plurali per lingua: hr ha 1 / 2-4 / 5+ */
 const _PL = {
   viaggi: { it: ["viaggio", "viaggi"], en: ["trip", "trips"], fr: ["trajet", "trajets"],
-    es: ["viaje", "viajes"], de: ["Fahrt", "Fahrten"], hr: ["vožnja", "vožnje", "vožnji"] },
+    es: ["viaje", "viajes"], de: ["Fahrt", "Fahrten"], hr: ["vožnja", "vožnje", "vožnji"],
+    nl: ["rit", "ritten"] },
   giorni: { it: ["giorno", "giorni"], en: ["day", "days"], fr: ["jour", "jours"],
-    es: ["día", "días"], de: ["Tag", "Tage"], hr: ["dan", "dana", "dana"] },
+    es: ["día", "días"], de: ["Tag", "Tage"], hr: ["dan", "dana", "dana"],
+    nl: ["dag", "dagen"] },
 };
 function _pl(n, key) {
   const f = _PL[key];
@@ -3405,7 +3418,7 @@ function _esc(v) {
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
-const _LOCALES = { it: "it-IT", en: "en-GB", fr: "fr-FR", es: "es-ES", de: "de-DE", hr: "hr-HR" };
+const _LOCALES = { it: "it-IT", en: "en-GB", fr: "fr-FR", es: "es-ES", de: "de-DE", hr: "hr-HR", nl: "nl-NL" };
 function _loc() { return _LOCALES[_LANG] || "it-IT"; }
 function _detectLang(hass) {
   const l = String((hass && hass.language) || "it").slice(0, 2).toLowerCase();
@@ -7205,6 +7218,7 @@ const PAGES = () => ({
           <option value="es">🇪🇸 Español</option>
           <option value="de">🇩🇪 Deutsch</option>
           <option value="hr">🇭🇷 Hrvatski</option>
+          <option value="nl">🇳🇱 Nederlands</option>
         </select></div>
       <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:10px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em">${_t("h3_unita_visualizzazione", "📐 Unità e visualizzazione")}</div>
       <div class="inp"><span>${_t("lbl_dist_unit", "Unità distanza")}</span>

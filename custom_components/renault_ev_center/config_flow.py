@@ -207,18 +207,19 @@ _WEEKDAYS = {
     "es": ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"],
     "de": ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
     "hr": ["Ponedjeljak", "Utorak", "Srijeda", "Četvrtak", "Petak", "Subota", "Nedjelja"],
+    "nl": ["Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrijdag", "Zaterdag", "Zondag"],
 }
 _WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 _UNITS = {
-    "€/anno": {"en": "€/year", "fr": "€/an", "es": "€/año", "de": "€/Jahr", "hr": "€/godina"},
-    "gg": {"en": "days", "fr": "j", "es": "días", "de": "Tage", "hr": "dana"},
+    "€/anno": {"en": "€/year", "fr": "€/an", "es": "€/año", "de": "€/Jahr", "hr": "€/godina", "nl": "€/jaar"},
+    "gg": {"en": "days", "fr": "j", "es": "días", "de": "Tage", "hr": "dana", "nl": "dagen"},
 }
 _MODE_LABELS = {
-    "it": "data", "en": "date", "fr": "date", "es": "fecha", "de": "Datum", "hr": "datum",
+    "it": "data", "en": "date", "fr": "date", "es": "fecha", "de": "Datum", "hr": "datum", "nl": "datum",
 }
 _MODEL_LABELS = {
     "it": "Custom", "en": "Custom", "fr": "Personnalisé", "es": "Personalizado",
-    "de": "Benutzerdefiniert", "hr": "Prilagođeno",
+    "de": "Benutzerdefiniert", "hr": "Prilagođeno", "nl": "Aangepast",
 }
 
 
