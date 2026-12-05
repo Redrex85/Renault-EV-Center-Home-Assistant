@@ -1,4 +1,5 @@
 ## 1.2.3-beta - Notifiche a orario affidabili
+- Fix simboli valuta in Impostazioni: "€ EUR" e "£ GBP" (prima mostravano "? EUR"/"? GBP").
 
 - **Fix notifiche perse con auto ferma**: quando nessun dato cambiava, l'aggiornamento usciva in anticipo e saltava tutti i controlli a orario (riepilogo giornaliero, promemoria scadenze, avviso partenza). Ora il ciclo completo gira almeno una volta all'ora.
 - Orario regolabile per **Riepilogo giornaliero** e **Promemoria scadenze**: nuovo campo orario accanto allo switch nella pagina Automazioni (entita time dedicate, il valore in opzioni resta solo il default).

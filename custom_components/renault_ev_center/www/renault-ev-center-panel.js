@@ -7256,7 +7256,7 @@ const PAGES = () => ({
       <div class="inp"><span>${_t("lbl_dist_unit", "Unità distanza")}</span>
         <select data-disp="dist" style="width:150px"><option value="km">km</option><option value="mi">mi</option></select></div>
       <div class="inp"><span>${_t("lbl_currency", "Valuta")}</span>
-        <select data-disp="cur" style="width:150px"><option value="EUR">? EUR</option><option value="GBP">? GBP</option></select></div>
+        <select data-disp="cur" style="width:150px"><option value="EUR">€ EUR</option><option value="GBP">£ GBP</option></select></div>
       <div class="inp"><span>${_t("lbl_fx_gbp", "Tasso EUR→GBP")}</span>
         <input data-disp="fx" type="number" step="0.0001" min="0.1" max="5" style="width:110px"><span class="u">£/€</span></div>
       <div class="inp"><span>${_t("lbl_dec_sep", "Separatore decimali")}</span>
