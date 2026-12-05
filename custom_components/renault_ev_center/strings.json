@@ -986,6 +986,9 @@
       },
       "notify_ready": {
         "name": "Avviso pronto per partire"
+      },
+      "notify_deadline": {
+        "name": "Promemoria Scadenze"
       }
     },
     "time": {
@@ -1000,6 +1003,12 @@
       },
       "charge_stop_time": {
         "name": "Carica Orario Stop"
+      },
+      "notify_summary_time": {
+        "name": "Orario Riepilogo Giornaliero"
+      },
+      "notify_scadenze_time": {
+        "name": "Orario Promemoria Scadenze"
       }
     }
   }

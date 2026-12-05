@@ -986,6 +986,9 @@
       },
       "notify_ready": {
         "name": "Ready-to-leave alert"
+      },
+      "notify_deadline": {
+        "name": "Deadline Reminder"
       }
     },
     "time": {
@@ -1000,6 +1003,12 @@
       },
       "charge_stop_time": {
         "name": "Charge stop time"
+      },
+      "notify_summary_time": {
+        "name": "Daily Summary Time"
+      },
+      "notify_scadenze_time": {
+        "name": "Deadline Reminder Time"
       }
     }
   }
