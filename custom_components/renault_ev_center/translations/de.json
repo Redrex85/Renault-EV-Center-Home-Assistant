@@ -986,6 +986,9 @@
       },
       "notify_ready": {
         "name": "Warnung bereit zur Abfahrt"
+      },
+      "notify_deadline": {
+        "name": "Fristenerinnerung"
       }
     },
     "time": {
@@ -1000,6 +1003,12 @@
       },
       "charge_stop_time": {
         "name": "Ladeende"
+      },
+      "notify_summary_time": {
+        "name": "Uhrzeit Tageszusammenfassung"
+      },
+      "notify_scadenze_time": {
+        "name": "Uhrzeit Fristenerinnerung"
       }
     }
   }

@@ -986,6 +986,9 @@
       },
       "notify_ready": {
         "name": "Alerte prêt au départ"
+      },
+      "notify_deadline": {
+        "name": "Rappel échéances"
       }
     },
     "time": {
@@ -1000,6 +1003,12 @@
       },
       "charge_stop_time": {
         "name": "Heure de fin de charge programmée"
+      },
+      "notify_summary_time": {
+        "name": "Heure du résumé quotidien"
+      },
+      "notify_scadenze_time": {
+        "name": "Heure du rappel des échéances"
       }
     }
   }

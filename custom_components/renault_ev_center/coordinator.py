@@ -1333,6 +1333,10 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             # filtri ricariche: senza, l'early-exit restituiva la lista VECCHIA e
             # il filtro sembrava non funzionare (mese "Ottobre" -> usciva Settembre).
             self._filtri_sig(),
+            # ora corrente: le notifiche a orario (riepilogo, scadenze, avviso
+            # partenza) vivono DOPO l'early-exit. Con l'auto ferma e gli input
+            # identici non giravano mai -> notifiche perse.
+            now.strftime("%Y-%m-%dT%H"),
         )
         if self._last_inputs == _curr_inputs and not self.trip.active and not self.charge_session and self.data:
             # early-exit: MANCAVA persist() -> con auto ferma nessun input cambia,
@@ -3516,7 +3520,16 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         Gira a ogni ciclo (lo store è la fonte di verità): così HA non può riaccenderle
         al refresh/riavvio/update.
         """
-        saved = self.store.data.get("auto_states") or {}
+        saved = self.store.data.setdefault("auto_states", {})
+        # le automazioni che ricaricano l'integrazione partono SPENTE: un reload
+        # a metà notte/mezzogiorno non deve essere il comportamento di base.
+        seeded = False
+        for st in self.hass.states.async_all("automation"):
+            if "reload" in st.entity_id and st.entity_id not in saved:
+                saved[st.entity_id] = "off"
+                seeded = True
+        if seeded:
+            self.persist(force=True)
         for eid, stt in saved.items():
             if stt not in ("on", "off"):
                 continue
@@ -3561,9 +3574,13 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         """Invia una notifica al giorno se una scadenza rientra nel preavviso."""
         if not self.notify_service or not scadenze:
             return
+        # se lo switch non esiste ancora (installazione appena aggiornata) resta attivo
+        if self.setting_ids.get("switch.notify_deadline") and not self._switch_on("notify_deadline"):
+            return
         # scadenze: invio a partire dall'ora scelta (default 00:00 = al primo ciclo
         # dopo mezzanotte, comportamento di sempre)
-        if oggi.strftime("%H:%M") < self.notify_scadenze_time:
+        if oggi.strftime("%H:%M") < self._setting_time("notify_scadenze_time",
+                                                       self.notify_scadenze_time):
             return
         counters = self.store.data["counters"]
         today_key = oggi.strftime("%Y-%m-%d")
@@ -3591,7 +3608,8 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         """Riepilogo giornaliero: una notifica al giorno dall'ora scelta (switch notify_daily)."""
         if not self.notify_service or not self._switch_on("notify_daily"):
             return
-        if oggi.strftime("%H:%M") < self.notify_summary_time:
+        if oggi.strftime("%H:%M") < self._setting_time("notify_summary_time",
+                                                       self.notify_summary_time):
             return
         counters = self.store.data["counters"]
         today_key = oggi.strftime("%Y-%m-%d")

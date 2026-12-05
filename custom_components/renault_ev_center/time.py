@@ -38,6 +38,8 @@ async def async_setup_entry(
         ("low_soc_end", base.get("low_soc_end", "22:00"), "mdi:clock-end"),
         ("charge_start_time", base.get("charge_start_time", "23:30"), "mdi:play-circle"),
         ("charge_stop_time", base.get("charge_stop_time", "07:00"), "mdi:stop-circle"),
+        ("notify_summary_time", base.get("notify_summary_time", "21:00"), "mdi:calendar-today"),
+        ("notify_scadenze_time", base.get("notify_scadenze_time", "00:00"), "mdi:calendar-alert"),
     ]
     async_add_entities([
         MateTime(coordinator, key, _parse(initial), icon)

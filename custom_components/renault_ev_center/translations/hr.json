@@ -986,6 +986,9 @@
       },
       "notify_ready": {
         "name": "Obavijest spreman za polazak"
+      },
+      "notify_deadline": {
+        "name": "Podsjetnik na rokove"
       }
     },
     "time": {
@@ -1000,6 +1003,12 @@
       },
       "charge_stop_time": {
         "name": "Vrijeme kraja punjenja"
+      },
+      "notify_summary_time": {
+        "name": "Vrijeme dnevnog sažetka"
+      },
+      "notify_scadenze_time": {
+        "name": "Vrijeme podsjetnika na rokove"
       }
     }
   }

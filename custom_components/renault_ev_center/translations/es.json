@@ -986,6 +986,9 @@
       },
       "notify_ready": {
         "name": "Aviso listo para salir"
+      },
+      "notify_deadline": {
+        "name": "Recordatorio vencimientos"
       }
     },
     "time": {
@@ -1000,6 +1003,12 @@
       },
       "charge_stop_time": {
         "name": "Hora de fin de carga"
+      },
+      "notify_summary_time": {
+        "name": "Hora del resumen diario"
+      },
+      "notify_scadenze_time": {
+        "name": "Hora del recordatorio de vencimientos"
       }
     }
   }

@@ -1,3 +1,11 @@
+## 1.2.3-beta - Notifiche a orario affidabili
+- Fix simboli valuta in Impostazioni: "€ EUR" e "£ GBP" (prima mostravano "? EUR"/"? GBP").
+
+- **Fix notifiche perse con auto ferma**: quando nessun dato cambiava, l'aggiornamento usciva in anticipo e saltava tutti i controlli a orario (riepilogo giornaliero, promemoria scadenze, avviso partenza). Ora il ciclo completo gira almeno una volta all'ora.
+- Orario regolabile per **Riepilogo giornaliero** e **Promemoria scadenze**: nuovo campo orario accanto allo switch nella pagina Automazioni (entita time dedicate, il valore in opzioni resta solo il default).
+- Nuovo switch **Promemoria scadenze** (attivo di default).
+- Le automazioni che ricaricano l'integrazione partono **spente** di default.
+
 ## 1.2.2-beta - Fix grafico Panoramica e doppia icona
 
 - Fix definitivo del grafico ApexCharts che spariva dopo mezzo secondo: il riferimento alla card del grafico "Km percorsi" non veniva azzerato quando il pannello ricostruiva la sua DOM, quindi gli aggiornamenti successivi restavano agganciati a un elemento rimosso. Ora la card viene ricreata se non e piu nel DOM e non viene salvata se la DOM cambia durante l'attesa.
