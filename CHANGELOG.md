@@ -1,3 +1,8 @@
+## 1.2.2 - README corretto e caratteri nelle traduzioni
+
+- **README (IT/EN/FR)**: *Chilometri all'attivazione* aveva la semantica invertita. Ora dice il vero: `0` = dall'inizio vita auto (km 0, tutti i km), `1` = dal giorno d'installazione (odometro catturato), `≥100` = km odometro a quella data (auto usata).
+- **Caratteri corrotti (`?`) nelle traduzioni**: `install_odo`, `reserve_km` e `notify_ready_time` in FR/ES/HR + `install_odo` in tutte le lingue. Ora `≥100` invece di `?100` e accenti ripristinati.
+
 ## 1.2.1 - Notifiche a orario affidabili
 - Fix simboli valuta in Impostazioni: "€ EUR" e "£ GBP" (prima mostravano "? EUR"/"? GBP").
 
