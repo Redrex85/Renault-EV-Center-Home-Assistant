@@ -150,7 +150,7 @@ Dai un nome breve all'auto (es. `Renault`) — diventa il prefisso di tutte le e
 | Spina (opz.) | `sensor.plug_state` |
 | GPS (opz.) | `device_tracker.location` |
 
-> 🛣️ **Chilometri all'attivazione**: da dove parte il confronto "da installazione". `0` = dal **giorno in cui installi l'integrazione**; `1` = dall'**inizio della vita dell'auto** (km 0); auto **usata** → metti i **km alla data d'acquisto**.
+> 🛣️ **Chilometri all'attivazione**: da dove parte il confronto «da installazione». `0` = dall'**inizio della vita dell'auto** (km 0: conta tutti i km); `1` = dal **giorno in cui installi l'integrazione** (odometro catturato in automatico); auto **usata** → metti i **km alla data d'acquisto** (`≥100`).
 
 ### 2️⃣ La wallbox
 
@@ -450,7 +450,7 @@ Give the car a short name (e.g. `Renault`) — it becomes the prefix of every cr
 | Plug (opt.) | `sensor.plug_state` |
 | GPS (opt.) | `device_tracker.location` |
 
-> 🛣️ **Kilometres at activation**: where the "since install" comparison starts. `0` = from the **day you install the integration**; `1` = from the **car's birth** (km 0); **used** car → set the **km at the purchase date**.
+> 🛣️ **Kilometres at activation**: where the "since install" comparison starts. `0` = from the **car's first day** (km 0: counts all km); `1` = from the **day you install the integration** (odometer captured automatically); **used** car → set the **km at the purchase date** (`≥100`).
 
 #### 2️⃣ The wallbox
 
@@ -762,7 +762,7 @@ Donnez un nom court à la voiture (ex. `Renault`) — il devient le préfixe de 
 | Prise (opt.) | `sensor.plug_state` |
 | GPS (opt.) | `device_tracker.location` |
 
-> 🛣️ **Kilomètres à l'activation** : point de départ de la comparaison « depuis l'installation ». `0` = depuis le **jour d'installation de l'intégration** ; `1` = depuis la **naissance de l'auto** (km 0) ; auto **d'occasion** → mettez les **km à la date d'achat**.
+> 🛣️ **Kilomètres à l'activation** : point de départ de la comparaison « depuis l'installation ». `0` = depuis la **naissance de l'auto** (km 0 : compte tous les km) ; `1` = depuis le **jour d'installation de l'intégration** (odomètre capturé automatiquement) ; auto **d'occasion** → mettez les **km à la date d'achat** (`≥100`).
 
 ### 2️⃣ La wallbox
 

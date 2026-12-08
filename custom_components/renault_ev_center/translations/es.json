@@ -89,7 +89,7 @@
               "charging_entity": "Sensor/binario de carga",
               "plug_entity": "Estado del enchufe (opcional)",
               "location_entity": "Rastreador GPS del coche (opcional)",
-              "install_odo": "Od?metro al activar ? 0 = desde el inicio de vida del coche (todos los km), 1 = desde la instalaci?n, ?100 = km del od?metro en esa fecha"
+              "install_odo": "Odómetro al activar: 0 = desde el inicio de vida del coche (todos los km), 1 = desde la instalación, ≥100 = km del odómetro en esa fecha"
             }
           },
           "commands": {
@@ -228,8 +228,8 @@
               "low_soc_start": "Inicio de la ventana horaria",
               "low_soc_end": "Fin de la ventana horaria",
               "low_soc_days": "Días de la semana",
-              "reserve_km": "Km de reserva siempre listos (m?nimo del d?a t?pico)",
-              "notify_ready_time": "Hora notificaci?n coche listo"
+              "reserve_km": "Km de reserva siempre listos (mínimo del día típico)",
+              "notify_ready_time": "Hora notificación coche listo"
             }
           },
           "advanced": {
@@ -309,7 +309,7 @@
               "charging_entity": "Sensor/binario de carga",
               "plug_entity": "Estado del enchufe (opcional)",
               "location_entity": "Rastreador GPS del coche (opcional)",
-              "install_odo": "Od?metro al activar ? 0 = desde el inicio de vida del coche (todos los km), 1 = desde la instalaci?n, ?100 = km del od?metro en esa fecha"
+              "install_odo": "Odómetro al activar: 0 = desde el inicio de vida del coche (todos los km), 1 = desde la instalación, ≥100 = km del odómetro en esa fecha"
             }
           },
           "commands": {
@@ -448,7 +448,7 @@
               "low_soc_start": "Inicio de la ventana horaria",
               "low_soc_end": "Fin de la ventana horaria",
               "low_soc_days": "Días de la semana",
-              "reserve_km": "Km de reserva siempre listos (m?nimo del d?a t?pico)",
+              "reserve_km": "Km de reserva siempre listos (mínimo del día típico)",
               "notify_ready_time": "Hora aviso salida"
             }
           },

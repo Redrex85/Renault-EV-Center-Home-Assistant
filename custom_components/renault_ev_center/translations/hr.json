@@ -89,7 +89,7 @@
               "charging_entity": "Senzor/binarni senzor punjenja",
               "plug_entity": "Stanje utikača (opcionalno)",
               "location_entity": "GPS tracker auta (opcionalno)",
-              "install_odo": "Km pri aktivaciji ? 0 = od ro?enja auta (svi km), 1 = od dana instalacije, ?100 = km na broja?u na taj datum"
+              "install_odo": "Km pri aktivaciji: 0 = od rođenja auta (svi km), 1 = od dana instalacije, ≥100 = km na brojaču na taj datum"
             }
           },
           "commands": {
@@ -228,7 +228,7 @@
               "low_soc_start": "Početak vremenskog prozora",
               "low_soc_end": "Kraj vremenskog prozora",
               "low_soc_days": "Dani u tjednu",
-              "reserve_km": "Rezervni km uvijek spremni (minimum tipi?nog dana)",
+              "reserve_km": "Rezervni km uvijek spremni (minimum tipičnog dana)",
               "notify_ready_time": "Vrijeme obavijesti auto spreman"
             }
           },
@@ -309,7 +309,7 @@
               "charging_entity": "Senzor/binarni senzor punjenja",
               "plug_entity": "Stanje utikača (opcionalno)",
               "location_entity": "GPS tracker auta (opcionalno)",
-              "install_odo": "Km pri aktivaciji ? 0 = od ro?enja auta (svi km), 1 = od dana instalacije, ?100 = km na broja?u na taj datum"
+              "install_odo": "Km pri aktivaciji: 0 = od rođenja auta (svi km), 1 = od dana instalacije, ≥100 = km na brojaču na taj datum"
             }
           },
           "commands": {
@@ -448,7 +448,7 @@
               "low_soc_start": "Početak vremenskog prozora",
               "low_soc_end": "Kraj vremenskog prozora",
               "low_soc_days": "Dani u tjednu",
-              "reserve_km": "Rezervni km uvijek spremni (minimum tipi?nog dana)",
+              "reserve_km": "Rezervni km uvijek spremni (minimum tipičnog dana)",
               "notify_ready_time": "Vrijeme obavijesti polaska"
             }
           },
