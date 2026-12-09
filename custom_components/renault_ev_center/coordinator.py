@@ -1342,6 +1342,13 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             # early-exit: MANCAVA persist() -> con auto ferma nessun input cambia,
             # il file restava fermo all'ultimo salvataggio (15 min prima) e un
             # riavvio di HA ripristinava contatori vecchi (14% -> 11%).
+            # La firma qui sopra e' ORARIA, ma gli orari scelti dall'utente sono al
+            # MINUTO: se il primo poll dell'ora cade prima del minuto (23:02 vs
+            # 23:05) l'azione si perdeva per tutta l'ora. Queste due sono
+            # idempotenti (contatori sched_start_*/last_summary), quindi si
+            # rieseguono anche quando il resto del ciclo viene saltato.
+            await self._handle_charge_events({}, self.data, now)
+            await self._check_daily_summary(now)
             self.persist()
             return self.data
         self._last_inputs = _curr_inputs

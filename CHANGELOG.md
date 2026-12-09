@@ -1,3 +1,8 @@
+## 1.2.3 - Avvio della ricarica programmata all'orario scelto
+
+- **Fix avvio carica programmata perso**: con l'auto ferma il ciclo completo gira una volta all'ora, ma gli orari scelti sono al minuto. Se il primo aggiornamento dell'ora cadeva prima dell'orario (es. 23:02 contro 23:05), la ricarica non partiva affatto e lo stop per SoC funzionava lo stesso (durante la carica gli input cambiano). Ora programmazione e riepilogo giornaliero vengono valutati anche nei cicli saltati dall'early-exit: le azioni sono idempotenti (contatori `sched_start_*`, `last_summary`), quindi nessun doppio invio.
+- Self-check `tools/test_schedule_guard.py` per non perdere più la chiamata nell'early-exit.
+
 ## 1.2.2 - README corretto e caratteri nelle traduzioni
 
 - **README (IT/EN/FR)**: *Chilometri all'attivazione* aveva la semantica invertita. Ora dice il vero: `0` = dall'inizio vita auto (km 0, tutti i km), `1` = dal giorno d'installazione (odometro catturato), `≥100` = km odometro a quella data (auto usata).
