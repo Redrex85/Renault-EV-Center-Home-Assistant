@@ -1,3 +1,10 @@
+## 1.2.5-beta - Traduzione olandese
+
+- **Olandese completo** (traduzione contribuita da [@rudi159](https://github.com/rudi159), issue #15): `translations/nl.json` (497 chiavi: wizard, entità, servizi, selettori), pannello (`NL_I18N`, `NL_UI`, `NL_UI2`, `NL_PHRASES`: 312 + 213 + 137 + 11 stringhe) e testi delle notifiche (`_NOTIFY_L10N`, prima assenti). Finora `nl.json` era una copia di `en.json` e il pannello non aveva alcun blocco olandese: scegliendo "Nederlands" si vedeva inglese.
+- **Aggiunte mie**: 20 chiavi `lrn_*` della sezione "Klaar voor vertrek" (mancavano perché nate dopo la sua traduzione), i 5 testi "auto pronta" in `_UI_L10N`, i 36 testi delle notifiche e la correzione di due chiavi sbagliate (`scad_tagliandi` → `scad_tagliando`, `scad_tagliandi_annuale` → `scad_tagliando_annuale`) che altrimenti restavano in inglese.
+- **Refusi corretti** nelle stringhe olandesi: `Efficientie` → `Efficiëntie`, `Energye` → `Energie`, `Tiid` → `Tijd`, `Kilmometerstand` → `Kilometerstand`, `Gemiddelede` → `Gemiddelde`, `berrekend` → `berekend`, più due stringhe rimaste in inglese.
+- README (IT/EN/FR) e `docs/TRANSLATING.md` aggiornati con l'olandese.
+
 ## 1.2.4-beta - Costo della ricarica con tariffe dinamiche
 
 - **Costo integrato campione per campione**: con tariffe orarie/quarter-hour (Octopus, Nord Pool, ENTSO-E) il prezzo cambia anche dentro la stessa ricarica. Prima si leggeva il prezzo all'avvio e lo si applicava a tutti i kWh. Ora ogni poll integra `potenza × tempo reale trascorso` al prezzo di quell'istante, separando la quota prelevata dalla rete (`min(wallbox, prelievo rete)`) da fotovoltaico e batteria di casa.

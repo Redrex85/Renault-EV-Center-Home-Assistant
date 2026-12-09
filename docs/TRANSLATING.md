@@ -1,11 +1,11 @@
 # Translating the panel and the integration
 
 Thanks for helping! The integration already speaks Italian, English, French, Spanish,
-German and Croatian. Adding a language means editing **three places**, and none of them
-requires changing any key or entity ID.
+German, Croatian and Dutch. Adding a language means editing **three places**, and none of
+them requires changing any key or entity ID.
 
-Current status for Dutch (`nl`): the wiring is done, every Dutch string starts as the
-English one. Your job is to replace the placeholders with real Dutch.
+Dutch (`nl`) was contributed by a user (see the release notes) and is complete; the
+`nl` objects in the panel are filled, and only new keys added later start as English.
 
 ## 1. Home Assistant strings — `custom_components/renault_ev_center/translations/nl.json`
 
