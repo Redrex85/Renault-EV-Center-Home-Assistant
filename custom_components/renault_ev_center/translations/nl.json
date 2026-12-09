@@ -3,285 +3,285 @@
   "config": {
     "step": {
       "user": {
-        "title": "🧩 Installation profile",
-        "description": "Choose the profile:\n- **Base** — car only\n- **Pro** — car + wallbox\n- **Enterprise** — car + wallbox + solar\n\nThe profile decides which sections you see during setup and which pages appear in the dashboard (e.g. Base has no Wallbox page).",
+        "title": "🧩 Installatieprofiel",
+        "description": "Kies het profiel:\n- **Base** — alleen auto\n- **Pro** — auto + laadpaal\n- **Enterprise** — auto + laadpaal + zonnepanelen\n\nHet profiel bepaalt welke secties je ziet tijdens de installatie en welke pagina's in het dashboard verschijnen (Base heeft bijvoorbeeld geen Laadpaal-pagina).",
         "data": {
-          "profile": "Installation profile"
+          "profile": "Installatieprofiel"
         }
       },
       "wallbox": {
-        "title": "Renault EV Center — Wallbox",
-        "description": "Map your wallbox sensors (Wallbox, go-e, Easee, OCPP…). Leave empty what you don't have.",
+        "title": "Renault EV Center — Laadpaal",
+        "description": "Koppel je laadpaalsensoren (Wallbox, go-e, Easee, OCPP…). Laat leeg wat je niet hebt.",
         "data": {
-          "geocode_enabled": "Street and country in trips and charges (OpenStreetMap geocoding)",
-          "charge_merge": "Merge split charges (one plug-in = one charge)",
-          "avg_speed_kmh": "Average speed estimate for trip departure time"
+          "geocode_enabled": "Straat en land bij ritten en laadsessies (OpenStreetMap geocoding)",
+          "charge_merge": "Onderbroken laadsessies samenvoegen (één keer inpluggen = één laadsessie)",
+          "avg_speed_kmh": "Geschatte gemiddelde snelheid voor vertrektijd van de rit"
         },
         "sections": {
           "wallbox": {
-            "name": "🔌 Wallbox",
+            "name": "🔌 Laadpaal",
             "data": {
-              "wallbox_enabled": "I have a wallbox in Home Assistant",
-              "wallbox_power_entity": "Instant charging power (W or kW)",
-              "wallbox_state_entity": "Wallbox state (e.g. charging)",
-              "wallbox_session_energy_entity": "Session energy counter (kWh)",
-              "wallbox_total_energy_entity": "Total energy counter (kWh) — used if no session counter",
-              "wallbox_max_current_entity": "Max charging current number (optional)",
-              "wallbox_session_time_entity": "Wallbox session time (s/min/h) — optional, else internal timer",
-              "wb_charge_switch": "Wallbox charge start (switch or button) — used by Start charge and the automation (optional)",
-              "wb_stop_switch": "Wallbox charge stop (switch or button) — used by Stop charge (optional)",
-              "wallbox_temp_entity": "Wallbox temperature sensor (optional)"
+              "wallbox_enabled": "Ik heb een laadpaal in Home Assistant",
+              "wallbox_power_entity": "Actueel laadvermogen (W of kW)",
+              "wallbox_state_entity": "Status van de laadpaal (bijv. laden)",
+              "wallbox_session_energy_entity": "Sessie-energieteller (kWh)",
+              "wallbox_total_energy_entity": "Totale energieteller (kWh) — gebruikt als er geen sessieteller is",
+              "wallbox_max_current_entity": "Maximale laadstroom (optioneel)",
+              "wallbox_session_time_entity": "Laadsessieduur (s/min/u) — optioneel, anders interne timer",
+              "wb_charge_switch": "Start laden laadpaal (schakelaar of knop) — gebruikt door Start laden en de automatisering (optioneel)",
+              "wb_stop_switch": "Stop laden laadpaal (schakelaar of knop) — gebruikt door Stop laden (optioneel)",
+              "wallbox_temp_entity": "Temperatuursensor laadpaal (optioneel)"
             }
           },
           "gse": {
-            "name": "⚡ GSE pilot scheme",
+            "name": "⚡ GSE-proefproject",
             "data": {
-              "gse_enabled": "Use the GSE trial",
-              "gse_kw_max": "Allowed power inside the window (kW)",
-              "gse_kw_ridotta": "Power outside the window (kW)",
-              "gse_start": "Allowed window start",
-              "gse_end": "Allowed window end",
-              "gse_domenica": "Sunday: full power all day",
-              "gse_holiday_entity": "Holiday sensor (binary_sensor, optional)",
-              "gse_wpa": "Wallbox watts per amp (230 single-phase, 690 three-phase)"
+              "gse_enabled": "Gebruik de GSE-proef",
+              "gse_kw_max": "Toegestaan vermogen binnen het tijdvak (kW)",
+              "gse_kw_ridotta": "Vermogen buiten het tijdvak (kW)",
+              "gse_start": "Start toegestaan tijdvak",
+              "gse_end": "Einde toegestaan tijdvak",
+              "gse_domenica": "Zondag: de hele dag vol vermogen",
+              "gse_holiday_entity": "Feestdagensensor (binary_sensor, optioneel)",
+              "gse_wpa": "Watt per ampère van laadpaal (230 enkelfasig, 690 driefasig)"
             }
           },
           "home": {
-            "name": "🏠 Home balancing",
+            "name": "🏠 Load balancing thuis",
             "data": {
-              "home_power_sensor": "Home consumption sensor (W or kW)",
-              "home_meter_kw": "Home meter: 3 · 4.5 · 6 · 10 (higher) kW",
-              "home_max_amps": "Wallbox amps at low load (restore)",
-              "home_reduce_amps": "Wallbox amps at high load (reduce)"
+              "home_power_sensor": "Sensor thuisverbruik (W of kW)",
+              "home_meter_kw": "Huisaansluiting: 3 · 4,5 · 6 · 10 (hoger) kW",
+              "home_max_amps": "Laadpaal-ampère bij lage belasting (herstellen)",
+              "home_reduce_amps": "Laadpaal-ampère bij hoge belasting (verlagen)"
             }
           },
           "solar": {
-            "name": "☀️ Solar & balancing",
+            "name": "☀️ Zonne-energie & load balancing",
             "data": {
-              "has_pv": "I have solar PV (Enterprise profile)",
-              "balance_grid_sensor": "Grid import/export power sensor (W)",
-              "balance_battery_sensor": "Home battery power sensor (W, optional)",
-              "balance_invert_grid": "Invert grid sensor sign",
-              "balance_include_battery": "Include battery discharge in the surplus",
-              "balance_watts_per_amp": "Watts per amp (230V single ≈ 690)",
-              "balance_battery_soc_sensor": "Home battery SoC sensor (%) — for priority",
-              "battery_priority_min": "Min home battery SoC before giving surplus to the car (%)"
+              "has_pv": "Ik heb zonnepanelen (Enterprise-profiel)",
+              "balance_grid_sensor": "Sensor netafname/-teruglevering (W)",
+              "balance_battery_sensor": "Vermogenssensor thuisbatterij (W, optioneel)",
+              "balance_invert_grid": "Teken van netsensor omkeren",
+              "balance_include_battery": "Ontlading van thuisbatterij meerekenen in overschot",
+              "balance_watts_per_amp": "Watt per ampère (230V enkelfasig ≈ 690)",
+              "balance_battery_soc_sensor": "Laadstatus-sensor (SoC) thuisbatterij (%) — voor prioriteit",
+              "battery_priority_min": "Min. SoC thuisbatterij voordat overschot naar de auto gaat (%)"
             }
           }
         }
       },
       "settings": {
-        "title": "🧩 Configuration",
-        "description": "Pick your entities and settings. Sections are **collapsed**: open the ones you need. The chosen profile decides which appear.",
+        "title": "🧩 Configuratie",
+        "description": "Kies je entiteiten en instellingen. Secties zijn **ingeklapt**: open de secties die je nodig hebt. Het gekozen profiel bepaalt welke secties zichtbaar zijn.",
         "data": {
-          "charge_start_button": "Start charge button (Renault)",
-          "model": "Car model — 1st choice: sets the picture",
-          "create_dashboard": "Create the dashboard automatically in the sidebar"
+          "charge_start_button": "Knop laden starten (Renault)",
+          "model": "Automodel — 1e keuze: bepaalt de afbeelding",
+          "create_dashboard": "Maak het dashboard automatisch aan in de zijbalk"
         },
         "sections": {
           "car": {
-            "name": "🚗 Car",
+            "name": "🚗 Auto",
             "data": {
-              "name": "Car name",
-              "odometer_entity": "Odometer sensor",
-              "battery_level_entity": "Battery level sensor (%)",
-              "range_entity": "Remaining range sensor",
-              "charging_entity": "Charging sensor/binary sensor",
-              "plug_entity": "Plug status (optional)",
-              "location_entity": "Car GPS tracker (optional)",
-              "install_odo": "Odometer at setup: 0 = from car's first day (all km), 1 = from install day, ≥100 = odometer km at that date"
+              "name": "Naam van de auto",
+              "odometer_entity": "Kilometerteller-sensor",
+              "battery_level_entity": "Batterijniveau-sensor (%)",
+              "range_entity": "Resterende actieradius-sensor",
+              "charging_entity": "Laadsensor / binaire sensor",
+              "plug_entity": "Stekkerstatus (optioneel)",
+              "location_entity": "GPS-tracker van auto (optioneel)",
+              "install_odo": "Kilometerstand bij installatie: 0 = vanaf eerste dag van de auto (alle km), 1 = vanaf installatiedag, >100 = kilometerstand op die datum"
             }
           },
           "commands": {
-            "name": "🎛️ Renault commands",
+            "name": "🎛️ Renault-opdrachten",
             "data": {
-              "charge_start_button": "Start charge button (Renault)",
-              "ac_button_entity": "Start A/C button (Renault)",
-              "climate_entity": "Renault climate entity",
-              "light_entity": "Exterior lights (light/switch/button)",
-              "horn_entity": "Horn (button/switch)",
-              "charge_target_number": "Charge target number (for stop)"
+              "charge_start_button": "Knop laden starten (Renault)",
+              "ac_button_entity": "Knop airco starten (Renault)",
+              "climate_entity": "Renault klimaat-entiteit",
+              "light_entity": "Buitenverlichting (lamp/schakelaar/knop)",
+              "horn_entity": "Claxon (knop/schakelaar)",
+              "charge_target_number": "Laaddoel-getal (voor stoppen)"
             }
           },
           "wallbox": {
-            "name": "🔌 Wallbox",
+            "name": "🔌 Laadpaal",
             "data": {
-              "wallbox_enabled": "I have a wallbox in Home Assistant",
-              "wallbox_power_entity": "Instant charging power (W or kW)",
-              "wallbox_state_entity": "Wallbox state (e.g. charging)",
-              "wallbox_session_energy_entity": "Session energy counter (kWh)",
-              "wallbox_total_energy_entity": "Total energy counter (kWh) — used if no session counter",
-              "wallbox_max_current_entity": "Max charging current number (optional)",
-              "wallbox_session_time_entity": "Wallbox session time (s/min/h) — optional, else internal timer",
-              "wb_charge_switch": "Wallbox charge start (switch or button) — used by Start charge and the automation (optional)",
-              "wb_stop_switch": "Wallbox charge stop (switch or button) — used by Stop charge (optional)",
-              "wallbox_temp_entity": "Wallbox temperature sensor (optional)"
+              "wallbox_enabled": "Ik heb een laadpaal in Home Assistant",
+              "wallbox_power_entity": "Actueel laadvermogen (W of kW)",
+              "wallbox_state_entity": "Status van de laadpaal (bijv. laden)",
+              "wallbox_session_energy_entity": "Sessie-energieteller (kWh)",
+              "wallbox_total_energy_entity": "Totale energieteller (kWh) — gebruikt als er geen sessieteller is",
+              "wallbox_max_current_entity": "Maximale laadstroom (optioneel)",
+              "wallbox_session_time_entity": "Laadsessieduur (s/min/u) — optioneel, anders interne timer",
+              "wb_charge_switch": "Start laden laadpaal (schakelaar of knop) — gebruikt door Start laden en de automatisering (optioneel)",
+              "wb_stop_switch": "Stop laden laadpaal (schakelaar of knop) — gebruikt door Stop laden (optioneel)",
+              "wallbox_temp_entity": "Temperatuursensor laadpaal (optioneel)"
             }
           },
           "gse": {
-            "name": "⚡ GSE pilot scheme",
+            "name": "⚡ GSE-proefproject",
             "data": {
-              "gse_enabled": "Use the GSE trial",
-              "gse_kw_max": "Allowed power inside the window (kW)",
-              "gse_kw_ridotta": "Power outside the window (kW)",
-              "gse_start": "Allowed window start",
-              "gse_end": "Allowed window end",
-              "gse_domenica": "Sunday: full power all day",
-              "gse_holiday_entity": "Holiday sensor (binary_sensor, optional)",
-              "gse_wpa": "Wallbox watts per amp (230 single-phase, 690 three-phase)"
+              "gse_enabled": "Gebruik de GSE-proef",
+              "gse_kw_max": "Toegestaan vermogen binnen het tijdvak (kW)",
+              "gse_kw_ridotta": "Vermogen buiten het tijdvak (kW)",
+              "gse_start": "Start toegestaan tijdvak",
+              "gse_end": "Einde toegestaan tijdvak",
+              "gse_domenica": "Zondag: de hele dag vol vermogen",
+              "gse_holiday_entity": "Feestdagensensor (binary_sensor, optioneel)",
+              "gse_wpa": "Watt per ampère van laadpaal (230 enkelfasig, 690 driefasig)"
             }
           },
           "home": {
-            "name": "🏠 Home balancing",
+            "name": "🏠 Load balancing thuis",
             "data": {
-              "home_power_sensor": "Home consumption sensor (W or kW)",
-              "home_meter_kw": "Home meter: 3 · 4.5 · 6 · 10 (higher) kW",
-              "home_max_amps": "Wallbox amps at low load (restore)",
-              "home_reduce_amps": "Wallbox amps at high load (reduce)"
+              "home_power_sensor": "Sensor thuisverbruik (W of kW)",
+              "home_meter_kw": "Huisaansluiting: 3 · 4,5 · 6 · 10 (hoger) kW",
+              "home_max_amps": "Laadpaal-ampère bij lage belasting (herstellen)",
+              "home_reduce_amps": "Laadpaal-ampère bij hoge belasting (verlagen)"
             }
           },
           "solar": {
-            "name": "☀️ Solar & balancing",
+            "name": "☀️ Zonne-energie & load balancing",
             "data": {
-              "has_pv": "I have solar PV (Enterprise profile)",
-              "balance_grid_sensor": "Grid import/export power sensor (W)",
-              "balance_battery_sensor": "Home battery power sensor (W, optional)",
-              "balance_invert_grid": "Invert grid sensor sign",
-              "balance_include_battery": "Include battery discharge in the surplus",
-              "balance_watts_per_amp": "Watts per amp (230V single ≈ 690)",
-              "balance_battery_soc_sensor": "Home battery SoC sensor (%) — for priority",
-              "battery_priority_min": "Min home battery SoC before giving surplus to the car (%)"
+              "has_pv": "Ik heb zonnepanelen (Enterprise-profiel)",
+              "balance_grid_sensor": "Sensor netafname/-teruglevering (W)",
+              "balance_battery_sensor": "Vermogenssensor thuisbatterij (W, optioneel)",
+              "balance_invert_grid": "Teken van netsensor omkeren",
+              "balance_include_battery": "Ontlading van thuisbatterij meerekenen in overschot",
+              "balance_watts_per_amp": "Watt per ampère (230V enkelfasig ≈ 690)",
+              "balance_battery_soc_sensor": "Laadstatus-sensor (SoC) thuisbatterij (%) — voor prioriteit",
+              "battery_priority_min": "Min. SoC thuisbatterij voordat overschot naar de auto gaat (%)"
             }
           },
           "battery": {
-            "name": "🔋 Battery",
+            "name": "🔋 Batterij",
             "data": {
-              "battery_capacity": "Usable battery capacity",
-              "target_soc": "Charge target (% for end-of-charge estimates)",
-              "charging_efficiency": "AC→battery charging efficiency"
+              "battery_capacity": "Bruikbare batterijcapaciteit",
+              "target_soc": "Laaddoel (% voor schatting einde laadtijd)",
+              "charging_efficiency": "AC→batterij laadefficiëntie"
             }
           },
           "prices": {
-            "name": "💶 Energy prices",
+            "name": "💶 Energieprijzen",
             "data": {
-              "price_home": "Home energy price",
-              "price_public": "Public charger price",
-              "price_solar": "Solar cost (0 = free)",
-              "solar_zone": "Solar/BEB zone name (empty = none)",
-              "zone_1": "Extra zone 1 (own tariff)",
-              "zone_2": "Extra zone 2 (own tariff)",
-              "zone_3": "Extra zone 3 (own tariff)",
-              "zone_4": "Extra zone 4 (own tariff)",
-              "zone_5": "Extra zone 5 (own tariff)",
-              "zone_6": "Extra zone 6 (own tariff)",
-              "zone_7": "Extra zone 7 (own tariff)",
-              "zone_8": "Extra zone 8 (own tariff)",
-              "price_1": "Zone 1 price (€/kWh)",
-              "price_2": "Zone 2 price (€/kWh)",
-              "price_3": "Zone 3 price (€/kWh)",
-              "price_4": "Zone 4 price (€/kWh)",
-              "price_5": "Zone 5 price (€/kWh)",
-              "price_6": "Zone 6 price (€/kWh)",
-              "price_7": "Zone 7 price (€/kWh)",
-              "price_8": "Zone 8 price (€/kWh)",
-              "pre_kwh": "kWh charged BEFORE using the integration (for savings)",
-              "pre_eur": "€ already spent on charging before the integration (takes priority over kWh)",
-              "price_home_entity": "Home energy price sensor (optional)"
+              "price_home": "Energieprijs thuis",
+              "price_public": "Prijs openbare laadpaal",
+              "price_solar": "Zonne-energiekosten (0 = gratis)",
+              "solar_zone": "Naam zonne-/BEB-zone (leeg = geen)",
+              "zone_1": "Extra zone 1 (eigen tarief)",
+              "zone_2": "Extra zone 2 (eigen tarief)",
+              "zone_3": "Extra zone 3 (eigen tarief)",
+              "zone_4": "Extra zone 4 (eigen tarief)",
+              "zone_5": "Extra zone 5 (eigen tarief)",
+              "zone_6": "Extra zone 6 (eigen tarief)",
+              "zone_7": "Extra zone 7 (eigen tarief)",
+              "zone_8": "Extra zone 8 (eigen tarief)",
+              "price_1": "Prijs zone 1 (€/kWh)",
+              "price_2": "Prijs zone 2 (€/kWh)",
+              "price_3": "Prijs zone 3 (€/kWh)",
+              "price_4": "Prijs zone 4 (€/kWh)",
+              "price_5": "Prijs zone 5 (€/kWh)",
+              "price_6": "Prijs zone 6 (€/kWh)",
+              "price_7": "Prijs zone 7 (€/kWh)",
+              "price_8": "Prijs zone 8 (€/kWh)",
+              "pre_kwh": "Geladen kWh VÓÓR gebruik van de integratie (voor besparingen)",
+              "pre_eur": "€ al uitgegeven aan laden vóór de integratie (heeft voorrang op kWh)",
+              "price_home_entity": "Energieprijs thuis sensor (optioneel)"
             }
           },
           "fuel": {
-            "name": "⛽ Fuel comparison",
+            "name": "⛽ Brandstofvergelijking",
             "data": {
-              "fuel_comparison": "Compare savings with a thermal car",
-              "fuel_label": "Fuel name (Diesel, Petrol…)",
-              "fuel_consumption": "Equivalent thermal car consumption",
-              "fuel_price": "Fuel price",
-              "diesel_price_entity": "Diesel price sensor €/l (optional)"
+              "fuel_comparison": "Besparingen vergelijken met een brandstofauto",
+              "fuel_label": "Brandstofnaam (Diesel, Benzine…)",
+              "fuel_consumption": "Verbruik vergelijkbare brandstofauto",
+              "fuel_price": "Brandstofprijs",
+              "diesel_price_entity": "Dieselprijssensor €/l (optioneel)"
             }
           },
           "maint": {
-            "name": "🔧 Maintenance & road tax",
+            "name": "🔧 Onderhoud & wegenbelasting",
             "data": {
-              "maint_comparison": "Compare maintenance costs thermal vs EV",
-              "service_cost_thermal": "Thermal service cost (€/year)",
-              "service_cost_ev": "EV service cost (€)",
-              "service_interval_km": "Service interval (km)",
-              "tyre_interval_km": "Tyre change interval (km)",
-              "purchase_date": "Car delivery/purchase date (for the annual service)",
-              "road_tax_thermal": "Thermal road tax (€/year)",
-              "road_tax_ev": "EV road tax (€/year)",
-              "assicurazione_costo": "Annual insurance cost",
-              "assicurazione_data": "Insurance due date (YYYY-MM-DD)"
+              "maint_comparison": "Onderhoudskosten brandstofauto vs. EV vergelijken",
+              "service_cost_thermal": "Onderhoudskosten brandstofauto (€/jaar)",
+              "service_cost_ev": "Onderhoudskosten EV (€)",
+              "service_interval_km": "Onderhoudsinterval (km)",
+              "tyre_interval_km": "Bandenwisselinterval (km)",
+              "purchase_date": "Aflever-/aankoopdatum auto (voor jaarlijks onderhoud)",
+              "road_tax_thermal": "Wegenbelasting brandstofauto (€/jaar)",
+              "road_tax_ev": "Wegenbelasting EV (€/jaar)",
+              "assicurazione_costo": "Jaarlijkse verzekeringskosten",
+              "assicurazione_data": "Vervaldatum verzekering (JJJJ-MM-DD)"
             }
           },
           "notify": {
-            "name": "🔔 Notifications",
+            "name": "🔔 Meldingen",
             "data": {
-              "notify_service": "Notify service (e.g. notify.michele)",
-              "notify_days": "Deadline warning days",
-              "notify_summary_time": "Daily summary time",
-              "notify_scadenze_time": "Deadline notification time",
-              "notify_charge_start": "Charge start notification",
-              "notify_charge_end": "Charge end notification",
-              "low_soc_enabled": "Low battery reminder (at home)",
-              "low_soc_threshold": "Reminder min %",
-              "low_soc_start": "Time window start",
-              "low_soc_end": "Time window end",
-              "low_soc_days": "Days of the week",
-              "reserve_km": "Reserve km always ready (typical day minimum)",
-              "notify_ready_time": "Ready-to-leave notification time"
+              "notify_service": "Meldingsservice (bijv. notify.michele)",
+              "notify_days": "Aantal dagen vooraf waarschuwen bij vervaldatum",
+              "notify_summary_time": "Tijdstip dagelijks overzicht",
+              "notify_scadenze_time": "Tijdstip melding vervaldata",
+              "notify_charge_start": "Melding bij start laden",
+              "notify_charge_end": "Melding bij einde laden",
+              "low_soc_enabled": "Herinnering lage batterij (thuis)",
+              "low_soc_threshold": "Min. % voor herinnering",
+              "low_soc_start": "Start tijdvak",
+              "low_soc_end": "Einde tijdvak",
+              "low_soc_days": "Dagen van de week",
+              "reserve_km": "Reserve-km altijd klaar (minimum voor een doorsneedag)",
+              "notify_ready_time": "Tijdstip melding klaar voor vertrek"
             }
           },
           "advanced": {
-            "name": "⚙️ Advanced",
+            "name": "⚙️ Geavanceerd",
             "data": {
-              "poll_interval": "Update interval",
-              "trip_timeout": "Minutes of still odometer before closing a trip",
-              "temp_entity": "Outdoor temperature sensor (for CO2/weather)",
-              "co2_comparison": "Compute thermal vs EV CO2 comparison",
-              "co2_thermal_gkm": "Thermal CO2 (g/km)",
-              "co2_grid_gkwh": "Grid CO2 (g/kWh)",
-              "geocode_enabled": "Street and country in trips and charges (OpenStreetMap geocoding)",
-              "charge_merge": "Merge split charges (one plug-in = one charge)",
-              "avg_speed_kmh": "Average speed estimate for trip departure time",
-              "scadenze_enabled": "Enable deadline reminders",
-              "scadenza_bollo": "Road tax due date (YYYY-MM-DD)",
-              "scadenza_revisione": "Inspection due date (YYYY-MM-DD)",
-              "scadenza_assicurazione": "Insurance due date (YYYY-MM-DD)",
-              "tagliando_mode": "Service: due by km or date",
-              "tagliando_data": "Service date (if date mode)"
+              "poll_interval": "Update-interval",
+              "trip_timeout": "Minuten stilstaande kilometerteller voordat rit wordt afgesloten",
+              "temp_entity": "Buitentemperatuursensor (voor CO2/weer)",
+              "co2_comparison": "CO2-vergelijking brandstofauto vs. EV berekenen",
+              "co2_thermal_gkm": "CO2 brandstofauto (g/km)",
+              "co2_grid_gkwh": "CO2 elektriciteitsnet (g/kWh)",
+              "geocode_enabled": "Straat en land bij ritten en laadsessies (OpenStreetMap geocoding)",
+              "charge_merge": "Onderbroken laadsessies samenvoegen (één keer inpluggen = één laadsessie)",
+              "avg_speed_kmh": "Geschatte gemiddelde snelheid voor vertrektijd van de rit",
+              "scadenze_enabled": "Herinneringen voor vervaldata inschakelen",
+              "scadenza_bollo": "Vervaldatum wegenbelasting (JJJJ-MM-DD)",
+              "scadenza_revisione": "Vervaldatum keuring/APK (JJJJ-MM-DD)",
+              "scadenza_assicurazione": "Vervaldatum verzekering (JJJJ-MM-DD)",
+              "tagliando_mode": "Onderhoudsbeurt: op basis van km of datum",
+              "tagliando_data": "Datum onderhoudsbeurt (indien datummodus)"
             }
           }
         }
       },
       "car": {
-        "title": "🚗 Renault EV Center — Your car",
-        "description": "**Welcome!** Select your Renault EV entities (official Renault integration).\n\n- Give the car a **short name** (e.g. `Megane`): it becomes the prefix of all new entities.\n- The **model** sets the car picture.\n- You can create the **dashboard** in the sidebar automatically.",
+        "title": "🚗 Renault EV Center — Jouw auto",
+        "description": "**Welkom!** Selecteer je Renault EV-entiteiten (officiële Renault-integratie).\n\n- Geef de auto een **korte naam** (bijv. `Megane`): dit wordt het voorvoegsel van alle nieuwe entiteiten.\n- Het **model** bepaalt de afbeelding van de auto.\n- Je kunt het **dashboard** automatisch laten aanmaken in de zijbalk.",
         "data": {
-          "model": "Car model — 1st choice: sets the picture",
-          "create_dashboard": "Create the dashboard automatically in the sidebar"
+          "model": "Automodel — 1e keuze: bepaalt de afbeelding",
+          "create_dashboard": "Maak het dashboard automatisch aan in de zijbalk"
         },
         "sections": {
           "car": {
-            "name": "🚗 Car",
+            "name": "🚗 Auto",
             "data": {
-              "name": "Car name",
-              "odometer_entity": "Odometer sensor",
-              "battery_level_entity": "Battery level sensor (%)",
-              "range_entity": "Remaining range sensor",
-              "charging_entity": "Charging binary sensor/sensor",
-              "plug_entity": "Plug status (optional)",
-              "location_entity": "GPS tracker (optional)"
+              "name": "Naam van de auto",
+              "odometer_entity": "Kilometerteller-sensor",
+              "battery_level_entity": "Batterijniveau-sensor (%)",
+              "range_entity": "Resterende actieradius-sensor",
+              "charging_entity": "Laadsensor / binaire sensor",
+              "plug_entity": "Stekkerstatus (optioneel)",
+              "location_entity": "GPS-tracker (optioneel)"
             }
           },
           "commands": {
-            "name": "🎛️ Renault commands",
+            "name": "🎛️ Renault-opdrachten",
             "data": {
-              "charge_start_button": "Start charge button (Renault)",
-              "ac_button_entity": "Start A/C button (Renault)",
-              "climate_entity": "Renault climate entity",
-              "light_entity": "Exterior lights (light/switch/button)",
-              "horn_entity": "Horn (button/switch)"
+              "charge_start_button": "Knop laden starten (Renault)",
+              "ac_button_entity": "Knop airco starten (Renault)",
+              "climate_entity": "Renault klimaat-entiteit",
+              "light_entity": "Buitenverlichting (lamp/schakelaar/knop)",
+              "horn_entity": "Claxon (knop/schakelaar)"
             }
           }
         }
@@ -291,185 +291,185 @@
   "options": {
     "step": {
       "init": {
-        "title": "Renault EV Center — Options",
-        "description": "Change mapped entities and settings.",
+        "title": "Renault EV Center — Opties",
+        "description": "Wijzig gekoppelde entiteiten en instellingen.",
         "data": {
-          "model": "Car model — 1st choice: sets the picture",
-          "create_dashboard": "Create the dashboard in the sidebar automatically"
+          "model": "Automodel — 1e keuze: bepaalt de afbeelding",
+          "create_dashboard": "Maak het dashboard automatisch aan in de zijbalk"
         },
         "sections": {
           "car": {
-            "name": "🚗 Car",
+            "name": "🚗 Auto",
             "data": {
-              "model": "Car model — 1st choice: sets the picture",
-              "name": "Car name",
-              "odometer_entity": "Odometer sensor",
-              "battery_level_entity": "Battery level sensor (%)",
-              "range_entity": "Remaining range sensor",
-              "charging_entity": "Charging sensor/binary sensor",
-              "plug_entity": "Plug status (optional)",
-              "location_entity": "Car GPS tracker (optional)",
-              "install_odo": "Odometer at setup: 0 = from car's first day (all km), 1 = from install day, ≥100 = odometer km at that date"
+              "model": "Automodel — 1e keuze: bepaalt de afbeelding",
+              "name": "Naam van de auto",
+              "odometer_entity": "Kilometerteller-sensor",
+              "battery_level_entity": "Batterijniveau-sensor (%)",
+              "range_entity": "Resterende actieradius-sensor",
+              "charging_entity": "Laadsensor / binaire sensor",
+              "plug_entity": "Stekkerstatus (optioneel)",
+              "location_entity": "GPS-tracker van auto (optioneel)",
+              "install_odo": "Kilometerstand bij installatie: 0 = vanaf eerste dag van de auto (alle km), 1 = vanaf installatiedag, >100 = kilometerstand op die datum"
             }
           },
           "commands": {
-            "name": "🎛️ Renault commands",
+            "name": "🎛️ Renault-opdrachten",
             "data": {
-              "charge_start_button": "Start charge button (Renault)",
-              "ac_button_entity": "Start A/C button (Renault)",
-              "climate_entity": "Renault climate entity",
-              "light_entity": "Exterior lights (light/switch/button)",
-              "horn_entity": "Horn (button/switch)",
-              "charge_target_number": "Charge target number (for stop)"
+              "charge_start_button": "Knop laden starten (Renault)",
+              "ac_button_entity": "Knop airco starten (Renault)",
+              "climate_entity": "Renault klimaat-entiteit",
+              "light_entity": "Buitenverlichting (lamp/schakelaar/knop)",
+              "horn_entity": "Claxon (knop/schakelaar)",
+              "charge_target_number": "Laaddoel-getal (voor stoppen)"
             }
           },
           "wallbox": {
-            "name": "🔌 Wallbox",
+            "name": "🔌 Laadpaal",
             "data": {
-              "wallbox_enabled": "I have a wallbox in Home Assistant",
-              "wallbox_power_entity": "Instant charging power (W or kW) (optional)",
-              "wallbox_state_entity": "Wallbox state (e.g. charging) (optional)",
-              "wallbox_session_energy_entity": "Session energy counter (kWh)",
-              "wallbox_total_energy_entity": "Total energy counter (kWh) — used if no session counter",
-              "wallbox_max_current_entity": "Max charging current number (optional)",
-              "wallbox_session_time_entity": "Wallbox session time (s/min/h) — optional, else internal timer",
-              "wb_charge_switch": "Wallbox charge start (switch or button) — used by Start charge and the automation (optional)",
-              "wb_stop_switch": "Wallbox charge stop (switch or button) — used by Stop charge (optional)",
-              "wallbox_temp_entity": "Wallbox temperature sensor (optional)"
+              "wallbox_enabled": "Ik heb een laadpaal in Home Assistant",
+              "wallbox_power_entity": "Actueel laadvermogen (W of kW) (optioneel)",
+              "wallbox_state_entity": "Status van de laadpaal (bijv. laden) (optioneel)",
+              "wallbox_session_energy_entity": "Sessie-energieteller (kWh)",
+              "wallbox_total_energy_entity": "Totale energieteller (kWh) — gebruikt als er geen sessieteller is",
+              "wallbox_max_current_entity": "Maximale laadstroom (optioneel)",
+              "wallbox_session_time_entity": "Laadsessieduur (s/min/u) — optioneel, anders interne timer",
+              "wb_charge_switch": "Start laden laadpaal (schakelaar of knop) — gebruikt door Start laden en de automatisering (optioneel)",
+              "wb_stop_switch": "Stop laden laadpaal (schakelaar of knop) — gebruikt door Stop laden (optioneel)",
+              "wallbox_temp_entity": "Temperatuursensor laadpaal (optioneel)"
             }
           },
           "gse": {
-            "name": "⚡ GSE pilot scheme",
+            "name": "⚡ GSE-proefproject",
             "data": {
-              "gse_enabled": "Use the GSE trial",
-              "gse_kw_max": "Allowed power inside the window (kW)",
-              "gse_kw_ridotta": "Power outside the window (kW)",
-              "gse_start": "Allowed window start",
-              "gse_end": "Allowed window end",
-              "gse_domenica": "Sunday: full power all day",
-              "gse_holiday_entity": "Holiday sensor (binary_sensor, optional)",
-              "gse_wpa": "Wallbox watts per amp (230 single-phase, 690 three-phase)"
+              "gse_enabled": "Gebruik de GSE-proef",
+              "gse_kw_max": "Toegestaan vermogen binnen het tijdvak (kW)",
+              "gse_kw_ridotta": "Vermogen buiten het tijdvak (kW)",
+              "gse_start": "Start toegestaan tijdvak",
+              "gse_end": "Einde toegestaan tijdvak",
+              "gse_domenica": "Zondag: de hele dag vol vermogen",
+              "gse_holiday_entity": "Feestdagensensor (binary_sensor, optioneel)",
+              "gse_wpa": "Watt per ampère van laadpaal (230 enkelfasig, 690 driefasig)"
             }
           },
           "home": {
-            "name": "🏠 Home balancing",
+            "name": "🏠 Load balancing thuis",
             "data": {
-              "home_power_sensor": "Home consumption sensor (W or kW)",
-              "home_meter_kw": "Home meter: 3 · 4.5 · 6 · 10 (higher) kW",
-              "home_max_amps": "Wallbox amps at low load (restore)",
-              "home_reduce_amps": "Wallbox amps at high load (reduce)"
+              "home_power_sensor": "Sensor thuisverbruik (W of kW)",
+              "home_meter_kw": "Huisaansluiting: 3 · 4,5 · 6 · 10 (hoger) kW",
+              "home_max_amps": "Laadpaal-ampère bij lage belasting (herstellen)",
+              "home_reduce_amps": "Laadpaal-ampère bij hoge belasting (verlagen)"
             }
           },
           "solar": {
-            "name": "☀️ Solar & balancing",
+            "name": "☀️ Zonne-energie & load balancing",
             "data": {
-              "has_pv": "I have solar PV (Enterprise profile)",
-              "balance_grid_sensor": "Grid import/export power sensor (W)",
-              "balance_battery_sensor": "Home battery power sensor (W, optional)",
-              "balance_invert_grid": "Invert grid sensor sign",
-              "balance_include_battery": "Include battery discharge in the surplus",
-              "balance_watts_per_amp": "Watts per amp (230V single ≈ 690)",
-              "balance_battery_soc_sensor": "Home battery SoC sensor (%) — for priority",
-              "battery_priority_min": "Min home battery SoC before giving surplus to the car (%)"
+              "has_pv": "Ik heb zonnepanelen (Enterprise-profiel)",
+              "balance_grid_sensor": "Sensor netafname/-teruglevering (W)",
+              "balance_battery_sensor": "Vermogenssensor thuisbatterij (W, optioneel)",
+              "balance_invert_grid": "Teken van netsensor omkeren",
+              "balance_include_battery": "Ontlading van thuisbatterij meerekenen in overschot",
+              "balance_watts_per_amp": "Watt per ampère (230V enkelfasig ≈ 690)",
+              "balance_battery_soc_sensor": "Laadstatus-sensor (SoC) thuisbatterij (%) — voor prioriteit",
+              "battery_priority_min": "Min. SoC thuisbatterij voordat overschot naar de auto gaat (%)"
             }
           },
           "battery": {
-            "name": "🔋 Battery",
+            "name": "🔋 Batterij",
             "data": {
-              "battery_capacity": "Usable battery capacity",
-              "target_soc": "Charge target (% for end-of-charge estimates)",
-              "charging_efficiency": "AC→battery charging efficiency"
+              "battery_capacity": "Bruikbare batterijcapaciteit",
+              "target_soc": "Laaddoel (% voor schatting einde laadtijd)",
+              "charging_efficiency": "AC→batterij laadefficiëntie"
             }
           },
           "prices": {
-            "name": "💶 Energy prices",
+            "name": "💶 Energieprijzen",
             "data": {
-              "price_home": "Home energy price",
-              "price_public": "Public charger price",
-              "price_solar": "Solar cost (0 = free)",
-              "solar_zone": "Solar/BEB zone name (empty = none)",
-              "zone_1": "Extra zone 1 (own tariff)",
-              "zone_2": "Extra zone 2 (own tariff)",
-              "zone_3": "Extra zone 3 (own tariff)",
-              "zone_4": "Extra zone 4 (own tariff)",
-              "zone_5": "Extra zone 5 (own tariff)",
-              "zone_6": "Extra zone 6 (own tariff)",
-              "zone_7": "Extra zone 7 (own tariff)",
-              "zone_8": "Extra zone 8 (own tariff)",
-              "price_1": "Zone 1 price (€/kWh)",
-              "price_2": "Zone 2 price (€/kWh)",
-              "price_3": "Zone 3 price (€/kWh)",
-              "price_4": "Zone 4 price (€/kWh)",
-              "price_5": "Zone 5 price (€/kWh)",
-              "price_6": "Zone 6 price (€/kWh)",
-              "price_7": "Zone 7 price (€/kWh)",
-              "price_8": "Zone 8 price (€/kWh)",
-              "pre_kwh": "kWh charged BEFORE using the integration (for savings)",
-              "pre_eur": "€ already spent on charging before the integration (takes priority over kWh)",
-              "price_home_entity": "Home energy price sensor (optional)"
+              "price_home": "Energieprijs thuis",
+              "price_public": "Prijs openbare laadpaal",
+              "price_solar": "Zonne-energiekosten (0 = gratis)",
+              "solar_zone": "Naam zonne-/BEB-zone (leeg = geen)",
+              "zone_1": "Extra zone 1 (eigen tarief)",
+              "zone_2": "Extra zone 2 (eigen tarief)",
+              "zone_3": "Extra zone 3 (eigen tarief)",
+              "zone_4": "Extra zone 4 (eigen tarief)",
+              "zone_5": "Extra zone 5 (eigen tarief)",
+              "zone_6": "Extra zone 6 (eigen tarief)",
+              "zone_7": "Extra zone 7 (eigen tarief)",
+              "zone_8": "Extra zone 8 (eigen tarief)",
+              "price_1": "Prijs zone 1 (€/kWh)",
+              "price_2": "Prijs zone 2 (€/kWh)",
+              "price_3": "Prijs zone 3 (€/kWh)",
+              "price_4": "Prijs zone 4 (€/kWh)",
+              "price_5": "Prijs zone 5 (€/kWh)",
+              "price_6": "Prijs zone 6 (€/kWh)",
+              "price_7": "Prijs zone 7 (€/kWh)",
+              "price_8": "Prijs zone 8 (€/kWh)",
+              "pre_kwh": "Geladen kWh VÓÓR gebruik van de integratie (voor besparingen)",
+              "pre_eur": "€ al uitgegeven aan laden vóór de integratie (heeft voorrang op kWh)",
+              "price_home_entity": "Energieprijs thuis sensor (optioneel)"
             }
           },
           "fuel": {
-            "name": "⛽ Fuel comparison",
+            "name": "⛽ Brandstofvergelijking",
             "data": {
-              "fuel_comparison": "Compare savings with a thermal car",
-              "fuel_label": "Fuel name (Diesel, Petrol…)",
-              "fuel_consumption": "Equivalent thermal car consumption",
-              "fuel_price": "Fuel price",
-              "diesel_price_entity": "Diesel price sensor €/l (optional)"
+              "fuel_comparison": "Besparingen vergelijken met een brandstofauto",
+              "fuel_label": "Brandstofnaam (Diesel, Benzine…)",
+              "fuel_consumption": "Verbruik vergelijkbare brandstofauto",
+              "fuel_price": "Brandstofprijs",
+              "diesel_price_entity": "Dieselprijssensor €/l (optioneel)"
             }
           },
           "maint": {
-            "name": "🔧 Maintenance & road tax",
+            "name": "🔧 Onderhoud & wegenbelasting",
             "data": {
-              "maint_comparison": "Compare maintenance costs thermal vs EV",
-              "service_cost_thermal": "Thermal service cost (€/year)",
-              "service_cost_ev": "EV service cost (€)",
-              "service_interval_km": "Service interval (km)",
-              "tyre_interval_km": "Tyre change interval (km)",
-              "purchase_date": "Car delivery/purchase date (for the annual service)",
-              "road_tax_thermal": "Thermal road tax (€/year)",
-              "road_tax_ev": "EV road tax (€/year)",
-              "assicurazione_costo": "Annual insurance cost",
-              "assicurazione_data": "Insurance due date (YYYY-MM-DD)"
+              "maint_comparison": "Onderhoudskosten brandstofauto vs. EV vergelijken",
+              "service_cost_thermal": "Onderhoudskosten brandstofauto (€/jaar)",
+              "service_cost_ev": "Onderhoudskosten EV (€)",
+              "service_interval_km": "Onderhoudsinterval (km)",
+              "tyre_interval_km": "Bandenwisselinterval (km)",
+              "purchase_date": "Aflever-/aankoopdatum auto (voor jaarlijks onderhoud)",
+              "road_tax_thermal": "Wegenbelasting brandstofauto (€/jaar)",
+              "road_tax_ev": "Wegenbelasting EV (€/jaar)",
+              "assicurazione_costo": "Jaarlijkse verzekeringskosten",
+              "assicurazione_data": "Vervaldatum verzekering (JJJJ-MM-DD)"
             }
           },
           "notify": {
-            "name": "🔔 Notifications",
+            "name": "🔔 Meldingen",
             "data": {
-              "notify_service": "Notify service (e.g. notify.michele)",
-              "notify_days": "Deadline warning days",
-              "notify_summary_time": "Daily summary time",
-              "notify_scadenze_time": "Deadline notification time",
-              "notify_charge_start": "Charge start notification",
-              "notify_charge_end": "Charge end notification",
-              "low_soc_enabled": "Low battery reminder (at home)",
-              "low_soc_threshold": "Reminder min %",
-              "low_soc_start": "Time window start",
-              "low_soc_end": "Time window end",
-              "low_soc_days": "Days of the week",
-              "reserve_km": "Reserve km always ready (typical day minimum)",
-              "notify_ready_time": "Departure alert time"
+              "notify_service": "Meldingsservice (bijv. notify.michele)",
+              "notify_days": "Aantal dagen vooraf waarschuwen bij vervaldatum",
+              "notify_summary_time": "Tijdstip dagelijks overzicht",
+              "notify_scadenze_time": "Tijdstip melding vervaldata",
+              "notify_charge_start": "Melding bij start laden",
+              "notify_charge_end": "Melding bij einde laden",
+              "low_soc_enabled": "Herinnering lage batterij (thuis)",
+              "low_soc_threshold": "Min. % voor herinnering",
+              "low_soc_start": "Start tijdvak",
+              "low_soc_end": "Einde tijdvak",
+              "low_soc_days": "Dagen van de week",
+              "reserve_km": "Reserve-km altijd klaar (minimum voor een doorsneedag)",
+              "notify_ready_time": "Tijdstip melding klaar voor vertrek"
             }
           },
           "advanced": {
-            "name": "⚙️ Advanced",
+            "name": "⚙️ Geavanceerd",
             "data": {
-              "poll_interval": "Update interval",
-              "trip_timeout": "Minutes of still odometer before closing a trip",
-              "temp_entity": "Outdoor temperature sensor (for CO2/weather)",
-              "co2_comparison": "Compute thermal vs EV CO2 comparison",
-              "co2_thermal_gkm": "Thermal CO2 (g/km)",
-              "co2_grid_gkwh": "Grid CO2 (g/kWh)",
-              "geocode_enabled": "Street and country in trips and charges (OpenStreetMap geocoding)",
-              "charge_merge": "Merge split charges (one plug-in = one charge)",
-              "avg_speed_kmh": "Average speed estimate for trip departure time",
-              "scadenze_enabled": "Enable deadline reminders",
-              "scadenza_bollo": "Road tax due date (YYYY-MM-DD)",
-              "scadenza_revisione": "Inspection due date (YYYY-MM-DD)",
-              "scadenza_assicurazione": "Insurance due date (YYYY-MM-DD)",
-              "tagliando_mode": "Service: due by km or date",
-              "tagliando_data": "Service date (if date mode)"
+              "poll_interval": "Update-interval",
+              "trip_timeout": "Minuten stilstaande kilometerteller voordat rit wordt afgesloten",
+              "temp_entity": "Buitentemperatuursensor (voor CO2/weer)",
+              "co2_comparison": "CO2-vergelijking brandstofauto vs. EV berekenen",
+              "co2_thermal_gkm": "CO2 brandstofauto (g/km)",
+              "co2_grid_gkwh": "CO2 elektriciteitsnet (g/kWh)",
+              "geocode_enabled": "Straat en land bij ritten en laadsessies (OpenStreetMap geocoding)",
+              "charge_merge": "Onderbroken laadsessies samenvoegen (één keer inpluggen = één laadsessie)",
+              "avg_speed_kmh": "Geschatte gemiddelde snelheid voor vertrektijd van de rit",
+              "scadenze_enabled": "Herinneringen voor vervaldata inschakelen",
+              "scadenza_bollo": "Vervaldatum wegenbelasting (JJJJ-MM-DD)",
+              "scadenza_revisione": "Vervaldatum keuring/APK (JJJJ-MM-DD)",
+              "scadenza_assicurazione": "Vervaldatum verzekering (JJJJ-MM-DD)",
+              "tagliando_mode": "Onderhoudsbeurt: op basis van km of datum",
+              "tagliando_data": "Datum onderhoudsbeurt (indien datummodus)"
             }
           }
         }
@@ -478,123 +478,123 @@
   },
   "services": {
     "close_trip": {
-      "name": "Close trip now",
-      "description": "Force-close the ongoing trip."
+      "name": "Rit nu afsluiten",
+      "description": "Sluit de lopende rit geforceerd af."
     },
     "reset_counters": {
-      "name": "Reset counters",
-      "description": "Reset the chosen counters.",
+      "name": "Tellers resetten",
+      "description": "Reset de gekozen tellers.",
       "fields": {
         "scope": {
-          "name": "Scope",
-          "description": "km, energia, costi, viaggi, ricariche or all"
+          "name": "Bereik",
+          "description": "km, energia, costi, viaggi, ricariche of all"
         }
       }
     },
     "export_trips_csv": {
-      "name": "Export trips CSV",
-      "description": "Writes trip CSVs to config/renault_ev_center_export."
+      "name": "Ritten exporteren naar CSV",
+      "description": "Schrijft rit-CSV's naar config/renault_ev_center_export."
     },
     "add_manual_charge": {
-      "name": "Add manual charge",
-      "description": "Log a charge manually (useful for DC chargers).",
+      "name": "Handmatige laadsessie toevoegen",
+      "description": "Registreer handmatig een laadsessie (handig voor snelladers/DC).",
       "fields": {
         "kwh": {
-          "name": "kWh charged"
+          "name": "Geladen kWh"
         },
         "costo": {
-          "name": "Cost €"
+          "name": "Kosten €"
         },
         "tipo": {
           "name": "Type"
         },
         "quando": {
-          "name": "Date/time (ISO, optional)"
+          "name": "Datum/tijd (ISO, optioneel)"
         }
       }
     },
     "delete_trip": {
-      "name": "Delete trip",
-      "description": "Remove a trip from history by ID.",
+      "name": "Rit verwijderen",
+      "description": "Verwijder een rit uit de geschiedenis op basis van ID.",
       "fields": {
         "trip_id": {
-          "name": "Trip ID"
+          "name": "Rit-ID"
         }
       }
     },
     "add_maintenance": {
-      "name": "Add service record",
-      "description": "Log a service/maintenance intervention.",
+      "name": "Onderhoudsbeurt toevoegen",
+      "description": "Registreer een onderhoudsbeurt of reparatie.",
       "fields": {
         "data": {
-          "name": "Date"
+          "name": "Datum"
         },
         "km": {
-          "name": "Odometer km"
+          "name": "Kilometerstand km"
         },
         "costo": {
-          "name": "Cost €"
+          "name": "Kosten €"
         },
         "tipo": {
           "name": "Type"
         },
         "note": {
-          "name": "Notes"
+          "name": "Notities"
         }
       }
     },
     "delete_maintenance": {
-      "name": "Delete service record",
-      "description": "Remove a maintenance record by ID.",
+      "name": "Onderhoudsbeurt verwijderen",
+      "description": "Verwijder een onderhoudsregistratie op basis van ID.",
       "fields": {
         "maintenance_id": {
-          "name": "Record ID"
+          "name": "Registratie-ID"
         }
       }
     },
     "renew_insurance": {
-      "name": "Renew insurance",
-      "description": "Set the new insurance expiry (6/12 months from today or an exact date).",
+      "name": "Verzekering verlengen",
+      "description": "Stel de nieuwe vervaldatum van de verzekering in (6/12 maanden vanaf vandaag of een exacte datum).",
       "fields": {
         "mesi": {
-          "name": "Months"
+          "name": "Maanden"
         },
         "data": {
-          "name": "Date"
+          "name": "Datum"
         }
       }
     },
     "set_scadenza": {
-      "name": "Set deadline",
-      "description": "Manually set a deadline (assicurazione, bollo, revisione, tagliando_data).",
+      "name": "Vervaldatum instellen",
+      "description": "Stel handmatig een vervaldatum in (assicurazione, bollo, revisione, tagliando_data).",
       "fields": {
         "nome": {
-          "name": "Name"
+          "name": "Naam"
         },
         "data": {
-          "name": "Date"
+          "name": "Datum"
         }
       }
     },
     "set_tagliando": {
-      "name": "Set next service",
-      "description": "Choose whether the next service is due by km or by date.",
+      "name": "Volgende onderhoudsbeurt instellen",
+      "description": "Kies of de volgende onderhoudsbeurt op basis van km of datum is.",
       "fields": {
         "mode": {
-          "name": "Mode"
+          "name": "Modus"
         },
         "valore": {
-          "name": "Value"
+          "name": "Waarde"
         }
       }
     },
     "create_dashboard": {
-      "name": "Create dashboard",
-      "description": "Create/update the sidebar dashboard with all bundled views."
+      "name": "Dashboard aanmaken",
+      "description": "Maak het zijbalk-dashboard aan of werk het bij met alle meegeleverde weergaven."
     },
     "set_maintenance": {
-      "name": "Set maintenance deadline",
-      "description": "Set the next deadline (service/tyres) by km and/or date.",
+      "name": "Onderhoudsdeadline instellen",
+      "description": "Stel de volgende deadline (onderhoud/banden) in op basis van km en/of datum.",
       "fields": {
         "tipo": {
           "name": "Type"
@@ -603,51 +603,51 @@
           "name": "Km"
         },
         "data": {
-          "name": "Date"
+          "name": "Datum"
         }
       }
     },
     "set_schedule": {
-      "name": "Set schedule",
-      "description": "Create/update the scheduled charge or climate automation.",
+      "name": "Schema instellen",
+      "description": "Maak of wijzig het laad- of klimaatschema.",
       "fields": {
         "tipo": {
           "name": "Type"
         },
         "attivo": {
-          "name": "Enabled"
+          "name": "Ingeschakeld"
         },
         "inizio": {
-          "name": "Time"
+          "name": "Tijdstip"
         },
         "fine": {
-          "name": "End (charge)"
+          "name": "Einde (laden)"
         },
         "soc": {
-          "name": "Target SoC %"
+          "name": "Doel-SoC %"
         },
         "modo": {
-          "name": "Climate mode"
+          "name": "Klimaatmodus"
         },
         "temperatura": {
-          "name": "Temperature °C"
+          "name": "Temperatuur °C"
         },
         "giorni": {
-          "name": "Days"
+          "name": "Dagen"
         }
       }
     },
     "set_notify_texts": {
-      "name": "Notification texts",
-      "description": "Customize the notification texts (start, charge finished, low battery)."
+      "name": "Meldingsteksten",
+      "description": "Pas de meldingsteksten aan (start laden, laden voltooid, lage batterij)."
     },
     "test_notification": {
-      "name": "Send test notification",
-      "description": "Sends a test notification with sample data so you can see what each notification looks like.",
+      "name": "Testmelding verzenden",
+      "description": "Verstuurt een testmelding met voorbeeldgegevens zodat je ziet hoe elke melding eruitziet.",
       "fields": {
         "tipo": {
-          "name": "Notification type",
-          "description": "cs=charging started, cc=charging finished, lb=low battery, sum=daily summary, dead=deadlines, bal/sol=balancing, gse_stop/gse_go=GSE, auto_start=scheduled start"
+          "name": "Type melding",
+          "description": "cs=laden gestart, cc=laden voltooid, lb=lage batterij, sum=dagelijks overzicht, dead=vervaldata, bal/sol=load balancing, gse_stop/gse_go=GSE, auto_start=geplande start"
         }
       }
     }
@@ -655,9 +655,9 @@
   "selector": {
     "profile": {
       "options": {
-        "base": "Base — car only",
-        "pro": "Pro — car + wallbox",
-        "enterprise": "Enterprise — car + wallbox + solar"
+        "base": "Base — alleen auto",
+        "pro": "Pro — auto + laadpaal",
+        "enterprise": "Enterprise — auto + laadpaal + zonnepanelen"
       }
     }
   },
@@ -670,345 +670,345 @@
         "name": "kWh per 100 km"
       },
       "eff_kwh_100km_daily": {
-        "name": "kWh per 100 km (daily)"
+        "name": "kWh per 100 km (dagelijks)"
       },
       "battery_kwh": {
-        "name": "Available battery kWh"
+        "name": "Beschikbare batterij-kWh"
       },
       "cost_per_km": {
-        "name": "Cost per km"
+        "name": "Kosten per km"
       },
       "cost_per_100km": {
-        "name": "Cost per 100 km"
+        "name": "Kosten per 100 km"
       },
       "tempo_ricarica": {
-        "name": "Estimated charging time"
+        "name": "Geschatte laadtijd"
       },
       "ora_completamento": {
-        "name": "Charging completion time"
+        "name": "Verwachte eindtijd laden"
       },
       "costo_corrente": {
-        "name": "Estimated current charge cost"
+        "name": "Geschatte kosten huidige laadsessie"
       },
       "tipo_ricarica": {
-        "name": "Current charge type"
+        "name": "Huidig laadtype"
       },
       "trip_attivo": {
-        "name": "Active trip"
+        "name": "Actieve rit"
       },
       "trip_km": {
-        "name": "Current trip km"
+        "name": "Km huidige rit"
       },
       "trip_durata": {
-        "name": "Current trip duration"
+        "name": "Duur huidige rit"
       },
       "ultimo_trip": {
-        "name": "Last trip"
+        "name": "Laatste rit"
       },
       "trips_oggi": {
-        "name": "Trips completed today"
+        "name": "Voltooide ritten vandaag"
       },
       "km_oggi_trip": {
-        "name": "Km today (trips)"
+        "name": "Km vandaag (ritten)"
       },
       "stat_viaggi": {
-        "name": "Trip statistics"
+        "name": "Ritstatistieken"
       },
       "viaggi_recenti": {
-        "name": "Recent trips"
+        "name": "Recente ritten"
       },
       "archivio_viaggi": {
-        "name": "Trip archive"
+        "name": "Ritarchief"
       },
       "storico_giornaliero": {
-        "name": "Daily history"
+        "name": "Dagelijkse geschiedenis"
       },
       "lista_ricariche": {
-        "name": "Charges list"
+        "name": "Lijst met laadsessies"
       },
       "report_generale": {
-        "name": "General report"
+        "name": "Algemeen rapport"
       },
       "ultima_ricarica": {
-        "name": "Last charge"
+        "name": "Laatste laadsessie"
       },
       "delta_ultima_carica": {
-        "name": "Last charge delta %"
+        "name": "Delta % laatste laadsessie"
       },
       "eff_ricarica": {
-        "name": "Charging efficiency"
+        "name": "Laadefficiëntie"
       },
       "perdite_ricarica": {
-        "name": "Last charge losses"
+        "name": "Laadverliezen laatste sessie"
       },
       "batteria_ultima": {
-        "name": "Battery energy of last charge"
+        "name": "Batterij-energie laatste laadsessie"
       },
       "soh_stimato": {
-        "name": "Estimated SOH"
+        "name": "Geschatte SOH"
       },
       "kwh_per_1pct": {
-        "name": "kWh per 1% battery"
+        "name": "kWh per 1% batterij"
       },
       "tagliandi": {
-        "name": "Maintenance"
+        "name": "Onderhoud"
       },
       "drain_oggi": {
-        "name": "Battery lost while parked today"
+        "name": "Batterijverlies tijdens parkeren vandaag"
       },
       "drain_mese": {
-        "name": "Battery lost while parked this month"
+        "name": "Batterijverlies tijdens parkeren deze maand"
       },
       "consumo_zona": {
-        "name": "Consumption by zone"
+        "name": "Verbruik per zone"
       },
       "co2": {
-        "name": "CO2 saved"
+        "name": "Bespaarde CO2"
       },
       "scadenze": {
-        "name": "Next deadline"
+        "name": "Volgende vervaldatum"
       },
       "viaggio_estremo": {
-        "name": "Best/worst trip of the month"
+        "name": "Beste/slechtste rit van de maand"
       },
       "energia_casa_tot": {
-        "name": "Energy charged at home (total)"
+        "name": "Thuis geladen energie (totaal)"
       },
       "programmazione": {
-        "name": "Schedules"
+        "name": "Schema's"
       },
       "percorrenza": {
-        "name": "Mileage overview"
+        "name": "Kilometeroverzicht"
       },
       "assicurazione": {
-        "name": "Insurance"
+        "name": "Verzekering"
       },
       "fv_mese": {
-        "name": "Charged from solar this month"
+        "name": "Geladen via zonnepanelen deze maand"
       },
       "fv_totale": {
-        "name": "Energy charged from solar (total)"
+        "name": "Energie geladen via zonnepanelen (totaal)"
       },
       "wb_potenza": {
-        "name": "Wallbox power"
+        "name": "Vermogen laadpaal"
       },
       "wb_tempo_sessione": {
-        "name": "Wallbox session time"
+        "name": "Sessieduur laadpaal"
       },
       "kwh_totali": {
-        "name": "Total kWh consumed"
+        "name": "Totaal verbruikte kWh"
       },
       "perc_per_100km": {
-        "name": "Battery % per 100 km"
+        "name": "Batterij-% per 100 km"
       },
       "km_daily": {
-        "name": "Daily km"
+        "name": "Dagelijkse km"
       },
       "km_weekly": {
-        "name": "Weekly km"
+        "name": "Wekelijkse km"
       },
       "km_monthly": {
-        "name": "Monthly km"
+        "name": "Maandelijkse km"
       },
       "km_yearly": {
-        "name": "Annual km"
+        "name": "Jaarlijkse km"
       },
       "wb_energy_daily": {
-        "name": "Energy charged (day)"
+        "name": "Geladen energie (dag)"
       },
       "wb_energy_weekly": {
-        "name": "Energy charged (week)"
+        "name": "Geladen energie (week)"
       },
       "wb_energy_monthly": {
-        "name": "Energy charged (month)"
+        "name": "Geladen energie (maand)"
       },
       "wb_energy_yearly": {
-        "name": "Energy charged (year)"
+        "name": "Geladen energie (jaar)"
       },
       "wb_energy_total": {
-        "name": "Energy charged (total)"
+        "name": "Geladen energie (totaal)"
       },
       "cost_daily": {
-        "name": "Charge cost (day)"
+        "name": "Laadkosten (dag)"
       },
       "cost_weekly": {
-        "name": "Charge cost (week)"
+        "name": "Laadkosten (week)"
       },
       "cost_monthly": {
-        "name": "Charge cost (month)"
+        "name": "Laadkosten (maand)"
       },
       "cost_yearly": {
-        "name": "Charge cost (year)"
+        "name": "Laadkosten (jaar)"
       },
       "cost_total": {
-        "name": "Charge cost (total)"
+        "name": "Laadkosten (totaal)"
       },
       "pct_oggi_up": {
-        "name": "Battery % charged today"
+        "name": "Batterij-% geladen vandaag"
       },
       "pct_oggi_down": {
-        "name": "Battery % discharged today"
+        "name": "Batterij-% ontladen vandaag"
       },
       "batt_energy_daily": {
-        "name": "Battery energy (day)"
+        "name": "Batterij-energie (dag)"
       },
       "batt_energy_weekly": {
-        "name": "Battery energy (week)"
+        "name": "Batterij-energie (week)"
       },
       "batt_energy_monthly": {
-        "name": "Battery energy (month)"
+        "name": "Batterij-energie (maand)"
       },
       "batt_energy_yearly": {
-        "name": "Battery energy (year)"
+        "name": "Batterij-energie (jaar)"
       },
       "ricariche_oggi": {
-        "name": "Charges today"
+        "name": "Laadsessies vandaag"
       },
       "ricariche_mese": {
-        "name": "Charges this month"
+        "name": "Laadsessies deze maand"
       }
     },
     "binary_sensor": {
       "in_carica": {
-        "name": "Charging"
+        "name": "Aan het laden"
       },
       "wb_in_carica": {
-        "name": "Wallbox charging"
+        "name": "Laadpaal aan het laden"
       }
     },
     "button": {
       "btn_close_trip": {
-        "name": "Close trip now"
+        "name": "Rit nu afsluiten"
       },
       "btn_export": {
-        "name": "Export trips CSV"
+        "name": "Ritten exporteren naar CSV"
       },
       "btn_reset_km": {
-        "name": "Reset km counters"
+        "name": "Km-tellers resetten"
       },
       "btn_reset_energia": {
-        "name": "Reset energy counters"
+        "name": "Energietellers resetten"
       },
       "btn_reset_costi": {
-        "name": "Reset cost counters"
+        "name": "Kostentellers resetten"
       }
     },
     "device_tracker": {
       "posizione": {
-        "name": "Position"
+        "name": "Positie"
       }
     },
     "number": {
       "price_home": {
-        "name": "Home energy cost"
+        "name": "Energieprijs thuis"
       },
       "price_public": {
-        "name": "Public charger cost"
+        "name": "Prijs openbare laadpaal"
       },
       "price_solar": {
-        "name": "Solar energy cost"
+        "name": "Zonne-energiekosten"
       },
       "fuel_price": {
-        "name": "Fuel price"
+        "name": "Brandstofprijs"
       },
       "capacity": {
-        "name": "Battery capacity"
+        "name": "Batterijcapaciteit"
       },
       "target": {
-        "name": "Charge target"
+        "name": "Laaddoel"
       },
       "soh_official": {
-        "name": "Official SOH"
+        "name": "Officiële SOH"
       },
       "assic_costo": {
-        "name": "Insurance cost"
+        "name": "Verzekeringskosten"
       },
       "low_soc": {
-        "name": "Low battery reminder level"
+        "name": "Niveau herinnering lage batterij"
       },
       "charge_start_soc": {
-        "name": "Start charge below"
+        "name": "Laden starten onder"
       },
       "charge_stop_soc": {
-        "name": "Stop charge above"
+        "name": "Laden stoppen boven"
       },
       "balance_min_amps": {
-        "name": "Balancing minimum amps"
+        "name": "Minimum ampère load balancing"
       },
       "balance_max_amps": {
-        "name": "Balancing maximum amps"
+        "name": "Maximum ampère load balancing"
       },
       "battery_priority": {
-        "name": "Home battery priority"
+        "name": "Prioriteit thuisbatterij"
       }
     },
     "select": {
       "filtro_tipo": {
-        "name": "Charge type filter"
+        "name": "Filter laadtype"
       },
       "filtro_periodo": {
-        "name": "Charge period filter"
+        "name": "Filter laadperiode"
       },
       "filtro_mese": {
-        "name": "Charge month filter"
+        "name": "Filter laadmaand"
       },
       "filtro_anno": {
-        "name": "Charge year filter"
+        "name": "Filter laadjaar"
       }
     },
     "switch": {
       "notify_start": {
-        "name": "Charging started notification"
+        "name": "Melding bij start laden"
       },
       "notify_end": {
-        "name": "Charging finished notification"
+        "name": "Melding bij einde laden"
       },
       "low_soc": {
-        "name": "Low battery reminder"
+        "name": "Herinnering lage batterij"
       },
       "charge_sched": {
-        "name": "Scheduled charging"
+        "name": "Gepland laden"
       },
       "balance": {
-        "name": "Solar balancing"
+        "name": "Load balancing zonne-energie"
       },
       "home_balance": {
-        "name": "Home balancing"
+        "name": "Load balancing thuis"
       },
       "battery_night_only": {
-        "name": "Battery only without sun"
+        "name": "Batterij alleen zonder zon"
       },
       "gse": {
-        "name": "GSE trial"
+        "name": "GSE proef"
       },
       "notify_daily": {
-        "name": "Daily summary"
+        "name": "Dagelijks overzicht"
       },
       "notify_ready": {
-        "name": "Ready-to-leave alert"
+        "name": "Klaar om te vertrekken waarschuwing"
       },
       "notify_deadline": {
-        "name": "Deadline Reminder"
+        "name": "Melding auto klaar"
       }
     },
     "time": {
       "low_soc_start": {
-        "name": "Reminder start"
+        "name": "Start herinnering"
       },
       "low_soc_end": {
-        "name": "Reminder end"
+        "name": "Einde herinnering"
       },
       "charge_start_time": {
-        "name": "Charge start time"
+        "name": "Starttijd laden"
       },
       "charge_stop_time": {
-        "name": "Charge stop time"
+        "name": "Eindtijd laden"
       },
       "notify_summary_time": {
-        "name": "Daily Summary Time"
+        "name": "Tijdstip Dagelijks Overzicht"
       },
       "notify_scadenze_time": {
-        "name": "Deadline Reminder Time"
+        "name": "Tijdstip Deadline Herinnering"
       }
     }
   }

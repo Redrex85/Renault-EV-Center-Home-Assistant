@@ -231,7 +231,7 @@ Il pannello laterale (`renault-ev-center-panel.js`) **non ne ha bisogno**: diseg
 - Il wizard sceglie l'immagine del modello tra quelle incluse nell'integrazione.
 - Per usare una tua foto: metti un file `auto.png` in `/config/www/renault-ev-center/` (crea la cartella se non c'è). Il pannello la usa al posto dell'immagine del modello e, se il file manca o non si carica, torna da solo all'immagine del modello. Sostituendo il file l'immagine cambia senza riavviare Home Assistant.
 - I nomi di vie e città dei viaggi (reverse geocoding OpenStreetMap) seguono la lingua di Home Assistant.
-- Lingue del pannello e del wizard: italiano, inglese, francese, spagnolo, tedesco, croato.
+- Lingue del pannello e del wizard: italiano, inglese, francese, spagnolo, tedesco, croato, olandese.
 
 > Se la tua auto non si chiama "Renault", sostituisci `sensor.renault_` con il prefisso giusto.
 
@@ -529,7 +529,7 @@ The side panel (`renault-ev-center-panel.js`) **doesn't need them**: it draws ev
 - The wizard picks the model image from the ones bundled with the integration.
 - To use your own photo: put an `auto.png` file in `/config/www/renault-ev-center/` (create the folder if it doesn't exist). The panel uses it instead of the model image and, if the file is missing or fails to load, falls back to the model image automatically. Replacing the file updates the picture without restarting Home Assistant.
 - Street and city names of your trips (OpenStreetMap reverse geocoding) follow the Home Assistant language.
-- Panel and wizard languages: Italian, English, French, Spanish, German, Croatian.
+- Panel and wizard languages: Italian, English, French, Spanish, German, Croatian, Dutch.
 
 > If your car isn't called "Renault", replace `sensor.renault_` with the right prefix.
 
@@ -842,7 +842,7 @@ tableaux de bord YAML dans `dashboards/` : **apexcharts-card** et **mini-graph-c
 - L'assistant choisit l'image du modèle parmi celles fournies avec l'intégration.
 - Pour une photo personnelle : placez un fichier `auto.png` dans `/config/www/renault-ev-center/` (créez le dossier s'il n'existe pas). Le panneau l'utilise à la place de l'image du modèle et, si le fichier est absent ou ne se charge pas, revient automatiquement à l'image du modèle. Remplacer le fichier met l'image à jour sans redémarrer Home Assistant.
 - Les noms de rues et de villes des trajets (géocodage inverse OpenStreetMap) suivent la langue de Home Assistant.
-- Langues du panneau et de l'assistant : italien, anglais, français, espagnol, allemand, croate.
+- Langues du panneau et de l'assistant : italien, anglais, français, espagnol, allemand, croate, néerlandais.
 
 > Si votre voiture ne s'appelle pas « Renault », remplacez `sensor.renault_` par le bon préfixe.
 
