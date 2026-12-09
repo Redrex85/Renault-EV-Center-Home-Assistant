@@ -161,6 +161,7 @@ DEFAULT_WB_START_W,
     WALLBOX_CHARGING_STATES,
     WALLBOX_FINISHED_TOKENS,
 )
+from .costing import final as cost_final, sample as cost_sample
 from .departures import (
     MIN_SAMPLES,
     DayStat,
@@ -1518,6 +1519,10 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                     "power_max_kw": 0.0,
                     "odometro_inizio": odometer,
                     "prezzo": self._price_for_zone(z_start),
+                    # costo integrato campione per campione: con tariffe dinamiche
+                    # (Octopus/Nord Pool) il prezzo cambia anche dentro la sessione
+                    "cost_accum": 0.0,
+                    "kwh_priced": 0.0,
                 }
                 started_charge = True
             if 0 < _f(battery) <= 100:
@@ -1536,23 +1541,37 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             # integrale della potenza istantanea: conta i kWh se i contatori wallbox mancano
             _now_ts = time.time()
             _dt_h = max(_now_ts - _f(self.charge_session.get("ts_last"), _now_ts), 0.0) / 3600.0
+            _sample_kwh = wb_power * _dt_h
             self.charge_session["kwh_accum"] = round(
-                _f(self.charge_session.get("kwh_accum")) + wb_power * _dt_h, 4)
+                _f(self.charge_session.get("kwh_accum")) + _sample_kwh, 4)
             self.charge_session["ts_last"] = _now_ts
             # ripartizione per sorgente: la rete copre per prima (si paga), poi la
             # batteria di casa, il resto è fotovoltaico. Solo ricariche a casa.
+            _sample_rete = _sample_kwh  # pubblica o senza sensore rete: si paga tutto
             if str(self.charge_session.get("zone", "")).lower() == "home" and wb_power > 0:
                 _wb_w = wb_power * 1000.0
                 _rete_w = min(_wb_w, max(self._grid_import_w(), 0.0))
                 _non_rete = max(_wb_w - _rete_w, 0.0)
                 _bat_w = min(_non_rete, self._battery_discharge_w())
                 _fv_w = _non_rete - _bat_w
+                _sample_rete = _rete_w * _dt_h / 1000.0
                 self.charge_session["rete_accum"] = round(
-                    _f(self.charge_session.get("rete_accum")) + _rete_w * _dt_h / 1000.0, 4)
+                    _f(self.charge_session.get("rete_accum")) + _sample_rete, 4)
                 self.charge_session["bat_accum"] = round(
                     _f(self.charge_session.get("bat_accum")) + _bat_w * _dt_h / 1000.0, 4)
                 self.charge_session["fv_accum"] = round(
                     _f(self.charge_session.get("fv_accum")) + _fv_w * _dt_h / 1000.0, 4)
+            # costo integrato: ogni kWh al prezzo del momento in cui è passato
+            _prezzo_ora = self._price_for_zone(str(self.charge_session.get("zone", "")))
+            _costo_acc, _kwh_prezzati = cost_sample(
+                _f(self.charge_session.get("cost_accum")),
+                _f(self.charge_session.get("kwh_priced")),
+                _sample_kwh, _sample_rete, _prezzo_ora, self.price_solar,
+            )
+            self.charge_session["cost_accum"] = round(_costo_acc, 4)
+            self.charge_session["kwh_priced"] = round(_kwh_prezzati, 4)
+            # ultimo prezzo valido: riempie i buchi (poller fermo, auto addormentata)
+            self.charge_session["prezzo"] = _prezzo_ora
             if (time.time() - self.charge_session["start_ts"]) > 26 * 3600:
                 finished_charge = self._finalize_charge(location, battery)
         elif self.charge_session is not None:
@@ -2545,6 +2564,11 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 "(mappa i contatori in Configura → Wallbox)"
             )
         prezzo_rete = _f(s.get("prezzo"), self._price_for_zone(z))
+        # costo integrato campione per campione: ogni kWh vale il prezzo del momento
+        # in cui è passato. L'energia mai campionata (poller fermo, auto addormentata,
+        # timeout cloud) va all'ultimo prezzo noto invece di sparire.
+        _acc = 0.0 if s.get("plug_ok") is False else _f(s.get("cost_accum"))
+        costo_int = cost_final(_acc, _f(s.get("kwh_priced")), kwh, prezzo_rete)
         # ripartizione per sorgente (solo ricariche a casa con sensore rete mappato)
         src_fv = src_bat = src_rete = 0.0
         _tot_src = _f(s.get("fv_accum")) + _f(s.get("bat_accum")) + _f(s.get("rete_accum"))
@@ -2554,7 +2578,10 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             src_fv = round(_f(s.get("fv_accum")) * _sc, 2)
             src_bat = round(_f(s.get("bat_accum")) * _sc, 2)
             src_rete = round(max(kwh - src_fv - src_bat, 0.0), 2)
-            # si paga solo la quota prelevata dalla rete; FV e batteria = prezzo FV
+        if costo_int is not None:
+            costo = round(costo_int, 2)
+        elif split_ok:
+            # nessun campione utile: calcolo classico, prezzo letto a fine sessione
             costo = round(src_rete * prezzo_rete
                           + (src_fv + src_bat) * self.price_solar, 2)
         else:
