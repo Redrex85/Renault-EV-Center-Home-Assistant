@@ -21,7 +21,17 @@ jobs:
 
       - name: Read version
         id: v
-        run: echo "ver=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+        run: |
+          # VERSION può essere salvato con BOM UTF-8 (editor Windows): va tolto,
+          # altrimenti il tag nasce con il BOM davanti ("﻿1.2.5-beta") e l'API
+          # delle release risponde 500 su un nome così.
+          # Usa python per togliere BOM e whitespace in modo robusto.
+          ver=$(python3 -c "import sys; print(sys.stdin.read().lstrip('\ufeff').strip())" < VERSION)
+          case "$ver" in
+            [0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "VERSION non valido: '$ver'"; exit 1 ;;
+          esac
+          echo "ver=$ver" >> "$GITHUB_OUTPUT"
 
       # HACS mostra il corpo della release nella schermata di aggiornamento:
       # lo prendiamo dalla sezione del CHANGELOG della versione, così lì si
