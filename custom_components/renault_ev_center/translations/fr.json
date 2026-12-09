@@ -89,7 +89,7 @@
               "charging_entity": "Capteur en charge",
               "plug_entity": "Statut prise (optionnel)",
               "location_entity": "Traqueur GPS voiture (optionnel)",
-              "install_odo": "Compteur ? l'activation ? 0 = depuis le d?but de vie de l'auto (tous les km), 1 = depuis l'installation, ?100 = km au compteur ? cette date"
+              "install_odo": "Compteur à l'activation : 0 = depuis le début de vie de l'auto (tous les km), 1 = depuis l'installation, ≥100 = km au compteur à cette date"
             }
           },
           "commands": {
@@ -228,8 +228,8 @@
               "low_soc_start": "Début plage horaire",
               "low_soc_end": "Fin plage horaire",
               "low_soc_days": "Jours de la semaine",
-              "reserve_km": "Km de r?serve toujours pr?ts (minimum du jour type)",
-              "notify_ready_time": "Heure notification voiture pr?te"
+              "reserve_km": "Km de réserve toujours prêts (minimum du jour type)",
+              "notify_ready_time": "Heure notification voiture prête"
             }
           },
           "advanced": {
@@ -309,7 +309,7 @@
               "charging_entity": "Capteur en charge",
               "plug_entity": "Statut prise (optionnel)",
               "location_entity": "Traqueur GPS voiture (optionnel)",
-              "install_odo": "Compteur ? l'activation ? 0 = depuis le d?but de vie de l'auto (tous les km), 1 = depuis l'installation, ?100 = km au compteur ? cette date"
+              "install_odo": "Compteur à l'activation : 0 = depuis le début de vie de l'auto (tous les km), 1 = depuis l'installation, ≥100 = km au compteur à cette date"
             }
           },
           "commands": {
@@ -448,7 +448,7 @@
               "low_soc_start": "Début plage horaire",
               "low_soc_end": "Fin plage horaire",
               "low_soc_days": "Jours de la semaine",
-              "reserve_km": "Km de r?serve toujours pr?ts (minimum du jour type)",
+              "reserve_km": "Km de réserve toujours prêts (minimum du jour type)",
               "notify_ready_time": "Heure alerte départ"
             }
           },
