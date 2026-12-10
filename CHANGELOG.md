@@ -1,3 +1,11 @@
+## 1.2.5 - Traduzione olandese
+
+- **Olandese completo, con revisione nativa** ([@rudi159](https://github.com/rudi159), issue #15 e PR #22): l'interfaccia, il wizard e le notifiche sono interamente in olandese. Prima `translations/nl.json` era una copia identica di `en.json` e il pannello non aveva alcun blocco `nl`: scegliendo "Nederlands" si vedeva inglese.
+- Pannello: `NL_I18N` (312 stringhe), `NL_UI` (213), `NL_UI2` (137), `NL_PHRASES` (11). Integrazione: `_NOTIFY_L10N["nl"]` (36 testi di notifica, prima assenti), testi "auto pronta" in `_UI_L10N` e 20 chiavi `lrn_*` che mancavano.
+- Corrette due chiavi sbagliate (`scad_tagliandi*` → `scad_tagliando*`), alcuni refusi (`Efficientie`, `Energye`, `Tiid`, `Kilmometerstand`, `Gemiddelede`, `berrekend`) e due stringhe rimaste in inglese.
+- Terminologia "load balancing" uniformata in notifiche e impostazioni dopo la revisione nativa.
+- README (IT/EN/FR) e `docs/TRANSLATING.md` aggiornati con l'olandese.
+
 ## 1.2.5-beta - Traduzione olandese
 
 - **Olandese completo** (traduzione contribuita da [@rudi159](https://github.com/rudi159), issue #15): `translations/nl.json` (497 chiavi: wizard, entità, servizi, selettori), pannello (`NL_I18N`, `NL_UI`, `NL_UI2`, `NL_PHRASES`: 312 + 213 + 137 + 11 stringhe) e testi delle notifiche (`_NOTIFY_L10N`, prima assenti). Finora `nl.json` era una copia di `en.json` e il pannello non aveva alcun blocco olandese: scegliendo "Nederlands" si vedeva inglese.
