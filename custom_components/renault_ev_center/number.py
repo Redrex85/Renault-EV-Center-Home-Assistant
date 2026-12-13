@@ -12,11 +12,15 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
     CONF_CAPACITY,
+    CONF_MODEL,
     CONF_PRICE_HOME,
     CONF_PRICE_PUBLIC,
     CONF_PRICE_SOLAR,
     CONF_TARGET_SOC,
+    CONF_TYRE_MIN_BAR,
+    DEFAULT_TYRE_MIN_BAR,
     DOMAIN,
+    TYRE_MODEL,
 )
 from .coordinator import RenaultMateCoordinator
 
@@ -62,6 +66,10 @@ async def async_setup_entry(
         ("battery_priority",
          float(base.get("battery_priority_min", 80.0)), 0.0, 100.0, 5.0, "%", "mdi:home-battery"),
     ]
+    # soglia pressione gomme: solo per la Zoe (è l'unica con i 4 sensori)
+    if str(base.get(CONF_MODEL) or "").strip().lower().startswith(TYRE_MODEL):
+        defs.append(("tyre_min_bar", DEFAULT_TYRE_MIN_BAR, 1.0, 4.0, 0.1, "bar",
+                     "mdi:car-tire-alert"))
     async_add_entities([
         MateNumber(coordinator, key, initial, vmin, vmax, step, unit, icon)
         for key, initial, vmin, vmax, step, unit, icon in defs

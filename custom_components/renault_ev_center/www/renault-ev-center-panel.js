@@ -20,7 +20,7 @@
  */
 
 /** Versione compilata: usata per l'auto-refresh quando l'integrazione viene aggiornata. */
-const REC_VER = "1.2.5";
+const REC_VER = "1.2.6";
 let _recVerChecked = false;
 /** timestamp del caricamento pagina: cache-busting della foto utente senza flicker */
 const _REC_PAGE_TS = Date.now();
@@ -3367,6 +3367,76 @@ I18N.nl = Object.assign({}, I18N.en, NL_I18N);
 for (const k in UI) UI[k].nl = NL_UI[k] || UI[k].en || UI[k].it;
 for (const k in UI2) UI2[k].nl = NL_UI2[k] || UI2[k].en || UI2[k].it;
 PHRASES.forEach(([s, m]) => { m.nl = NL_PHRASES[s] || m.en || m.it; });
+
+// pressione gomme (solo Zoe): chiavi nuove in un blocco unico per le 7 lingue,
+// così non si toccano i dizionari I18N già grandi
+const TYRE_I18N = {
+  it: {
+    h3_pressione_gomme: "🛞 Pressione gomme",
+    lbl_avviso_pressione: "Avviso pressione",
+    lbl_pressione_minima: "Pressione minima",
+    note_pressione_gomme: "Una notifica al giorno quando una gomma scende sotto la soglia.",
+    note_gomme_soglia: "In rosso sotto la soglia: la imposti in Impostazioni.",
+    lbl_gomma_fl: "Ant. sx", lbl_gomma_fr: "Ant. dx",
+    lbl_gomma_rl: "Post. sx", lbl_gomma_rr: "Post. dx",
+  },
+  en: {
+    h3_pressione_gomme: "🛞 Tyre pressure",
+    lbl_avviso_pressione: "Tyre pressure warning",
+    lbl_pressione_minima: "Minimum pressure",
+    note_pressione_gomme: "One notification a day when a tyre drops below the threshold.",
+    note_gomme_soglia: "Red below the threshold: set it in Settings.",
+    lbl_gomma_fl: "Front left", lbl_gomma_fr: "Front right",
+    lbl_gomma_rl: "Rear left", lbl_gomma_rr: "Rear right",
+  },
+  fr: {
+    h3_pressione_gomme: "🛞 Pression des pneus",
+    lbl_avviso_pressione: "Alerte pression",
+    lbl_pressione_minima: "Pression minimale",
+    note_pressione_gomme: "Une notification par jour quand un pneu passe sous le seuil.",
+    note_gomme_soglia: "En rouge sous le seuil : réglez-le dans Réglages.",
+    lbl_gomma_fl: "Av. gauche", lbl_gomma_fr: "Av. droit",
+    lbl_gomma_rl: "Ar. gauche", lbl_gomma_rr: "Ar. droit",
+  },
+  es: {
+    h3_pressione_gomme: "🛞 Presión de neumáticos",
+    lbl_avviso_pressione: "Aviso de presión",
+    lbl_pressione_minima: "Presión mínima",
+    note_pressione_gomme: "Una notificación al día cuando un neumático baja del umbral.",
+    note_gomme_soglia: "En rojo bajo el umbral: se ajusta en Ajustes.",
+    lbl_gomma_fl: "Del. izq.", lbl_gomma_fr: "Del. dcha.",
+    lbl_gomma_rl: "Tras. izq.", lbl_gomma_rr: "Tras. dcha.",
+  },
+  de: {
+    h3_pressione_gomme: "🛞 Reifendruck",
+    lbl_avviso_pressione: "Reifendruck-Warnung",
+    lbl_pressione_minima: "Minimaler Druck",
+    note_pressione_gomme: "Eine Benachrichtigung pro Tag, wenn ein Reifen unter die Schwelle fällt.",
+    note_gomme_soglia: "Rot unter der Schwelle: in den Einstellungen anpassbar.",
+    lbl_gomma_fl: "Vorne links", lbl_gomma_fr: "Vorne rechts",
+    lbl_gomma_rl: "Hinten links", lbl_gomma_rr: "Hinten rechts",
+  },
+  hr: {
+    h3_pressione_gomme: "🛞 Tlak u gumama",
+    lbl_avviso_pressione: "Upozorenje na tlak",
+    lbl_pressione_minima: "Najmanji tlak",
+    note_pressione_gomme: "Jedna obavijest dnevno kad guma padne ispod granice.",
+    note_gomme_soglia: "Crveno ispod granice: postavlja se u Postavkama.",
+    lbl_gomma_fl: "Prednja lijevo", lbl_gomma_fr: "Prednja desno",
+    lbl_gomma_rl: "Stražnja lijevo", lbl_gomma_rr: "Stražnja desno",
+  },
+  nl: {
+    h3_pressione_gomme: "🛞 Bandenspanning",
+    lbl_avviso_pressione: "Waarschuwing bandenspanning",
+    lbl_pressione_minima: "Minimale spanning",
+    note_pressione_gomme: "Eén melding per dag wanneer een band onder de drempel zakt.",
+    note_gomme_soglia: "Rood onder de drempel: in te stellen bij Instellingen.",
+    lbl_gomma_fl: "Voor links", lbl_gomma_fr: "Voor rechts",
+    lbl_gomma_rl: "Achter links", lbl_gomma_rr: "Achter rechts",
+  },
+};
+for (const _lg in TYRE_I18N) Object.assign(I18N[_lg], TYRE_I18N[_lg]);
+
 let _UI_IDX = null;
 function _uiIndex() {
   if (_UI_IDX) return _UI_IDX;
@@ -3619,6 +3689,7 @@ class RenaultEvCenterPanel extends HTMLElement {
       capacity: config.capacity || 60,
       wallbox: config.wallbox !== false,     // profilo base → false: niente pagina Wallbox
       profile: config.profile || "",
+    model: config.model || "",
     };
     this._page = localStorage.getItem("rec_panel_page") || "p1";
     this._theme = localStorage.getItem("rec_panel_theme") || "ev";
@@ -3960,6 +4031,58 @@ class RenaultEvCenterPanel extends HTMLElement {
     }
     return null;
   }
+
+  /** Zoe: è l'unica che riporta i 4 sensori di pressione (Renault ufficiale). */
+  _isZoe() {
+    const m = String((this._cfg && this._cfg.model) || "").toLowerCase();
+    return m.startsWith("zoe")
+      || String((this._cfg && this._cfg.image) || "").toLowerCase().includes("/zoe");
+  }
+
+  /** I 4 sensori di pressione del device Renault, se ci sono TUTTI. */
+  _tyres() {
+    const st = (this._hass && this._hass.states) || {};
+    const out = {};
+    for (const k of ["front_left_pressure", "front_right_pressure", "rear_left_pressure", "rear_right_pressure"]) {
+      const id = Object.keys(st).find((e) => e.startsWith("sensor.") && e.endsWith("_" + k));
+      if (!id) return null;
+      out[k] = st[id];
+    }
+    return out;
+  }
+
+  /** Pressione in bar: l'unità la sceglie HA (mbar di default). */
+  _bar(s) {
+    const f = { bar: 1, mbar: 0.001, hpa: 0.001, kpa: 0.01, psi: 0.0689476 }[
+      String((s.attributes && s.attributes.unit_of_measurement) || "").trim().toLowerCase()];
+    const v = parseFloat(s.state);
+    return f && v > 0 ? v * f : null;
+  }
+
+  /** Blocco gomme: visibile solo con modello Zoe e tutti e 4 i sensori presenti. */
+  _drawTyres(root) {
+    const zoe = this._isZoe();
+    const card = root.querySelector('[data-c="tyres"]');
+    if (card) card.style.display = zoe ? "" : "none";
+    const cfgCard = root.querySelector('[data-c="tyres-settings"]');
+    if (cfgCard) cfgCard.style.display = zoe ? "" : "none";
+    const box = root.querySelector('[data-c="tyre-rows"]');
+    if (!box || !zoe) return;
+    const t = this._tyres();
+    const min = parseFloat((this._hass.states[this._nid("tyre_min_bar")] || {}).state);
+    const soglia = isNaN(min) ? 2.2 : min;
+    const rows = t ? [
+      ["front_left_pressure", "lbl_gomma_fl", "Ant. sx"],
+      ["front_right_pressure", "lbl_gomma_fr", "Ant. dx"],
+      ["rear_left_pressure", "lbl_gomma_rl", "Post. sx"],
+      ["rear_right_pressure", "lbl_gomma_rr", "Post. dx"],
+    ].map(([k, lbl, fb]) => {
+      const bar = this._bar(t[k]);
+      const low = bar !== null && bar < soglia;
+      return `<div class="row"><span>${_t(lbl, fb)}</span><b style="color:${low ? "var(--bad)" : "inherit"}">${bar === null ? "—" : `${this._fmt(bar, 1)} bar`}</b></div>`;
+    }).join("") : `<div style="color:var(--muted);font-size:12px">${_t("lrn_nessun_dato", "—")}</div>`;
+    if (box.dataset.html !== rows) { box.dataset.html = rows; box.innerHTML = rows; }
+  }
   _field(k) {
     const n = this._slug(this._cfg.name);
     const c = this._cfg.car;
@@ -4197,9 +4320,11 @@ class RenaultEvCenterPanel extends HTMLElement {
       case "n_prio": return S._nid("priorita_batteria_casa");
       case "n_fuel_price": return S._nid("prezzo_carburante");
       case "n_low_soc": return S._nid("batteria_minima_promemoria");
+      case "n_tyre_min": return S._nid("tyre_min_bar");
       case "sw_start": return S._swid("notifica_avvio_ricarica");
       case "sw_end": return S._swid("notifica_fine_ricarica");
       case "sw_low": return S._swid("promemoria_batteria_bassa");
+      case "sw_tyre": return S._swid("tyre_alert");
       case "sw_sched": return S._swid("carica_programmata");
       case "sw_bal": return S._swid("bilanciamento_solare");
       case "sw_night": return S._swid("batteria_solo_senza_sole");
@@ -5181,6 +5306,7 @@ class RenaultEvCenterPanel extends HTMLElement {
       if (s && s.state !== "unavailable") sel.value = s.state;
     });
     // righe lista da attributo (consumo_per_zona ecc.)
+    this._drawTyres(root);
     root.querySelectorAll("[data-attr-list]").forEach((tb) => {
       const rows = this._list(this._sid(tb.dataset.attrList));
       tb.innerHTML = rows.slice(0, 8).map((r) =>
@@ -6841,6 +6967,11 @@ const PAGES = () => ({
     </div>
   </div>
 
+  <div class="card" data-c="tyres" style="margin-top:16px;display:none"><h3>${_t("h3_pressione_gomme", "🛞 Pressione gomme")}</h3>
+    <div data-c="tyre-rows"></div>
+    <div style="color:var(--muted);font-size:11.5px;margin-top:6px">${_t("note_gomme_soglia", "In rosso sotto la soglia: la imposti in Impostazioni.")}</div>
+  </div>
+
   <div class="grid g2" style="margin-top:16px;grid-auto-rows:330px">
     <div style="display:flex;flex-direction:column;min-height:0">
       <div class="btn" data-cmd="refresh_car" style="flex:0 0 auto;margin-bottom:8px;padding:8px 14px;font-size:13px">🔄 Aggiorna posizione auto</div>
@@ -7279,6 +7410,10 @@ const PAGES = () => ({
         ${[["cs", "🟢 Avvio ricarica"], ["cc", "🔋 Fine ricarica"], ["lb", "⚠️ Batteria bassa"], ["sum", "📊 Riepilogo giornaliero"], ["dead", "🛡️ Scadenze"], ["bal", "🏠 Bilanciamento casa"], ["sol", "☀️ Bilanciamento solare"], ["gse_stop", "⛔ GSE stop"], ["gse_go", "▶️ GSE ripresa"], ["auto_start", "⏰ Avvio programmato"]].map(([k, l]) => `<div class="btn" style="flex:0 0 auto;padding:6px 10px;font-size:12px" data-cmd="notify_test" data-ntype="${k}">${l}</div>`).join("")}
       </div>
       <div style="color:var(--muted);font-size:11.5px;margin-top:6px">${_t("note_nt_vars", "Variabili: {zona} {kwh} {durata} {soc0} {soc1} {costo}. Vuoto = testo predefinito.")}</div></div>
+    <div class="card" data-c="tyres-settings" style="display:none"><h3>${_t("h3_pressione_gomme", "🛞 Pressione gomme")}</h3>
+      <div class="inp"><span>${_t("lbl_avviso_pressione", "Avviso pressione")}</span><label class="switch"><input type="checkbox" data-sw="sw_tyre"><span></span></label></div>
+      <div class="inp"><span>${_t("lbl_pressione_minima", "Pressione minima")}</span><input type="number" data-n="n_tyre_min" min="1" max="4" step="0.1" style="width:80px"><span class="u">bar</span></div>
+      <div style="color:var(--muted);font-size:11.5px;margin-top:6px">${_t("note_pressione_gomme", "Una notifica al giorno quando una gomma scende sotto la soglia.")}</div></div>
   </div>
   <div class="card" style="margin-top:12px"><h3>${_t("h3_automazioni", "🤖 Automazioni")}</h3>
     <div class="note" style="margin-top:0;border-top:none;padding-top:0">${_t("note_crea", "Le notifiche (avvio, fine ricarica, batteria bassa) sono inviate direttamente dall'integrazione: non servono automazioni. Se hai ancora le vecchie automazioni «Renault EV Center», eliminale da Impostazioni → Automazioni per evitare notifiche doppie. Esempi pronti in examples/.")}</div></div>

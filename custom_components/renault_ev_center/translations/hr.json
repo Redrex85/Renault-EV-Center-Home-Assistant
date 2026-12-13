@@ -940,6 +940,9 @@
       },
       "battery_priority": {
         "name": "Prioritet kućne baterije"
+      },
+      "tyre_min_bar": {
+        "name": "Najmanji tlak u gumama"
       }
     },
     "select": {
@@ -989,6 +992,9 @@
       },
       "notify_deadline": {
         "name": "Podsjetnik na rokove"
+      },
+      "tyre_alert": {
+        "name": "Upozorenje na tlak u gumama"
       }
     },
     "time": {

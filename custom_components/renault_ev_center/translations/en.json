@@ -940,6 +940,9 @@
       },
       "battery_priority": {
         "name": "Home battery priority"
+      },
+      "tyre_min_bar": {
+        "name": "Minimum tyre pressure"
       }
     },
     "select": {
@@ -989,6 +992,9 @@
       },
       "notify_deadline": {
         "name": "Deadline Reminder"
+      },
+      "tyre_alert": {
+        "name": "Tyre pressure warning"
       }
     },
     "time": {

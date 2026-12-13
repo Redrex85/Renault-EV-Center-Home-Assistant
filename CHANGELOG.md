@@ -1,3 +1,11 @@
+## 1.2.6 - Pressione gomme per la Zoe
+
+- **Blocco "Pressione gomme" solo con modello Zoe**: mostra le 4 pressioni della pagina Panoramica, in bar, in rosso sotto la soglia. I valori arrivano dai sensori dell'integrazione Renault ufficiale (`sensor.<auto>_front_left_pressure`, `_front_right_`, `_rear_left_`, `_rear_right_`): cercati per coda dell'`entity_id`, perché il nome del device cambia da utente a utente. Se manca anche una sola ruota il blocco resta nascosto.
+- **Soglia e avviso** in Impostazioni → Pressione gomme: number `Pressione minima gomme` (1,0-4,0 bar, default 2,2) e switch `Avviso pressione gomme`. La notifica parte quando una gomma scende sotto la soglia, al massimo una volta al giorno, nella lingua di HA.
+- Entrambe le entità vengono create **solo** se il modello configurato è Zoe: per gli altri modelli l'elenco entità resta identico.
+- Nuove stringhe tradotte in IT/EN/FR/ES/DE/HR/NL (pannello + notifiche) e `entity.number.tyre_min_bar` / `entity.switch.tyre_alert` nei 7 `translations/*.json`.
+- Self-check `tools/test_tyres.py` (4 sensori, mbar/psi, ruota mancante, stato `unknown`).
+
 ## 1.2.5 - Traduzione olandese
 
 - **Olandese completo, con revisione nativa** ([@rudi159](https://github.com/rudi159), issue #15 e PR #22): l'interfaccia, il wizard e le notifiche sono interamente in olandese. Prima `translations/nl.json` era una copia identica di `en.json` e il pannello non aveva alcun blocco `nl`: scegliendo "Nederlands" si vedeva inglese.

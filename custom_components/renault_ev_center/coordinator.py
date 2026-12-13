@@ -128,6 +128,10 @@ DEFAULT_WB_START_W,
     CONF_TAGLIANDO_DATA,
     CONF_TAGLIANDO_INTERVALLO,
     CONF_TYRE_INTERVAL,
+    CONF_TYRE_MIN_BAR,
+    DEFAULT_TYRE_MIN_BAR,
+    TYRE_MODEL,
+    CONF_MODEL,
     CONF_PURCHASE_DATE,
     CONF_TAGLIANDO_MODE,
     CONF_TARGET_SOC,
@@ -346,6 +350,10 @@ def _charge_split(c: dict[str, Any]) -> tuple[float, float, float, float]:
 # contengono Jinja ({{ }} / {% %}) NON vanno formattati (chiamata senza kwargs).
 _NOTIFY_L10N: dict[str, dict[str, str]] = {
     "it": {
+        "tyre_title": "🛞 Pressione gomme bassa",
+        "tyre_msg": "Gomme sotto {soglia} bar:\n{righe}",
+        "tyre_fl": "Ant. sx", "tyre_fr": "Ant. dx",
+        "tyre_rl": "Post. sx", "tyre_rr": "Post. dx",
         "cs_title": "⚡ Ricarica avviata",
         "cs_msg": "La {nome} si sta caricando.\nTipo: {tipo}\nBatteria: {soc}%",
         "lb_title": "⚠️ Batteria bassa",
@@ -377,6 +385,10 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "cc_body": "📍 {zona}\n⚡️ {kwh:.2f} kWh\n🕐 {durata:.2f} ore\n📊 {soc0:.0f}% → {soc1:.0f}%\n💰 €{costo:.2f}",
     },
     "en": {
+        "tyre_title": "🛞 Low tyre pressure",
+        "tyre_msg": "Tyres below {soglia} bar:\n{righe}",
+        "tyre_fl": "Front left", "tyre_fr": "Front right",
+        "tyre_rl": "Rear left", "tyre_rr": "Rear right",
         "cs_title": "⚡ Charging started",
         "cs_msg": "{nome} is charging.\nType: {tipo}\nBattery: {soc}%",
         "lb_title": "⚠️ Low battery",
@@ -408,6 +420,10 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "cc_body": "📍 {zona}\n⚡️ {kwh:.2f} kWh\n🕐 {durata:.2f} h\n📊 {soc0:.0f}% → {soc1:.0f}%\n💰 €{costo:.2f}",
     },
     "fr": {
+        "tyre_title": "🛞 Pression des pneus basse",
+        "tyre_msg": "Pneus sous {soglia} bar :\n{righe}",
+        "tyre_fl": "Av. gauche", "tyre_fr": "Av. droit",
+        "tyre_rl": "Ar. gauche", "tyre_rr": "Ar. droit",
         "cs_title": "⚡ Recharge démarrée",
         "cs_msg": "{nome} est en charge.\nType : {tipo}\nBatterie : {soc} %",
         "lb_title": "⚠️ Batterie faible",
@@ -439,6 +455,10 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "cc_body": "📍 {zona}\n⚡️ {kwh:.2f} kWh\n🕐 {durata:.2f} h\n📊 {soc0:.0f}% → {soc1:.0f}%\n💰 {costo:.2f} €",
     },
     "es": {
+        "tyre_title": "🛞 Presión de neumáticos baja",
+        "tyre_msg": "Neumáticos por debajo de {soglia} bar:\n{righe}",
+        "tyre_fl": "Del. izq.", "tyre_fr": "Del. dcha.",
+        "tyre_rl": "Tras. izq.", "tyre_rr": "Tras. dcha.",
         "cs_title": "⚡ Recarga iniciada",
         "cs_msg": "La de {cap:.0f} kWh se está cargando.\nTipo: {tipo}\nBatería: {soc}%",
         "lb_title": "⚠️ Batería baja",
@@ -470,6 +490,10 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "cc_body": "📍 {zona}\n⚡️ {kwh:.2f} kWh\n🕐 {durata:.2f} h\n📊 {soc0:.0f}% → {soc1:.0f}%\n💰 {costo:.2f} €",
     },
     "de": {
+        "tyre_title": "🛞 Reifendruck zu niedrig",
+        "tyre_msg": "Reifen unter {soglia} bar:\n{righe}",
+        "tyre_fl": "Vorne links", "tyre_fr": "Vorne rechts",
+        "tyre_rl": "Hinten links", "tyre_rr": "Hinten rechts",
         "cs_title": "⚡ Laden gestartet",
         "cs_msg": "Der {cap:.0f}-kWh lädt.\nTyp: {tipo}\nBatterie: {soc} %",
         "lb_title": "⚠️ Batterie schwach",
@@ -501,6 +525,10 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "cc_body": "📍 {zona}\n⚡️ {kwh:.2f} kWh\n🕐 {durata:.2f} h\n📊 {soc0:.0f}% → {soc1:.0f}%\n💰 {costo:.2f} €",
     },
     "nl": {
+        "tyre_title": "🛞 Lage bandenspanning",
+        "tyre_msg": "Banden onder {soglia} bar:\n{righe}",
+        "tyre_fl": "Voor links", "tyre_fr": "Voor rechts",
+        "tyre_rl": "Achter links", "tyre_rr": "Achter rechts",
         "cs_title": "⚡ Laden gestart",
         "cs_msg": "{nome} is aan het laden.\nType: {tipo}\nAccu: {soc}%",
         "lb_title": "⚠️ Accu bijna leeg",
@@ -537,6 +565,13 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "cc_cost": "💰 Geschatte kosten",
         "cc_h": "u",
         "cc_body": "📍 {zona}\n⚡️ {kwh:.2f} kWh\n🕐 {durata:.2f} u\n📊 {soc0:.0f}% → {soc1:.0f}%\n💰 €{costo:.2f}",
+    },
+    # croato: solo le chiavi nuove, le altre ricadono su "en" (blocco non tradotto)
+    "hr": {
+        "tyre_title": "🛞 Nizak tlak u gumama",
+        "tyre_msg": "Gume ispod {soglia} bar:\n{righe}",
+        "tyre_fl": "Prednja lijevo", "tyre_fr": "Prednja desno",
+        "tyre_rl": "Stražnja lijevo", "tyre_rr": "Stražnja desno",
     },
 }
 
@@ -676,9 +711,44 @@ def _unit(hass: HomeAssistant, entity_id: str | None) -> str:
     return str(st.attributes.get("unit_of_measurement", ""))
 
 
+# --- pressione gomme: sono sensori dell'integrazione Renault ufficiale ----------
+# Il device si chiama come il veicolo (es. "ZOE"), quindi l'entity_id cambia da
+# utente a utente: si cerca la coda dell'id invece di costruirlo.
+_TYRE_KEYS = ("front_left_pressure", "front_right_pressure",
+              "rear_left_pressure", "rear_right_pressure")
+_TYRE_LABELS = {
+    "front_left_pressure": "tyre_fl", "front_right_pressure": "tyre_fr",
+    "rear_left_pressure": "tyre_rl", "rear_right_pressure": "tyre_rr",
+}
+_PRESSURE_TO_BAR = {"bar": 1.0, "mbar": 0.001, "hpa": 0.001,
+                    "kpa": 0.01, "psi": 0.0689476}
+
+
+def tyre_entities(hass: HomeAssistant) -> dict[str, str]:
+    """I 4 sensori di pressione, se ci sono TUTTI (altrimenti {})."""
+    ids = hass.states.async_entity_ids("sensor")
+    out: dict[str, str] = {}
+    for key in _TYRE_KEYS:
+        sfx = "_" + key
+        found = next((e for e in ids if e.endswith(sfx)), "")
+        if not found:
+            return {}
+        out[key] = found
+    return out
+
+
+def tyre_bar(hass: HomeAssistant, entity_id: str | None) -> float | None:
+    """Pressione in bar, comunque sia l'unità scelta in HA."""
+    st = hass.states.get(str(entity_id)) if entity_id else None
+    if st is None or st.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
+        return None
+    factor = _PRESSURE_TO_BAR.get(_unit(hass, entity_id).strip().lower())
+    val = _f(st.state)
+    return round(val * factor, 2) if factor and val > 0 else None
+
+
 def _new_cost_meter() -> dict[str, Any]:
     return {"key": "", "value": 0.0, "last": 0.0}
-
 
 class RenaultMateCoordinator(DataUpdateCoordinator):
     """Raccoglie i dati dalle entità selezionate e calcola tutto il resto."""
@@ -3924,6 +3994,10 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 return st.state == "on"
         return False
 
+    def _is_zoe(self) -> bool:
+        """Solo la Zoe riporta le 4 pressioni gomme: per gli altri modelli niente."""
+        return str(self.opts.get(CONF_MODEL) or "").strip().lower().startswith(TYRE_MODEL)
+
     async def _wb_charge(self, avvia: bool, battery: float = 0.0) -> None:
         """Avvia/ferma la carica tramite la WALLBOX (switch o button).
 
@@ -4259,6 +4333,25 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                     self._tr("lb_msg", soc=data.get('battery'), rng=data.get('range')),
                 )
                 counters["last_low_notify"] = today_key
+                self.persist(force=True)
+
+        # --- pressione gomme bassa (Zoe: sensori dell'integrazione Renault) --------
+        if self._is_zoe() and self._switch_on("tyre_alert"):
+            soglia = self._setting_num("tyre_min_bar", DEFAULT_TYRE_MIN_BAR)
+            bassi = [
+                f"{self._tr(_TYRE_LABELS[key])}: {bar:.1f} bar"
+                for key, eid in tyre_entities(self.hass).items()
+                if (bar := tyre_bar(self.hass, eid)) is not None and bar < soglia
+            ]
+            counters = self.store.data["counters"]
+            today_key = now.strftime("%Y-%m-%d")
+            if bassi and counters.get("last_tyre_notify") != today_key:
+                await self._send_notify(
+                    self._tr("tyre_title"),
+                    self._tr("tyre_msg", soglia=f"{soglia:.1f}",
+                             righe="\n".join(bassi)),
+                )
+                counters["last_tyre_notify"] = today_key
                 self.persist(force=True)
 
         # --- carica programmata (orario o percentuale) ------------------------------

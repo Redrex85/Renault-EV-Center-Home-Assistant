@@ -64,6 +64,11 @@ CONF_BOLLO_TERMICO = "road_tax_thermal"
 CONF_BOLLO_EV = "road_tax_ev"
 CONF_TAGLIANDO_INTERVALLO = "service_interval_km"
 CONF_TYRE_INTERVAL = "tyre_interval_km"
+# avviso pressione gomme: sensori dell'integrazione Renault ufficiale, che li
+# espone solo per i modelli che li riportano (la Zoe li ha tutti e 4)
+CONF_TYRE_MIN_BAR = "tyre_min_bar"
+DEFAULT_TYRE_MIN_BAR = 2.2
+TYRE_MODEL = "zoe"
 CONF_PURCHASE_DATE = "purchase_date"
 DEFAULT_TYRE_INTERVAL = 40000
 DEFAULT_TAG_TERMICO = 450.0

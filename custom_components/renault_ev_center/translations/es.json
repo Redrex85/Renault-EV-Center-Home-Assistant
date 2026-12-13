@@ -940,6 +940,9 @@
       },
       "battery_priority": {
         "name": "Prioridad batería de casa"
+      },
+      "tyre_min_bar": {
+        "name": "Presión mínima de neumáticos"
       }
     },
     "select": {
@@ -989,6 +992,9 @@
       },
       "notify_deadline": {
         "name": "Recordatorio vencimientos"
+      },
+      "tyre_alert": {
+        "name": "Aviso de presión de neumáticos"
       }
     },
     "time": {

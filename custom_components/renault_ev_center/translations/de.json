@@ -940,6 +940,9 @@
       },
       "battery_priority": {
         "name": "Priorität Hausbatterie"
+      },
+      "tyre_min_bar": {
+        "name": "Minimaler Reifendruck"
       }
     },
     "select": {
@@ -989,6 +992,9 @@
       },
       "notify_deadline": {
         "name": "Fristenerinnerung"
+      },
+      "tyre_alert": {
+        "name": "Reifendruck-Warnung"
       }
     },
     "time": {

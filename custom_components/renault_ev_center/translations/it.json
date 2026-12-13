@@ -940,6 +940,9 @@
       },
       "battery_priority": {
         "name": "Priorità Batteria Casa"
+      },
+      "tyre_min_bar": {
+        "name": "Pressione Minima Gomme"
       }
     },
     "select": {
@@ -989,6 +992,9 @@
       },
       "notify_deadline": {
         "name": "Promemoria Scadenze"
+      },
+      "tyre_alert": {
+        "name": "Avviso Pressione Gomme"
       }
     },
     "time": {

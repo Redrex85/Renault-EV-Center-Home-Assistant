@@ -940,6 +940,9 @@
       },
       "battery_priority": {
         "name": "Priorité batterie maison"
+      },
+      "tyre_min_bar": {
+        "name": "Pression minimale des pneus"
       }
     },
     "select": {
@@ -989,6 +992,9 @@
       },
       "notify_deadline": {
         "name": "Rappel échéances"
+      },
+      "tyre_alert": {
+        "name": "Alerte pression des pneus"
       }
     },
     "time": {

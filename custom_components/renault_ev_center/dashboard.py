@@ -124,16 +124,21 @@ def custom_car_photo(hass: HomeAssistant) -> str | None:
     return f"/local/renault-ev-center/auto.png?v={stamp}"
 
 
+def _entry_model(entry: ConfigEntry) -> str:
+    """Modello scelto nel wizard: sta in options dopo un «Configura»."""
+    return str(
+        (entry.options or {}).get("model")
+        or entry.data.get("model")
+        or "Custom"
+    )
+
+
 def car_image_url(entry: ConfigEntry) -> str:
     """URL della foto del modello, servita dalla cartella dell'integrazione."""
     # il modello può stare in entry.data (setup iniziale) O in entry.options
     # (flusso «Configura»): leggere solo data faceva cadere sul default "Custom"
     # → copiava la macchinina generica anche per chi aveva scelto il modello.
-    model = str(
-        (entry.options or {}).get("model")
-        or entry.data.get("model")
-        or "Custom"
-    )
+    model = _entry_model(entry)
     slug = slugify(model)
     src = _pkg_dir("images", f"{slug}.png")
     if not os.path.isfile(src):
@@ -151,7 +156,8 @@ def car_image_url(entry: ConfigEntry) -> str:
 
 def _panel_view(name: str, image: str | None, overrides: dict[str, Any] | None = None,
                 version: str = "", opts_wb: bool = True,
-                opts_profile: str = "", image_fallback: str | None = None) -> dict[str, Any]:
+                opts_profile: str = "", image_fallback: str | None = None,
+                model: str = "") -> dict[str, Any]:
     """Vista unica tipo panel: una sola card custom full-width."""
     card: dict[str, Any] = {
         "type": "custom:renault-ev-center-panel",
@@ -163,6 +169,9 @@ def _panel_view(name: str, image: str | None, overrides: dict[str, Any] | None =
         "wallbox": bool(opts_wb),
         "profile": opts_profile,
     }
+    if model:
+        # la Zoe è l'unica con i 4 sensori di pressione gomme
+        card["model"] = model
     if image:
         card["image"] = image
     if image_fallback:
@@ -336,7 +345,8 @@ async def async_setup_dashboard(hass: HomeAssistant, entry: ConfigEntry, name: s
     model_img = car_image_url(entry)
     views = [_panel_view(name, custom_car_photo(hass) or model_img, overrides, version,
                          bool(opts.get(CONF_WALLBOX_ENABLED, True)),
-                         str(opts.get(CONF_PROFILE) or ""), model_img)]
+                         str(opts.get(CONF_PROFILE) or ""), model_img,
+                         _entry_model(entry))]
 
     async def piano_b() -> None:
         path = await hass.async_add_executor_job(_export_yaml_fallback, hass, name, views)

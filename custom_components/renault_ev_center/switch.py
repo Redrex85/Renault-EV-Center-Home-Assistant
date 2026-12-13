@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import CONF_MODEL, DOMAIN, TYRE_MODEL
 from .coordinator import RenaultMateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -37,6 +37,10 @@ async def async_setup_entry(
     # lo switch GSE esiste solo se la sperimentazione è abilitata in configurazione
     if getattr(coordinator, "gse_enabled", False):
         entities.append(MateSwitch(coordinator, "gse", False, "mdi:transmission-tower"))
+    # avviso pressione gomme: solo per la Zoe (unica con i 4 sensori Renault)
+    base = {**entry.data, **entry.options}
+    if str(base.get(CONF_MODEL) or "").strip().lower().startswith(TYRE_MODEL):
+        entities.append(MateSwitch(coordinator, "tyre_alert", True, "mdi:car-tire-alert"))
     async_add_entities(entities)
 
 
