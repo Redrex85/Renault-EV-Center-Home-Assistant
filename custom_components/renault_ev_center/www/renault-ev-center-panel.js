@@ -20,7 +20,7 @@
  */
 
 /** Versione compilata: usata per l'auto-refresh quando l'integrazione viene aggiornata. */
-const REC_VER = "1.2.6-beta2";
+const REC_VER = "1.2.6-beta3";
 let _recVerChecked = false;
 /** timestamp del caricamento pagina: cache-busting della foto utente senza flicker */
 const _REC_PAGE_TS = Date.now();
@@ -4042,11 +4042,14 @@ class RenaultEvCenterPanel extends HTMLElement {
   /** I 4 sensori di pressione del device Renault, se ci sono TUTTI. */
   _tyres() {
     const st = (this._hass && this._hass.states) || {};
+    const ids = Object.keys(st);
     const out = {};
-    for (const k of ["front_left_pressure", "front_right_pressure", "rear_left_pressure", "rear_right_pressure"]) {
-      const id = Object.keys(st).find((e) => e.startsWith("sensor.") && e.endsWith("_" + k));
+    for (const w of ["front_left", "front_right", "rear_left", "rear_right"]) {
+      // la coda cambia con la versione dell'integrazione: _pressure o _tyre_pressure
+      const sfx = ["_pressure", "_tyre_pressure", "_tire_pressure"].map((s) => "_" + w + s);
+      const id = ids.find((e) => e.startsWith("sensor.") && sfx.some((s) => e.endsWith(s)));
       if (!id) return null;
-      out[k] = st[id];
+      out[w] = st[id];
     }
     return out;
   }
@@ -4072,10 +4075,10 @@ class RenaultEvCenterPanel extends HTMLElement {
     const min = parseFloat((this._hass.states[this._nid("tyre_min_bar")] || {}).state);
     const soglia = isNaN(min) ? 2.2 : min;
     const rows = t ? [
-      ["front_left_pressure", "lbl_gomma_fl", "Ant. sx"],
-      ["front_right_pressure", "lbl_gomma_fr", "Ant. dx"],
-      ["rear_left_pressure", "lbl_gomma_rl", "Post. sx"],
-      ["rear_right_pressure", "lbl_gomma_rr", "Post. dx"],
+      ["front_left", "lbl_gomma_fl", "Ant. sx"],
+      ["front_right", "lbl_gomma_fr", "Ant. dx"],
+      ["rear_left", "lbl_gomma_rl", "Post. sx"],
+      ["rear_right", "lbl_gomma_rr", "Post. dx"],
     ].map(([k, lbl, fb]) => {
       const bar = this._bar(t[k]);
       const low = bar !== null && bar < soglia;

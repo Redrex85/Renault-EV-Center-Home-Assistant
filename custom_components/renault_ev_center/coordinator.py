@@ -714,8 +714,9 @@ def _unit(hass: HomeAssistant, entity_id: str | None) -> str:
 # --- pressione gomme: sono sensori dell'integrazione Renault ufficiale ----------
 # Il device si chiama come il veicolo (es. "ZOE"), quindi l'entity_id cambia da
 # utente a utente: si cerca la coda dell'id invece di costruirlo.
-_TYRE_KEYS = ("front_left_pressure", "front_right_pressure",
-              "rear_left_pressure", "rear_right_pressure")
+# La coda cambia anche con la versione dell'integrazione: la Renault ufficiale
+# usa "_front_left_pressure", altre "_rear_left_tyre_pressure" (o "tire").
+_TYRE_WHEELS = ("front_left", "front_right", "rear_left", "rear_right")
 _TYRE_LABELS = {
     "front_left_pressure": "tyre_fl", "front_right_pressure": "tyre_fr",
     "rear_left_pressure": "tyre_rl", "rear_right_pressure": "tyre_rr",
@@ -724,16 +725,21 @@ _PRESSURE_TO_BAR = {"bar": 1.0, "mbar": 0.001, "hpa": 0.001,
                     "kpa": 0.01, "psi": 0.0689476}
 
 
+def _tyre_suffixes(wheel: str) -> tuple[str, ...]:
+    return (f"_{wheel}_pressure", f"_{wheel}_tyre_pressure",
+            f"_{wheel}_tire_pressure")
+
+
 def tyre_entities(hass: HomeAssistant) -> dict[str, str]:
     """I 4 sensori di pressione, se ci sono TUTTI (altrimenti {})."""
     ids = hass.states.async_entity_ids("sensor")
     out: dict[str, str] = {}
-    for key in _TYRE_KEYS:
-        sfx = "_" + key
+    for wheel in _TYRE_WHEELS:
+        sfx = _tyre_suffixes(wheel)
         found = next((e for e in ids if e.endswith(sfx)), "")
         if not found:
             return {}
-        out[key] = found
+        out[f"{wheel}_pressure"] = found
     return out
 
 

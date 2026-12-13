@@ -1,6 +1,7 @@
-## 1.2.6-beta2 - Pressione gomme per la Zoe
+## 1.2.6-beta3 - Pressione gomme per la Zoe
 
 - **La tua foto dell'auto non viene più persa con gli aggiornamenti**: le foto messe in `/config/www/renault-ev-center/` hanno ora la precedenza su quelle incluse nell'integrazione, anche per singolo modello (`zoe.png`, `megane_etech.png`, `custom.png` per la macchinina generica). La cartella dell'integrazione viene sostituita in blocco a ogni update, quella di `/config/www` no. Se il file non c'è si usa l'immagine del modello come prima.
+- **Sensori gomme trovati anche con la coda `_tyre_pressure`**: oltre a `sensor.<auto>_front_left_pressure` (Renault ufficiale) il blocco riconosce `sensor.<auto>_rear_left_tyre_pressure` e la variante americana `_tire_pressure`. Basta che le 4 ruote abbiano la stessa coda.
 
 - **Blocco "Pressione gomme" solo con modello Zoe**: mostra le 4 pressioni della pagina Panoramica, in bar, in rosso sotto la soglia. I valori arrivano dai sensori dell'integrazione Renault ufficiale (`sensor.<auto>_front_left_pressure`, `_front_right_`, `_rear_left_`, `_rear_right_`): cercati per coda dell'`entity_id`, perché il nome del device cambia da utente a utente. Se manca anche una sola ruota il blocco resta nascosto.
 - **Soglia e avviso** in Impostazioni → Pressione gomme: number `Pressione minima gomme` (1,0-4,0 bar, default 2,2) e switch `Avviso pressione gomme`. La notifica parte quando una gomma scende sotto la soglia, al massimo una volta al giorno, nella lingua di HA.
