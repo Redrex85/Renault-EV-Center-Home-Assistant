@@ -133,24 +133,45 @@ def _entry_model(entry: ConfigEntry) -> str:
     )
 
 
-def car_image_url(entry: ConfigEntry) -> str:
-    """URL della foto del modello, servita dalla cartella dell'integrazione."""
+def _user_image(hass: HomeAssistant, slug: str) -> str | None:
+    """Foto dell'utente: /config/www/renault-ev-center/<slug>.png.
+
+    Sta FUORI dalla cartella dell'integrazione, che gli aggiornamenti (HACS)
+    sostituiscono in blocco: una foto messa lì dentro sparisce al primo update.
+    """
+    if not slug:
+        return None
+    path = hass.config.path("www", "renault-ev-center", f"{slug}.png")
+    if not os.path.isfile(path):
+        return None
+    try:
+        stamp = int(os.path.getmtime(path))
+    except OSError:
+        stamp = 0
+    return f"/local/renault-ev-center/{slug}.png?v={stamp}"
+
+
+def car_image_url(hass: HomeAssistant, entry: ConfigEntry) -> str:
+    """URL della foto del modello: prima la tua, poi quella inclusa."""
     # il modello può stare in entry.data (setup iniziale) O in entry.options
     # (flusso «Configura»): leggere solo data faceva cadere sul default "Custom"
     # → copiava la macchinina generica anche per chi aveva scelto il modello.
     model = _entry_model(entry)
     slug = slugify(model)
+    # i file immagine usano "etech", lo slug di HA produce "e_tech"
+    # ("Megane E-Tech" -> "megane_e_tech.png" ma il file e' "megane_etech.png")
+    alt = re.sub(r"_e_tech$", "_etech", slug)
+    for name in (slug, alt):
+        url = _user_image(hass, name)
+        if url:
+            return url
     src = _pkg_dir("images", f"{slug}.png")
     if not os.path.isfile(src):
-        # i file immagine usano "etech", lo slug di HA produce "e_tech"
-        # ("Megane E-Tech" -> "megane_e_tech.png" ma il file e' "megane_etech.png")
-        alt = re.sub(r"_e_tech$", "_etech", slug)
-        if alt != slug:
-            src = _pkg_dir("images", f"{alt}.png")
+        src = _pkg_dir("images", f"{alt}.png")
         slug = alt
     if not os.path.isfile(src):
         _LOGGER.info("Nessuna immagine per il modello %s: uso quella generica", model)
-        return f"{IMG_URL}/custom.png"
+        return _user_image(hass, "custom") or f"{IMG_URL}/custom.png"
     return f"{IMG_URL}/{slug}.png"
 
 
@@ -342,7 +363,7 @@ async def async_setup_dashboard(hass: HomeAssistant, entry: ConfigEntry, name: s
         "wallbox_temperature": opts.get("wallbox_temp_entity"),
     }
     overrides = {k: v for k, v in _ov.items() if v}
-    model_img = car_image_url(entry)
+    model_img = car_image_url(hass, entry)
     views = [_panel_view(name, custom_car_photo(hass) or model_img, overrides, version,
                          bool(opts.get(CONF_WALLBOX_ENABLED, True)),
                          str(opts.get(CONF_PROFILE) or ""), model_img,

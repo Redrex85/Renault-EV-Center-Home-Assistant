@@ -230,6 +230,7 @@ Il pannello laterale (`renault-ev-center-panel.js`) **non ne ha bisogno**: diseg
 
 - Il wizard sceglie l'immagine del modello tra quelle incluse nell'integrazione.
 - Per usare una tua foto: metti un file `auto.png` in `/config/www/renault-ev-center/` (crea la cartella se non c'è). Il pannello la usa al posto dell'immagine del modello e, se il file manca o non si carica, torna da solo all'immagine del modello. Sostituendo il file l'immagine cambia senza riavviare Home Assistant.
+- Puoi anche sostituire la foto di **un singolo modello**: stessa cartella, con il nome del modello (`zoe.png`, `megane_etech.png`, `custom.png` per la macchinina generica…). La tua vince su quella inclusa nell'integrazione e **resta dopo gli aggiornamenti** (la cartella dell'integrazione invece viene sostituita in blocco).
 - I nomi di vie e città dei viaggi (reverse geocoding OpenStreetMap) seguono la lingua di Home Assistant.
 - Lingue del pannello e del wizard: italiano, inglese, francese, spagnolo, tedesco, croato, olandese.
 
@@ -528,6 +529,7 @@ The side panel (`renault-ev-center-panel.js`) **doesn't need them**: it draws ev
 
 - The wizard picks the model image from the ones bundled with the integration.
 - To use your own photo: put an `auto.png` file in `/config/www/renault-ev-center/` (create the folder if it doesn't exist). The panel uses it instead of the model image and, if the file is missing or fails to load, falls back to the model image automatically. Replacing the file updates the picture without restarting Home Assistant.
+- You can also replace the photo of **a single model**: same folder, named after the model (`zoe.png`, `megane_etech.png`, `custom.png` for the generic car…). Yours wins over the bundled one and **survives updates** (the integration folder itself is replaced wholesale).
 - Street and city names of your trips (OpenStreetMap reverse geocoding) follow the Home Assistant language.
 - Panel and wizard languages: Italian, English, French, Spanish, German, Croatian, Dutch.
 
@@ -841,6 +843,7 @@ tableaux de bord YAML dans `dashboards/` : **apexcharts-card** et **mini-graph-c
 
 - L'assistant choisit l'image du modèle parmi celles fournies avec l'intégration.
 - Pour une photo personnelle : placez un fichier `auto.png` dans `/config/www/renault-ev-center/` (créez le dossier s'il n'existe pas). Le panneau l'utilise à la place de l'image du modèle et, si le fichier est absent ou ne se charge pas, revient automatiquement à l'image du modèle. Remplacer le fichier met l'image à jour sans redémarrer Home Assistant.
+- Vous pouvez aussi remplacer la photo d'**un seul modèle** : même dossier, au nom du modèle (`zoe.png`, `megane_etech.png`, `custom.png` pour la voiturette générique…). La vôtre prime sur celle fournie et **survit aux mises à jour** (le dossier de l'intégration, lui, est remplacé en bloc).
 - Les noms de rues et de villes des trajets (géocodage inverse OpenStreetMap) suivent la langue de Home Assistant.
 - Langues du panneau et de l'assistant : italien, anglais, français, espagnol, allemand, croate, néerlandais.
 
