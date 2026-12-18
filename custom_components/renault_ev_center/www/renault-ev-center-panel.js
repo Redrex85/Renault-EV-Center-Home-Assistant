@@ -20,7 +20,7 @@
  */
 
 /** Versione compilata: usata per l'auto-refresh quando l'integrazione viene aggiornata. */
-const REC_VER = "1.2.6-beta3";
+const REC_VER = "1.2.6-beta4";
 let _recVerChecked = false;
 /** timestamp del caricamento pagina: cache-busting della foto utente senza flicker */
 const _REC_PAGE_TS = Date.now();
@@ -5463,7 +5463,7 @@ class RenaultEvCenterPanel extends HTMLElement {
       attivo: on ? on.checked : true,
       inizio: (g("inizio") && g("inizio").value) || "23:30",
       fine: (g("fine") && g("fine").value) || "07:00",
-      soc: (g("soc") && parseInt(g("soc").value, 10)) || 80,
+      soc: parseInt((this._hass.states[this._field("n_target")] || {}).state, 10) || 80,
       modo: (g("modo") && g("modo").value) || "cool",
       temperatura: (g("temperatura") && parseInt(g("temperatura").value, 10)) || 21,
       giorni,
@@ -7308,7 +7308,7 @@ const PAGES = () => ({
       <div class="row"><span>${_t("lbl_attivo", "Attivo")}</span><label class="switch"><input type="checkbox" data-schon="ricarica"><span></span></label></div>
       <div class="row"><span>${_t("lbl_inizio", "Inizio")}</span><input type="time" data-sch="ricarica" data-k="inizio" value="23:30"></div>
       <div class="row"><span>${_t("lbl_fine", "Fine")}</span><input type="time" data-sch="ricarica" data-k="fine" value="07:00"></div>
-      <div class="row"><span>${_t("lbl_soc_obiettivo", "SoC obiettivo %")}</span><input type="number" data-sch="ricarica" data-k="soc" value="80" min="50" max="100" style="width:80px"></div>
+      <div class="row"><span>${_t("lbl_soc_obiettivo", "SoC obiettivo %")}</span><input type="number" data-n="n_target" min="50" max="100" style="width:80px"></div>
       <div class="row" style="flex-wrap:wrap;gap:6px"><span>${_t("lbl_giorni", "Giorni")}</span>
         <span><span class="chip dchip" data-schday="ricarica|mon">Lun</span><span class="chip dchip" data-schday="ricarica|tue">Mar</span><span class="chip dchip" data-schday="ricarica|wed">Mer</span><span class="chip dchip" data-schday="ricarica|thu">Gio</span><span class="chip dchip" data-schday="ricarica|fri">Ven</span><span class="chip dchip" data-schday="ricarica|sat">Sab</span><span class="chip dchip" data-schday="ricarica|sun">Dom</span></span>
       </div>
@@ -7450,6 +7450,7 @@ const PAGES = () => ({
       <div class="row"><span>${_t("lbl_tempo_stimato", "Tempo stimato")}</span><b data-f="tempo_ric">—</b></div>
       <div class="row"><span>${_t("lbl_orario_stimato", "Orario stimato")}</span><b data-f="ora_compl">—</b></div>
       <div class="row"><span>${_t("lbl_costo_stimato", "Costo stimato")}</span><b><span data-f="costo_corr" data-dec="2">—</span> €</b></div>
+      <div class="inp"><span>${_t("lbl_obiettivo_ricarica", "Obiettivo ricarica")}</span><input data-n="n_target" style="width:80px"><span class="u">%</span></div>
       <div class="note">${_t("note_stima_verso_il_obiettivo_configurato_con", "Stima verso il % obiettivo configurato. Con auto non in carica mostra l'ultimo stato.")}</div></div></div>
   <div class="card" style="margin-top:16px"><h3>${_t("h3_potenza_wallbox_48_h", "⚡ Potenza wallbox (48 h)")}</h3>
     <div id="wbchart" style="min-height:150px"></div>

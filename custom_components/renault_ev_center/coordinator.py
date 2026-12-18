@@ -1845,12 +1845,8 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         self._refresh_departures()
 
         # --- stime ricarica ---------------------------------------------------------
-        # target: se la carica programmata è attiva uso il SUO SoC (quello dell'automazione),
-        # altrimenti l'obiettivo generale. Prima erano due valori diversi e la stima sbagliava.
+        # target unico: l'obiettivo generale (number.*_obiettivo_ricarica)
         target = self.target_soc
-        _sc_prog = (self.store.data.get("schedule", {}) or {}).get("ricarica") or {}
-        if _sc_prog.get("attivo") and _sc_prog.get("soc"):
-            target = _f(_sc_prog.get("soc"), target)
         needed_pct = max(target - battery, 0.0)
         needed_kwh = needed_pct * self.capacity / 100.0
         minutes_left = 0
@@ -3573,7 +3569,10 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         """Crea/aggiorna l'automazione di schedulazione ricarica o clima."""
         self.store.data.setdefault("schedule", {})[tipo] = {
             "attivo": bool(attivo), "inizio": str(inizio), "fine": str(fine),
-            "soc": int(soc or 0), "modo": str(modo), "temperatura": int(temperatura or 0),
+            # per la ricarica il SoC resta allineato all'obiettivo generale
+            "soc": (int(round(self._setting_num("target", self.target_soc)))
+                    if tipo == "ricarica" else int(soc or 0)),
+            "modo": str(modo), "temperatura": int(temperatura or 0),
             "giorni": list(giorni or []),
         }
         self.persist(force=True)
@@ -4144,7 +4143,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             "charge_start_time", self.charge_start_time)
         fine = str(sc.get("fine") or "") or self._setting_time(
             "charge_stop_time", self.charge_stop_time)
-        target = _f(sc.get("soc"), 0.0) or self._setting_num("charge_stop_soc", self.charge_stop_soc)
+        target = self.target_soc
         if battery is None or battery >= target:
             return False
         return _in_window(dt_util.now().strftime("%H:%M"), avvio, fine)
@@ -4385,13 +4384,12 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         hhmm = now.strftime("%H:%M")
 
         mode = self._setting_opt("charge_sched_mode", self.charge_sched_mode)
-        # SoC/orari di stop: quelli dell'AUTOMAZIONE salvata (vista Automazioni) hanno
-        # priorità sui default del wizard — altrimenti l'orario scelto dall'utente si perdeva.
+        # Orari dalla programmazione salvata (vista Automazioni), altrimenti default;
+        # il SoC obiettivo e' SEMPRE quello generale (number.*_obiettivo_ricarica).
         _sc_prog = (self.store.data.get("schedule", {}) or {}).get("ricarica") or {}
         avvio_ora_s = str(_sc_prog.get("inizio") or "") or self._setting_time("charge_start_time", self.charge_start_time)
         stop_ora_s = str(_sc_prog.get("fine") or "") or self._setting_time("charge_stop_time", self.charge_stop_time)
-        stop_soc = self._setting_num("charge_stop_soc", self.charge_stop_soc)
-        stop_target = _f(_sc_prog.get("soc"), 0.0) or stop_soc
+        target = self.target_soc
 
         # avvio E fermo sono gestiti QUI (niente più automazioni in automations.yaml)
         counters = self.store.data["counters"]
@@ -4418,10 +4416,10 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                     in_window, oggi_ok, charging, bool(self.charge_start_button), hhmm, avvio)
             # stop: fuori dalla finestra OPPURE SoC obiettivo raggiunto
             # (prima il SoC veniva ignorato: la carica proseguiva oltre il 70%)
-            if charging and (not in_window or battery >= stop_target):
+            if charging and (not in_window or battery >= target):
                 await self._wb_charge(False, battery)
         else:  # percentuale
-            if charging and battery >= min(stop_soc, stop_target):
+            if charging and battery >= target:
                 await self._wb_charge(False, battery)
 
     async def _press_start(self) -> None:

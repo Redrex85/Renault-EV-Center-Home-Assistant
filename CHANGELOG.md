@@ -1,3 +1,10 @@
+## 1.2.6-beta4 - Obiettivo ricarica unico (e anche in Wallbox)
+
+- **La carica non si ferma più al vecchio 80% quando imposti Obiettivo ricarica a 100%**: il fermo carica usava il SoC della programmazione salvata (`schedule.ricarica.soc`) e `Carica ferma sopra`, ignorando `number.*_obiettivo_ricarica`. Ora fermo carica (modalità orario e percentuale), stime di ricarica e ripresa GSE usano sempre e solo l'Obiettivo ricarica (`number.*_obiettivo_ricarica`).
+- **Stesso obiettivo in Automazioni e Wallbox**: il campo "SoC obiettivo %" della card Programmazione ricarica e il nuovo campo nella card Stima ricarica della pagina Wallbox modificano la stessa entità di Impostazioni → Batteria (nessun valore separato da tenere allineato).
+- Nessuna nuova stringa: riuso delle etichette già tradotte in IT/EN/FR/ES/DE/HR/NL.
+- Self-check `tools/test_target_stop.py`.
+
 ## 1.2.6-beta3 - Pressione gomme per la Zoe
 
 - **La tua foto dell'auto non viene più persa con gli aggiornamenti**: le foto messe in `/config/www/renault-ev-center/` hanno ora la precedenza su quelle incluse nell'integrazione, anche per singolo modello (`zoe.png`, `megane_etech.png`, `custom.png` per la macchinina generica). La cartella dell'integrazione viene sostituita in blocco a ogni update, quella di `/config/www` no. Se il file non c'è si usa l'immagine del modello come prima.
