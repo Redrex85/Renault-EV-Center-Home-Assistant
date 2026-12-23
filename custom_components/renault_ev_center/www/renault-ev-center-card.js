@@ -18,7 +18,7 @@
  *   range_entity: sensor.battery_autonomy
  *   odometer_entity: sensor.mileage
  */
-const CARD_VER = "1.2.6-beta4";
+const CARD_VER = "1.2.6-beta5";
 let _cardVerChecked = false;
 
 class RenaultEvCenterCard extends HTMLElement {

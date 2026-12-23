@@ -30,6 +30,8 @@
               "wallbox_session_time_entity": "Wallbox-Sitzungszeit (s/min/h) — optional, sonst interner Timer",
               "wb_charge_switch": "Wallbox-Ladestart (switch oder button) — verwendet von Ladestart und der Automatisierung (optional)",
               "wb_stop_switch": "Wallbox-Ladestopp (switch oder button) — verwendet von Ladestopp (optional)",
+              "wallbox_current_entity": "Wallbox-Ladestromsensor (A, optional)",
+              "wallbox_voltage_entity": "Wallbox-Ladespannungssensor (V, optional)",
               "wallbox_temp_entity": "Wallbox-Temperatursensor (optional)"
             }
           },
@@ -115,6 +117,8 @@
               "wallbox_session_time_entity": "Wallbox-Sitzungszeit (s/min/h) — optional, sonst interner Timer",
               "wb_charge_switch": "Wallbox-Ladestart (switch oder button) — verwendet von Ladestart und der Automatisierung (optional)",
               "wb_stop_switch": "Wallbox-Ladestopp (switch oder button) — verwendet von Ladestopp (optional)",
+              "wallbox_current_entity": "Wallbox-Ladestromsensor (A, optional)",
+              "wallbox_voltage_entity": "Wallbox-Ladespannungssensor (V, optional)",
               "wallbox_temp_entity": "Wallbox-Temperatursensor (optional)"
             }
           },
@@ -335,6 +339,8 @@
               "wallbox_session_time_entity": "Wallbox-Sitzungszeit (s/min/h) — optional, sonst interner Timer",
               "wb_charge_switch": "Wallbox-Ladestart (switch oder button) — verwendet von Ladestart und der Automatisierung (optional)",
               "wb_stop_switch": "Wallbox-Ladestopp (switch oder button) — verwendet von Ladestopp (optional)",
+              "wallbox_current_entity": "Wallbox-Ladestromsensor (A, optional)",
+              "wallbox_voltage_entity": "Wallbox-Ladespannungssensor (V, optional)",
               "wallbox_temp_entity": "Wallbox-Temperatursensor (optional)"
             }
           },

@@ -30,6 +30,8 @@
               "wallbox_session_time_entity": "Trajanje punjenja wallboxa (s/min/h) — opcionalno, inače interni brojač",
               "wb_charge_switch": "Pokretanje punjenja wallboxa (prekidač ili gumb) — za Pokreni punjenje i automatizaciju (opcionalno)",
               "wb_stop_switch": "Zaustavljanje punjenja wallboxa (prekidač ili gumb) — za Zaustavi punjenje (opcionalno)",
+              "wallbox_current_entity": "Senzor struje punjenja wallboxa (A, opcionalno)",
+              "wallbox_voltage_entity": "Senzor napona punjenja wallboxa (V, opcionalno)",
               "wallbox_temp_entity": "Senzor temperature wallboxa (opcionalno)"
             }
           },
@@ -115,6 +117,8 @@
               "wallbox_session_time_entity": "Trajanje punjenja wallboxa (s/min/h) — opcionalno, inače interni brojač",
               "wb_charge_switch": "Pokretanje punjenja wallboxa (prekidač ili gumb) — za Pokreni punjenje i automatizaciju (opcionalno)",
               "wb_stop_switch": "Zaustavljanje punjenja wallboxa (prekidač ili gumb) — za Zaustavi punjenje (opcionalno)",
+              "wallbox_current_entity": "Senzor struje punjenja wallboxa (A, opcionalno)",
+              "wallbox_voltage_entity": "Senzor napona punjenja wallboxa (V, opcionalno)",
               "wallbox_temp_entity": "Senzor temperature wallboxa (opcionalno)"
             }
           },
@@ -335,6 +339,8 @@
               "wallbox_session_time_entity": "Trajanje punjenja wallboxa (s/min/h) — opcionalno, inače interni brojač",
               "wb_charge_switch": "Pokretanje punjenja wallboxa (prekidač ili gumb) — za Pokreni punjenje i automatizaciju (opcionalno)",
               "wb_stop_switch": "Zaustavljanje punjenja wallboxa (prekidač ili gumb) — za Zaustavi punjenje (opcionalno)",
+              "wallbox_current_entity": "Senzor struje punjenja wallboxa (A, opcionalno)",
+              "wallbox_voltage_entity": "Senzor napona punjenja wallboxa (V, opcionalno)",
               "wallbox_temp_entity": "Senzor temperature wallboxa (opcionalno)"
             }
           },

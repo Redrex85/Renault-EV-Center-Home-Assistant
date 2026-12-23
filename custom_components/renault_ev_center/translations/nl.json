@@ -30,6 +30,8 @@
               "wallbox_session_time_entity": "Laadsessieduur (s/min/u) — optioneel, anders interne timer",
               "wb_charge_switch": "Start laden laadpaal (schakelaar of knop) — gebruikt door Start laden en de automatisering (optioneel)",
               "wb_stop_switch": "Stop laden laadpaal (schakelaar of knop) — gebruikt door Stop laden (optioneel)",
+              "wallbox_current_entity": "Laadstroomsensor laadpaal (A, optioneel)",
+              "wallbox_voltage_entity": "Laadspanningssensor laadpaal (V, optioneel)",
               "wallbox_temp_entity": "Temperatuursensor laadpaal (optioneel)"
             }
           },
@@ -115,6 +117,8 @@
               "wallbox_session_time_entity": "Laadsessieduur (s/min/u) — optioneel, anders interne timer",
               "wb_charge_switch": "Start laden laadpaal (schakelaar of knop) — gebruikt door Start laden en de automatisering (optioneel)",
               "wb_stop_switch": "Stop laden laadpaal (schakelaar of knop) — gebruikt door Stop laden (optioneel)",
+              "wallbox_current_entity": "Laadstroomsensor laadpaal (A, optioneel)",
+              "wallbox_voltage_entity": "Laadspanningssensor laadpaal (V, optioneel)",
               "wallbox_temp_entity": "Temperatuursensor laadpaal (optioneel)"
             }
           },
@@ -335,6 +339,8 @@
               "wallbox_session_time_entity": "Laadsessieduur (s/min/u) — optioneel, anders interne timer",
               "wb_charge_switch": "Start laden laadpaal (schakelaar of knop) — gebruikt door Start laden en de automatisering (optioneel)",
               "wb_stop_switch": "Stop laden laadpaal (schakelaar of knop) — gebruikt door Stop laden (optioneel)",
+              "wallbox_current_entity": "Laadstroomsensor laadpaal (A, optioneel)",
+              "wallbox_voltage_entity": "Laadspanningssensor laadpaal (V, optioneel)",
               "wallbox_temp_entity": "Temperatuursensor laadpaal (optioneel)"
             }
           },

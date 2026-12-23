@@ -30,6 +30,8 @@
               "wallbox_session_time_entity": "Wallbox session time (s/min/h) — optional, else internal timer",
               "wb_charge_switch": "Wallbox charge start (switch or button) — used by Start charge and the automation (optional)",
               "wb_stop_switch": "Wallbox charge stop (switch or button) — used by Stop charge (optional)",
+              "wallbox_current_entity": "Wallbox charging current sensor (A, optional)",
+              "wallbox_voltage_entity": "Wallbox charging voltage sensor (V, optional)",
               "wallbox_temp_entity": "Wallbox temperature sensor (optional)"
             }
           },
@@ -115,6 +117,8 @@
               "wallbox_session_time_entity": "Wallbox session time (s/min/h) — optional, else internal timer",
               "wb_charge_switch": "Wallbox charge start (switch or button) — used by Start charge and the automation (optional)",
               "wb_stop_switch": "Wallbox charge stop (switch or button) — used by Stop charge (optional)",
+              "wallbox_current_entity": "Wallbox charging current sensor (A, optional)",
+              "wallbox_voltage_entity": "Wallbox charging voltage sensor (V, optional)",
               "wallbox_temp_entity": "Wallbox temperature sensor (optional)"
             }
           },
@@ -335,6 +339,8 @@
               "wallbox_session_time_entity": "Wallbox session time (s/min/h) — optional, else internal timer",
               "wb_charge_switch": "Wallbox charge start (switch or button) — used by Start charge and the automation (optional)",
               "wb_stop_switch": "Wallbox charge stop (switch or button) — used by Stop charge (optional)",
+              "wallbox_current_entity": "Wallbox charging current sensor (A, optional)",
+              "wallbox_voltage_entity": "Wallbox charging voltage sensor (V, optional)",
               "wallbox_temp_entity": "Wallbox temperature sensor (optional)"
             }
           },

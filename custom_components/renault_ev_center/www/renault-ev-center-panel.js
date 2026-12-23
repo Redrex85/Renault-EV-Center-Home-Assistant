@@ -20,7 +20,7 @@
  */
 
 /** Versione compilata: usata per l'auto-refresh quando l'integrazione viene aggiornata. */
-const REC_VER = "1.2.6-beta4";
+const REC_VER = "1.2.6-beta5";
 let _recVerChecked = false;
 /** timestamp del caricamento pagina: cache-busting della foto utente senza flicker */
 const _REC_PAGE_TS = Date.now();
@@ -3682,6 +3682,7 @@ class RenaultEvCenterPanel extends HTMLElement {
     this._cfg = {
       name,
       car: config.car || this._slug(name),
+      entryId: config.entry_id || "",
       image: config.image || "/renault_ev_center/images/custom.png",
       imageFallback: config.imageFallback || "",
       notify: config.notify || "",
@@ -3698,8 +3699,11 @@ class RenaultEvCenterPanel extends HTMLElement {
     this._raf = null;
     this._regM = null;        // unique_id/translation_key -> entity_id (registro)
     this._regOwn = null;      // stessa mappa limitata alla famiglia di questa card
+    this._regIds = null;      // tutte le entità dell'integrazione (escluse da _car)
+    this._regSingle = true;   // una sola entry: la mappa globale non è ambigua
     this._regAsked = false;
     this._regPfx = null;
+    this._pfxV = null;
     // SOLO ORA: queste usano this._cfg, quindi vanno dopo la sua assegnazione
     this._checkVersion(config.version);
     this._startVersionWatch();
@@ -3873,6 +3877,15 @@ class RenaultEvCenterPanel extends HTMLElement {
    *  scelte a caso. */
   _pfx() {
     if (this._regPfx) return this._regPfx;      // dal registro: lingua-indipendente
+    if (this._regSingle === false) {
+      // piu' auto: mai scansione globale (sceglierebbe l'altra macchina)
+      const st = this._hass ? this._hass.states : null;
+      if (!st) return null;
+      for (const p of [`sensor.${this._slug(this._cfg.name)}`, `sensor.${this._slug(this._cfg.car)}`]) {
+        if (Object.keys(st).some((id) => id.startsWith(p + "_"))) return p;
+      }
+      return null;
+    }
     if (this._pfxV && Date.now() - this._pfxT < 30000) return this._pfxV;
     const suff = "_tagliandi";           // ancoraggio: questo sensore esiste sempre
     const vivi = new Map();
@@ -3901,59 +3914,85 @@ class RenaultEvCenterPanel extends HTMLElement {
     this._regAsked = true;
     const nm = this._slug(this._cfg.name);
     const cm = this._slug(this._cfg.car);
-    // mappa LIMITATA a questa card: con piu' entry la mappa globale
-    // translation_key -> entity_id è ambigua e entrambe le auto
-    // risolvono sullo stesso sensore
-    const own = (id) => {
-      const rest = String(id).slice(String(id).indexOf(".") + 1);
+    const eid = this._cfg.entryId || "";
+    // Questa card risolve SOLO le entità della propria entry: con più auto la
+    // mappa globale translation_key -> entity_id è ambigua (vince l'ultima).
+    const own = (e) => {
+      if (eid && e.config_entry_id) return e.config_entry_id === eid;
+      const rest = String(e.entity_id).slice(String(e.entity_id).indexOf(".") + 1);
       return rest === nm || rest.startsWith(nm + "_") || rest === cm || rest.startsWith(cm + "_");
+    };
+    const live = (id) => {
+      const s = this._hass.states[id];
+      return !!s && s.state !== "unavailable" && s.state !== "unknown";
     };
     Promise.resolve(this._hass.callWS({ type: "config/entity_registry/list" })).then((list) => {
       const m = {};
       const mo = {};
-      const put = (k, id) => { m[k] = id; if (own(id)) mo[k] = id; };
+      const ids = new Set();
+      const fams = new Set();
+      const put = (map, k, id) => {
+        if (!(k in map) || (live(id) && !live(map[k]))) map[k] = id;
+      };
+      const key = (dom, k, id, isOwn) => {
+        if (!k) return;
+        const kk = `${dom}:${k}`;
+        put(m, kk, id);
+        if (isOwn) put(mo, kk, id);
+      };
       let pfx = null;
       for (const e of (list || [])) {
         if (!e || e.platform !== "renault_ev_center" || !e.entity_id) continue;
-        const dom = String(e.entity_id).split(".")[0];
-        if (e.translation_key) put(`${dom}:${e.translation_key}`, e.entity_id);
-        if (e.unique_id) put(`${dom}:${String(e.unique_id).replace(/^[^_]+_/, "")}`, e.entity_id);
-        if (dom === "sensor") {
-          const p = String(e.entity_id);
-          if (pfx === null) pfx = p;
+        const id = String(e.entity_id);
+        const dom = id.split(".")[0];
+        const isOwn = own(e);
+        ids.add(id);
+        fams.add(e.config_entry_id || ("x:" + id.split(".")[1].split("_")[0]));
+        if (e.translation_key) key(dom, e.translation_key, id, isOwn);
+        if (e.unique_id) {
+          const suf = String(e.unique_id).replace(/^[^_]+_/, "");
+          key(dom, suf, id, isOwn);
+          key(dom, suf.replace(/^(num|sel|sw)_/, ""), id, isOwn);
+        }
+        if (dom === "sensor" && isOwn) {
+          if (pfx === null) pfx = id;
           else {
             let i = 0;
-            while (i < pfx.length && i < p.length && pfx[i] === p[i]) i++;
+            while (i < pfx.length && i < id.length && pfx[i] === id[i]) i++;
             pfx = pfx.slice(0, i);
           }
         }
       }
       this._regM = m;
       this._regOwn = mo;
+      this._regIds = ids;
+      this._regSingle = fams.size <= 1;
       if (pfx) {
         const j = pfx.lastIndexOf("_");          // via la coda: resta "sensor.<prefisso>"
         pfx = j > 8 ? pfx.slice(0, j) : null;
       }
       this._regPfx = pfx;
+      this._pfxV = null;
       this._built = false;                       // ricalcola i campi con gli id veri
       try { this._build(); this._translateDom(); } catch (e) { this._showError(e); }
-    }).catch(() => { this._regM = null; });
+    }).catch(() => { this._regM = null; this._regOwn = null; });
   }
   /** entity_id dal registro per dominio + chiave (translation_key o unique_id) */
   _regId(dom, key) {
-    const m = this._regM;
-    if (!m || !key) return null;
+    if (!key) return null;
     const k1 = `${dom}:${key}`;
-    const k2 = `${dom}:${REG_ALIAS[key] || ""}`;
-    // prefisso comune nullo = piu' famiglie (piu' auto): la mappa globale è
-    // ambigua, vale prima quella della card. Se la card e' stata rinominata e la
-    // mappa propria non ha la chiave si ricade sulla globale (comportamento di
-    // sempre) invece di mostrare "-".
-    if (this._regPfx === null && this._regOwn) {
-      const r = this._regOwn[k1] || this._regOwn[k2];
+    const k2 = REG_ALIAS[key] ? `${dom}:${REG_ALIAS[key]}` : "";
+    // la mappa della card vince SEMPRE (con più auto è l'unica affidabile)
+    const own = this._regOwn;
+    if (own) {
+      const r = own[k1] || (k2 && own[k2]);
       if (r) return r;
     }
-    return m[k1] || m[k2] || null;
+    // globale solo se c'è una sola entry: con più auto sarebbe l'altra macchina
+    if (this._regSingle === false) return null;
+    const m = this._regM;
+    if (!m) return null;
+    return m[k1] || (k2 && m[k2]) || null;
   }
 
   /** id entita integrazione: <dom>.<slug(name)>_<rest>, o il prefisso REALE se non esiste */
@@ -3999,6 +4038,7 @@ class RenaultEvCenterPanel extends HTMLElement {
       const mine = (this._pfx() || "").split(".")[1];
       for (const id of Object.keys(st)) {
         if (!id.startsWith(dom + ".") || !id.endsWith(sfx)) continue;
+        if (this._regIds && this._regIds.has(id)) continue;
         const base = id.slice(dom.length + 1, -sfx.length);
         if (mine && base === mine) continue;
         if (vivo(id)) return id;
@@ -5129,11 +5169,15 @@ class RenaultEvCenterPanel extends HTMLElement {
         const km = parseFloat((g("km") || {}).value);
         if (this._editCid) {
           const payload = { charge_id: this._editCid, kwh, costo: isNaN(costo) ? 0 : costo, tipo, descrizione };
-          if (data) payload.quando = `${data}T12:00:00`;
+          const orig = this._editWhen || { data: "", time: "12:00" };
+          // manda la data (con l'ora originale) solo se è cambiata: altrimenti
+          // l'update riscrive l'ora di inizio/fine a mezzogiorno
+          if (data && data !== orig.data) payload.quando = `${data}T${orig.time}:00`;
           if (!isNaN(durata) && durata > 0) payload.durata_min = durata;
           if (!isNaN(km) && km > 0) payload.km = km;
           this._call("renault_ev_center", "update_charge", payload, _t("toast_charge_updated", "✏️ Ricarica modificata"));
           this._editCid = null;
+          this._editWhen = null;
           const btn = this.shadowRoot.querySelector('[data-cmd="add_charge_manual"]');
           if (btn) btn.textContent = _t("btn_add_charge", "💾 Registra ricarica");
         } else {
@@ -6513,6 +6557,7 @@ class RenaultEvCenterPanel extends HTMLElement {
     set("tipo", r.tipo || "Manuale");
     set("descrizione", r.note || "");
     this._editCid = id;
+    this._editWhen = { data: r.data || "", time: r.ora_inizio || "12:00" };
     const btn = this.shadowRoot.querySelector('[data-cmd="add_charge_manual"]');
     if (btn) {
       btn.textContent = _t("btn_save_charge", "💾 Salva modifiche");
@@ -6583,8 +6628,8 @@ class RenaultEvCenterPanel extends HTMLElement {
       return `<tr><td>${this._d(r.data)}${r.ora_inizio ? " · " + r.ora_inizio : ""}</td>
         <td>${_esc(r.tipo ?? "—")}${r.zona && r.zona !== r.tipo && !["Fuori", "—"].includes(r.zona) ? `<br><span style="color:var(--muted);font-size:11px">🗺️ ${_esc(r.zona)}</span>` : ""}${r.note ? `<br><span style="color:var(--muted);font-size:11px">${_esc(r.note)}</span>` : ""}${r.luogo ? `<br><span style="color:var(--muted);font-size:11px">📍 ${_esc(r.luogo)}${r.paese ? " · " + _esc(r.paese) : ""}</span>` : ""}</td><td>${dur}</td>
         <td><b>${dsoc}</b></td>
-        <td>${this._fmtMoney(parseFloat(r.kwh ?? r.energia ?? 0), 2)} ${this._moneyUnit()}</td>
-        <td>${this._fmtMoney(parseFloat(r.potenza_media_kw ?? r.kw_medio ?? 0), 2)} ${this._moneyUnit()}</td>
+        <td>${this._fmt(parseFloat(r.kwh ?? r.energia ?? 0), 2)} kWh</td>
+        <td>${this._fmt(parseFloat(r.potenza_media_kw ?? r.kw_medio ?? 0), 2)} kW</td>
         <td>${this._fmtMoney(parseFloat(r.kwh > 0 ? r.costo / r.kwh : NaN), 3)} ${this._moneyUnit()}</td>
         <td><b>${this._fmtMoney(parseFloat(r.costo ?? 0), 2)} ${this._moneyUnit()}</b></td>
         <td style="white-space:nowrap">${r.id != null ? `${r._merged ? `<span class="dchip" data-csplit="${r.id}" title="${_t("ttl_split_charge", "Separa")}">✂️</span> ` : ""}<span class="dchip" data-cedit="${r.id}" title="${_t("ttl_edit_charge", "Modifica")}">✏️</span> <span class="dchip" data-cdel="${r.id}" title="${_t("ttl_del_charge", "Elimina")}">🗑</span>` : ""}</td></tr>`;
@@ -6592,7 +6637,7 @@ class RenaultEvCenterPanel extends HTMLElement {
     if (vis.length) {
       const totKwh = vis.reduce((a, r) => a + (parseFloat(r.kwh ?? r.energia ?? 0) || 0), 0);
       const totCost = vis.reduce((a, r) => a + (parseFloat(r.costo ?? 0) || 0), 0);
-      cells.push(`<tr class="totrow"><td colspan="4" style="color:var(--muted);font-weight:700">${_ui("TOTALE")} (${vis.length})</td><td><b>${this._fmtMoney(totKwh, 2)} ${this._moneyUnit()}</b></td><td></td><td></td><td><b>${this._fmtMoney(totCost, 2)} ${this._moneyUnit()}</b></td><td></td></tr>`);
+      cells.push(`<tr class="totrow"><td colspan="4" style="color:var(--muted);font-weight:700">${_ui("TOTALE")} (${vis.length})</td><td><b>${this._fmt(totKwh, 2)} kWh</b></td><td></td><td></td><td><b>${this._fmtMoney(totCost, 2)} ${this._moneyUnit()}</b></td><td></td></tr>`);
     }
     tb.innerHTML = cells.join("") || `<tr><td colspan="9" style="color:var(--muted)">${_ui("Nessuna ricarica registrata")}</td></tr>`;
   }

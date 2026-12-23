@@ -30,6 +30,8 @@
               "wallbox_session_time_entity": "Tiempo de sesión wallbox (s/min/h) — opcional, si no, temporizador interno",
               "wb_charge_switch": "Inicio de recarga wallbox (switch o button) — usado por Iniciar recarga y la automatización (opcional)",
               "wb_stop_switch": "Parada de recarga wallbox (switch o button) — usado por Parar recarga (opcional)",
+              "wallbox_current_entity": "Sensor de corriente de carga de la wallbox (A, opcional)",
+              "wallbox_voltage_entity": "Sensor de tensi?n de carga de la wallbox (V, opcional)",
               "wallbox_temp_entity": "Sensor de temperatura de la wallbox (opcional)"
             }
           },
@@ -115,6 +117,8 @@
               "wallbox_session_time_entity": "Tiempo de sesión wallbox (s/min/h) — opcional, si no, temporizador interno",
               "wb_charge_switch": "Inicio de recarga wallbox (switch o button) — usado por Iniciar recarga y la automatización (opcional)",
               "wb_stop_switch": "Parada de recarga wallbox (switch o button) — usado por Parar recarga (opcional)",
+              "wallbox_current_entity": "Sensor de corriente de carga de la wallbox (A, opcional)",
+              "wallbox_voltage_entity": "Sensor de tensi?n de carga de la wallbox (V, opcional)",
               "wallbox_temp_entity": "Sensor de temperatura de la wallbox (opcional)"
             }
           },
@@ -335,6 +339,8 @@
               "wallbox_session_time_entity": "Tiempo de sesión wallbox (s/min/h) — opcional, si no, temporizador interno",
               "wb_charge_switch": "Inicio de recarga wallbox (switch o button) — usado por Iniciar recarga y la automatización (opcional)",
               "wb_stop_switch": "Parada de recarga wallbox (switch o button) — usado por Parar recarga (opcional)",
+              "wallbox_current_entity": "Sensor de corriente de carga de la wallbox (A, opcional)",
+              "wallbox_voltage_entity": "Sensor de tensi?n de carga de la wallbox (V, opcional)",
               "wallbox_temp_entity": "Sensor de temperatura de la wallbox (opcional)"
             }
           },

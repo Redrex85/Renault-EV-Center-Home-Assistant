@@ -144,11 +144,13 @@ from .const import (
     DEFAULT_GSE_KW_RIDOTTA,
     DEFAULT_GSE_START,
     DEFAULT_GSE_END,
+    CONF_WB_CURRENT,
     CONF_WB_POWER,
     CONF_WB_SESSION_ENERGY,
     CONF_WB_SESSION_TIME,
     CONF_WB_STATE,
     CONF_WB_TOTAL_ENERGY,
+    CONF_WB_VOLTAGE,
     DEFAULT_BOLLO_EV,
     DEFAULT_BOLLO_TERMICO,
     DEFAULT_CAPACITY,
@@ -422,6 +424,12 @@ def _wallbox_schema(defaults: dict[str, Any], profile: str = DEFAULT_PROFILE) ->
             vol.Optional(
                 CONF_WB_POWER, description={"suggested_value": defaults.get(CONF_WB_POWER)}
             ): EntitySelector(EntitySelectorConfig(domain=["sensor", "number"])),
+            vol.Optional(
+                CONF_WB_CURRENT, description={"suggested_value": defaults.get(CONF_WB_CURRENT)}
+            ): EntitySelector(EntitySelectorConfig(domain="sensor")),
+            vol.Optional(
+                CONF_WB_VOLTAGE, description={"suggested_value": defaults.get(CONF_WB_VOLTAGE)}
+            ): EntitySelector(EntitySelectorConfig(domain="sensor")),
             vol.Optional(
                 CONF_WB_STATE, description={"suggested_value": defaults.get(CONF_WB_STATE)}
             ): EntitySelector(EntitySelectorConfig(domain=["sensor", "binary_sensor"])),

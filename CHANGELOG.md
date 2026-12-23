@@ -1,3 +1,10 @@
+## 1.2.6-beta5 - Corrente e tensione wallbox configurabili
+
+- **Corrente e tensione della wallbox ora si scelgono in configurazione**: in Integrazioni → Renault EV Center → Configura aggiunti due campi opzionali "Sensore corrente di carica wallbox (A)" e "Sensore tensione di carica wallbox (V)". Prima il pannello usava solo un'euristica sui nomi delle entità e con wallbox tipo Easee (che non contengono "wallbox") i valori restavano "-" o 0.
+- La dashboard automatica passa questi due sensori al pannello (`wallbox_current`, `wallbox_voltage`), come già faceva per potenza, stato, energia e temperatura.
+- Etichette tradotte in tutte le 7 lingue e in `strings.json`; self-check `tools/test_wallbox_mapping.py`.
+- **Vampire drain calcolato anche per la Zoe**: il SoC che il cloud Renault comunica solo alla riaccensione non veniva mai conteggiato (il calo tra due poll da 2 minuti superava la soglia di "calo lento" e, all'apertura del viaggio, il controllo `not trip.active` lo scartava). Ora il riferimento di SoC da fermo resta fermo per tutta la sosta, il calo misurato all'ultima lettura viene distribuito sui giorni di sosta (oggi/ieri/settimana/mese e grafico 7 giorni), sottratto dal consumo del viaggio successivo e persistito tra i riavvii di HA. Self-check `tools/test_vampire_drain.py`.
+
 ## 1.2.6-beta4 - Obiettivo ricarica unico (e anche in Wallbox)
 
 - **La carica non si ferma più al vecchio 80% quando imposti Obiettivo ricarica a 100%**: il fermo carica usava il SoC della programmazione salvata (`schedule.ricarica.soc`) e `Carica ferma sopra`, ignorando `number.*_obiettivo_ricarica`. Ora fermo carica (modalità orario e percentuale), stime di ricarica e ripresa GSE usano sempre e solo l'Obiettivo ricarica (`number.*_obiettivo_ricarica`).
