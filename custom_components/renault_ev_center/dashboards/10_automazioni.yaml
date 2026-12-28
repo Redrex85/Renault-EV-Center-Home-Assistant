@@ -47,7 +47,7 @@ views:
           - type: markdown
             content: >
               📨 Arriva sul **servizio notify scelto in configurazione**
-              (es. `notify.michele`), una volta al giorno mentre sei a casa
+              (es. `notify.mobile_app_phone`), una volta al giorno mentre sei a casa
               nella fascia oraria con la batteria sotto la % minima.
 
       - type: grid
@@ -88,7 +88,7 @@ views:
                 name: "(ricorda: scadenze → giorni preavviso in configurazione)"
           - type: markdown
             content: >
-              Il **servizio notify** (es. `notify.michele`), i **giorni di preavviso**
+              Il **servizio notify** (es. `notify.mobile_app_phone`), i **giorni di preavviso**
               delle scadenze e la **modalità** della carica programmata si cambiano in
               *Impostazioni → Integrazioni → Renault EV Center → Configura*.
               Dopo il salvataggio l'integrazione si ricarica da sola.

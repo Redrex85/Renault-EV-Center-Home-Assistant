@@ -39,6 +39,16 @@ CONF_CAPACITY = "battery_capacity"
 CONF_TARGET_SOC = "target_soc"
 CONF_PRICE_HOME = "price_home"
 CONF_PRICE_HOME_ENTITY = "price_home_entity"
+CONF_PRICE_FORECAST = "price_forecast_entities"   # prezzi delle prossime ore
+CONF_PRICE_F1 = "price_f1"                          # fasce italiane: tutte e tre > 0 = usate
+CONF_PRICE_F2 = "price_f2"
+CONF_PRICE_F3 = "price_f3"
+# carica intelligente (select "smart_charge", number "smart_min")
+SMART_SPENTA = "spenta"
+SMART_PROVA = "prova"
+SMART_ATTIVA = "attiva"
+SMART_MODES = (SMART_SPENTA, SMART_PROVA, SMART_ATTIVA)
+DEFAULT_SMART_MIN = 50.0
 CONF_PRICE_PUBLIC = "price_public"
 CONF_PRICE_SOLAR = "price_solar"
 # ricariche fatte PRIMA di installare l'integrazione (per il calcolo dei risparmi)
@@ -154,6 +164,8 @@ CONF_CHARGE_MERGE = "charge_merge"        # fondi sessioni ravvicinate nello ste
 DEFAULT_CHARGE_MERGE = True
 CHARGE_MERGE_WINDOW_S = 1200              # finestra massima fra due sessioni da fondere (20 min:
                                           # copre il top-off dopo il target, 80% -> 81%)
+SESSION_SAVE_S = 300                      # in carica: archivio su disco al massimo ogni 5 min
+NOTIFY_TIMEOUT_S = 10                     # oltre, la notifica si abbandona
 CHARGE_STOP_CLOSE_S = 900                 # carica ferma per 15 min = sessione chiusa (anche se
                                           # la spina resta inserita e lo stato wallbox non è noto)
 
@@ -181,7 +193,13 @@ CONF_BALANCE_INCLUDE_BATTERY = "balance_include_battery"
 CONF_BALANCE_WPA = "balance_watts_per_amp"
 CONF_BALANCE_BATTERY_SOC_SENSOR = "balance_battery_soc_sensor"
 CONF_BATTERY_PRIORITY_MIN = "battery_priority_min"
-DEFAULT_WPA = 230.0 * 3  # monofase 230 V ≈ 690 W/A
+DEFAULT_WPA = 230.0        # watt per ampere: 230 monofase, 690 trifase (230 × 3)
+DEFAULT_WPA_LEGACY = 690.0  # voci salvate senza il valore: resta com'era
+MIN_SAFE_AMPS = 6.0         # sotto i 6 A la wallbox non carica
+STOP_RETRY_S = 300          # stop senza effetto (auto ancora in carica): si ripete
+GSE_RESUME_S = 1800         # GSE: casa scarica da tanto prima di riprendere una pausa
+GSE_SETTLE_S = 300          # GSE: dopo un cambio di corrente la potenza wallbox può tardare
+CLIMA_WINDOW_MIN = 15       # il programma clima vale per 15 minuti dall'orario scelto
 DEFAULT_MIN_AMPS = 6.0
 DEFAULT_BATTERY_PRIORITY = 80.0
 DEFAULT_MAX_AMPS = 16.0
@@ -240,16 +258,31 @@ CHARGE_STATE_ON_VALUES = {"on", "charging", "charge_in_progress"}
 WALLBOX_CHARGING_STATES = {"charging"}
 # stati dell'entità plug_entity che significano "spina collegata" (Renault + comuni)
 PLUG_CONNECTED_VALUES = {"connected", "completed", "plugged", "plugged_in",
-                         "cable_connected", "on", "true", "1"}
+                         "plugged_waiting_for_charge", "cable_connected", "on", "true", "1"}
 
-# token nello stato della wallbox (CONF_WB_STATE) che significano "ricarica finita/ferma":
-# chiudono la sessione ANCHE con la spina ancora collegata (utile alle colonnine pubbliche)
-WALLBOX_FINISHED_TOKENS = ("finish", "charged", "complete", "full", "ended",
-                           "stopped", "no_vehicle", "not_connected", "error", "fault",
-                           # Lektrico: fine transazione / colonnina in attesa di
-                           # autorizzazione. Senza queste la sessione non si chiudeva
-                           # mai (spina "plugged" + wallbox need_auth = resta aperta).
-                           "need_auth", "available", "idle", "ready", "paused")
+# Stati INTERI della wallbox (CONF_WB_STATE), in minuscolo e con "_" al posto di
+# spazi, trattini e virgole. "In pausa": la sessione resta aperta (limite di potenza,
+# programma della colonnina...). "Finita/ferma": la sessione si chiude ANCHE con la
+# spina ancora collegata (utile alle colonnine pubbliche).
+# Le pause volute dalla colonnina; "SuspendedEV" (è l'auto a non assorbire) no.
+WALLBOX_PAUSED_STATES = {
+    "paused", "paused_by_scheduler", "suspended", "suspended_evse", "suspendedevse",
+    "waiting_in_queue_by_power_sharing",
+    "waiting_in_queue_by_power_boost", "waiting_in_queue_by_eco_smart",
+}
+WALLBOX_FINISHED_STATES = {
+    "finished", "finishing", "finished_charging", "charging_finished", "charge_finished",
+    "charging_finished_vehicle_still_connected",                      # go-e
+    "charged", "fully_charged", "complete", "completed", "charge_complete",
+    "charging_complete", "charge_completed", "charging_completed", "full", "battery_full",
+    "ended", "session_ended", "stopped", "charging_stopped",
+    "no_vehicle", "charger_ready_no_vehicle", "not_connected", "car_not_connected",
+    "vehicle_not_connected", "error", "fault", "faulted",
+    # Lektrico/OCPP/Easee/Zappi: fine transazione o colonnina in attesa. Senza, con la
+    # spina "plugged" la sessione non si chiudeva mai.
+    "need_auth", "available", "idle", "ready", "charger_ready", "ready_to_charge",
+    "ev_ready_to_charge",
+}
 
 # vampire drain: sotto questa velocita' di calo SoC (%/h) il calo e' "da fermo",
 # sopra e' guida (il cloud Renault riporta l'odometro solo a motore spento)

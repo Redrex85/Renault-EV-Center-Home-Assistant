@@ -80,7 +80,7 @@ class ShadowLog:
                 continue
             prev = e[0]
             quarti += 1
-            giorni.add(datetime.fromtimestamp(e[0]).date().isoformat())
+            giorni.add(datetime.fromtimestamp(e[0], now.tzinfo).date().isoformat())
             if (e[1] == "charge") == bool(e[2]):
                 accordo += 1
         return {"giorni": len(giorni),

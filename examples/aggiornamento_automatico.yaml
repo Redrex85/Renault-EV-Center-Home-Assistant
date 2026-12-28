@@ -1,20 +1,47 @@
-# Auto-update Renault EV Center
+# Avviso di aggiornamento Renault EV Center
 # Importa in HA: Impostazioni -> Automazioni -> ⋮ -> "Crea nuova" -> modalità YAML
 # oppure incollalo sotto "automation:" nel tuo automation.yaml.
-# Requisito: webhook_id deve combaciare con l'URL del secret HA_WEBHOOK_URL nel workflow GitHub.
-#   HA_WEBHOOK_URL = http://192.168.1.70/api/webhook/renault_ev_center_release
+#
+# Di proposito NON installa nulla: un'integrazione gira con i privilegi di Home
+# Assistant, quindi leggi le note e conferma tu l'installazione. Con
+# l'installazione automatica, una release compromessa arriverebbe da sola.
+# Se avevi la vecchia automazione "auto update", eliminala.
+#
+# L'entità update.renault_ev_center_update la crea HACS: controlla il nome
+# esatto in Strumenti per sviluppatori -> Stati.
 automation:
-  - alias: "Renault EV Center — auto update"
+  - alias: "Renault EV Center — aggiornamento disponibile"
     id: renault_ev_center_auto_update
     mode: single
     trigger:
+      - platform: state
+        entity_id: update.renault_ev_center_update
+        to: "on"
+    action:
+      - service: persistent_notification.create
+        data:
+          notification_id: renault_ev_center_update
+          title: "Renault EV Center"
+          message: >-
+            Versione {{ state_attr('update.renault_ev_center_update', 'latest_version') }}
+            disponibile. Leggi [le note]({{ state_attr('update.renault_ev_center_update', 'release_url') }})
+            e installa da [Impostazioni](/config/updates).
+
+  # FACOLTATIVA: GitHub (workflow release.yml, secret HA_WEBHOOK_URL) fa
+  # ricontrollare subito gli aggiornamenti. Chi conosce l'URL può solo questo.
+  # - Usa come webhook_id una stringa lunga e casuale, la stessa del secret.
+  # - Con local_only: true risponde solo dalla rete locale: per riceverlo da
+  #   GitHub serve local_only: false e HA raggiungibile via HTTPS.
+  - alias: "Renault EV Center — ricontrolla aggiornamenti"
+    id: renault_ev_center_update_check
+    mode: single
+    trigger:
       - platform: webhook
-        webhook_id: renault_ev_center_release
+        webhook_id: CAMBIAMI_con_una_stringa_lunga_e_casuale
+        allowed_methods:
+          - POST
+        local_only: true
     action:
       - service: homeassistant.update_entity
-        target:
-          entity_id: update.renault_ev_center_update
-      - delay: "00:00:15"
-      - service: update.install
         target:
           entity_id: update.renault_ev_center_update

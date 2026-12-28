@@ -102,7 +102,7 @@ views:
                 | Cosa | Data | Mancano |
                 | --- | --- | --- |
                 {% for s in scad %}
-                | {{ s.nome }} | {{ s.data }} | **{{ s.giorni }} gg** |
+                | {{ s.nome }} | {{ s.data }} | **{% if s.giorni < 0 %}scaduta da {{ -s.giorni }} gg{% else %}{{ s.giorni }} gg{% endif %}** |
                 {% endfor %}
               {% else %}
                 Attiva i **promemoria scadenze** nella configurazione (bollo, revisione, assicurazione).

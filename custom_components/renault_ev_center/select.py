@@ -1,4 +1,4 @@
-"""Select Renault EV Center: filtri per la lista ricariche."""
+"""Select Renault EV Center: filtri per la lista ricariche e modalità carica intelligente."""
 from __future__ import annotations
 
 import logging
@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, MESI_FILTRO
+from .const import DOMAIN, MESI_FILTRO, SMART_MODES, SMART_PROVA
 from .coordinator import RenaultMateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -36,6 +36,8 @@ async def async_setup_entry(
         MateSelect(coordinator, "filtro_periodo", PERIODI, "Mese", "mdi:calendar-range"),
         MateSelect(coordinator, "filtro_mese", MESI, "Tutti", "mdi:calendar-month"),
         MateSelect(coordinator, "filtro_anno", ANNI, "Tutti", "mdi:calendar-multiple"),
+        # di partenza "prova": calcola e registra, non comanda niente
+        MateSelect(coordinator, "smart_charge", list(SMART_MODES), SMART_PROVA, "mdi:brain"),
     ])
 
 

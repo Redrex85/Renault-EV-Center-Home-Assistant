@@ -1,6 +1,7 @@
 """Creazione automatica della dashboard laterale e della foto dell'auto."""
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import os
@@ -206,6 +207,87 @@ def _panel_view(name: str, image: str | None, overrides: dict[str, Any] | None =
             "cards": [card]}
 
 
+_PANEL_TYPE = "custom:renault-ev-center-panel"
+# chiavi scritte dall'integrazione: quelle aggiunte a mano nella card restano
+_CARD_KEYS = ("name", "car", "image", "version", "entry_id", "wallbox", "profile",
+              "model", "imageFallback", "overrides")
+_OVERRIDE_KEYS = (
+    "battery", "range", "odometer", "charging", "start_charge", "ac_button", "climate",
+    "light", "horn", "location", "wallbox_power", "wallbox_current", "wallbox_voltage",
+    "wallbox_state", "wallbox_session_energy", "wallbox_total_energy",
+    "wallbox_max_current", "wb_charge_switch", "wb_stop_switch", "wallbox_temperature",
+)
+
+
+def _panel_cards(node: Any):
+    """Le card del pannello, anche se annidate in stack o sezioni."""
+    if isinstance(node, dict):
+        if node.get("type") == _PANEL_TYPE:
+            yield node
+            return
+        node = list(node.values())
+    if isinstance(node, list):
+        for child in node:
+            yield from _panel_cards(child)
+
+
+def _merge_config(current: dict[str, Any] | None, view: dict[str, Any]) -> dict[str, Any]:
+    """Aggiorna la nostra card e lascia intatto tutto il resto della dashboard."""
+    config = copy.deepcopy(current) if current else {}
+    views = config.get("views")
+    views = views if isinstance(views, list) else []
+    new = view["cards"][0]
+    cards = [c for c in _panel_cards(views)
+             if c.get("entry_id") == new["entry_id"]
+             or (not c.get("entry_id") and c.get("car") in (None, new["car"]))]
+    if not cards:
+        cards = [c for v in views if isinstance(v, dict) and v.get("path") == view["path"]
+                 for c in _panel_cards(v)]
+    for card in cards:
+        old = card.get("overrides")
+        overrides = {k: v for k, v in (old if isinstance(old, dict) else {}).items()
+                     if k not in _OVERRIDE_KEYS}
+        overrides.update(new.get("overrides") or {})
+        for key in _CARD_KEYS:
+            card.pop(key, None)
+        card.update(copy.deepcopy(new))
+        if overrides:
+            card["overrides"] = overrides
+    if not cards:
+        paths = {v.get("path") for v in views if isinstance(v, dict)}
+        path, n = view["path"], 1
+        while path in paths:
+            n += 1
+            path = f"{view['path']}-{n}"
+        views = [{**view, "path": path}, *views]
+    config["views"] = views
+    return config
+
+
+async def _load_config(store: Any) -> dict[str, Any] | None:
+    """Configurazione salvata della dashboard; None se non è mai stata scritta."""
+    from homeassistant.components.lovelace.const import ConfigNotFound
+
+    try:
+        return await store.async_load(False)
+    except ConfigNotFound:
+        return None
+
+
+async def _has_user_content(store: Any) -> bool:
+    """Vero se la dashboard contiene qualcosa oltre alla vista generata da noi."""
+    try:
+        config = await _load_config(store)
+        if not config:
+            return False
+        return "strategy" in config or not all(
+            v.get("type") == "panel" and len(v.get("cards") or []) == 1
+            and any(_panel_cards(v))
+            for v in config.get("views") or [])
+    except Exception:  # noqa: BLE001 - nel dubbio non si cancella
+        return True
+
+
 def _export_yaml_fallback(hass: HomeAssistant, name: str, views: list[dict[str, Any]]) -> str:
     """Scrive il dashboard completo pronto da incollare (piano B)."""
     import yaml
@@ -240,6 +322,11 @@ def _get_dashboards(hass: HomeAssistant):
     return getattr(lovelace_data, "dashboards", None) if lovelace_data is not None else None
 
 
+def _panel_exists(hass: HomeAssistant, url_path: str) -> bool:
+    # frontend.async_panel_exists non c'è in tutte le versioni (manca in 2025.11)
+    return url_path in hass.data.get(getattr(frontend, "DATA_PANELS", "frontend_panels"), {})
+
+
 async def _create_new_api(hass: HomeAssistant, dashboards: dict, url_path: str, title: str):
     """HA ≥ 2025.9: crea la voce dashboard e registra panel + store in memoria.
 
@@ -264,7 +351,7 @@ async def _create_new_api(hass: HomeAssistant, dashboards: dict, url_path: str, 
             None,
         )
         if item is None:
-            if frontend.async_panel_exists(hass, url_path):
+            if _panel_exists(hass, url_path):
                 # pannello orfano di un tentativo precedente senza item salvato:
                 # async_create_item alzerebbe "url_already_exists" → rimuovilo
                 try:
@@ -280,15 +367,14 @@ async def _create_new_api(hass: HomeAssistant, dashboards: dict, url_path: str, 
                 }
             )
         store = LovelaceStorage(hass, dict(item))
-        if not frontend.async_panel_exists(hass, url_path):
-            frontend.async_register_built_in_panel(
-                hass,
-                "lovelace",
-                sidebar_title=title,
-                sidebar_icon="mdi:car-electric",
-                frontend_url_path=url_path,
-                show_in_sidebar=True,
-            )
+        if not _panel_exists(hass, url_path):
+            kwargs = {"sidebar_title": title, "sidebar_icon": "mdi:car-electric",
+                      "frontend_url_path": url_path, "config": {"mode": "storage"}}
+            try:
+                frontend.async_register_built_in_panel(
+                    hass, "lovelace", show_in_sidebar=True, **kwargs)
+            except TypeError:  # signature senza show_in_sidebar (es. 2025.11)
+                frontend.async_register_built_in_panel(hass, "lovelace", **kwargs)
         dashboards[url_path] = store
         _LOGGER.info("Dashboard '%s' creata nella barra laterale", title)
         return store
@@ -329,6 +415,9 @@ async def _purge_orphans(hass: HomeAssistant, keep: str) -> None:
     for old in _renault_dash_paths(dashboards):
         if not old or old == keep:
             continue
+        if isinstance(dashboards, dict) and await _has_user_content(dashboards[old]):
+            _LOGGER.info("Dashboard '%s' modificata a mano: non viene rimossa", old)
+            continue
         try:
             await async_remove_dashboard(hass, old[len(_DASH_PREFIX):])
             _LOGGER.info("Dashboard orfana rimossa: %s", old)
@@ -368,8 +457,10 @@ async def async_setup_dashboard(hass: HomeAssistant, entry: ConfigEntry, name: s
         "wallbox_temperature": opts.get("wallbox_temp_entity"),
     }
     overrides = {k: v for k, v in _ov.items() if v}
-    model_img = car_image_url(hass, entry)
-    views = [_panel_view(name, custom_car_photo(hass) or model_img, overrides, version,
+    # ricerca delle foto su disco: fuori dall'event loop
+    model_img, photo = await hass.async_add_executor_job(
+        lambda: (car_image_url(hass, entry), custom_car_photo(hass)))
+    views = [_panel_view(name, photo or model_img, overrides, version,
                          bool(opts.get(CONF_WALLBOX_ENABLED, True)),
                          str(opts.get(CONF_PROFILE) or ""), model_img,
                          _entry_model(entry), entry.entry_id)]
@@ -438,8 +529,20 @@ async def async_setup_dashboard(hass: HomeAssistant, entry: ConfigEntry, name: s
         return
 
     try:
-        await store.async_save({"views": views})
-        _LOGGER.info("Dashboard '%s': salvate %d viste", title, len(views))
+        current = await _load_config(store)
+    except Exception as err:  # noqa: BLE001
+        # quello che non si riesce a leggere non si sovrascrive
+        _LOGGER.error("Dashboard '%s' non leggibile, lasciata com'è: %s", title, err)
+        return
+
+    try:
+        if current and "strategy" in current:
+            _LOGGER.info("Dashboard '%s' gestita da una strategia: lasciata com'è", title)
+        else:
+            merged = _merge_config(current, views[0])
+            if merged != current:
+                await store.async_save(merged)
+                _LOGGER.info("Dashboard '%s' aggiornata", title)
         await _purge_orphans(hass, url_path)
     except Exception as err:  # noqa: BLE001
         _LOGGER.error("Salvataggio viste fallito: %s — uso il piano B", err)

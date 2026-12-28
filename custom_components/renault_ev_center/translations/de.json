@@ -1,6 +1,9 @@
 {
   "title": "Renault EV Center",
   "config": {
+    "error": {
+      "home_reduce_over_meter": "Strom bei hoher Last zu hoch: multipliziert mit den Watt pro Ampere übersteigt er die Zählerleistung. Bei einphasigem Anschluss prüfen, ob „Watt pro Ampere“ auf 230 steht."
+    },
     "step": {
       "user": {
         "title": "🧩 Installationsprofil",
@@ -65,11 +68,14 @@
               "balance_battery_sensor": "Hausbatterie-Leistungssensor (W, optional)",
               "balance_invert_grid": "Vorzeichen des Netz-Sensors umkehren",
               "balance_include_battery": "Batterieentladung im Überschuss berücksichtigen",
-              "balance_watts_per_amp": "Watt pro Ampere (230 V einphasig ≈ 690)",
+              "balance_watts_per_amp": "Watt pro Ampere (230 einphasig, 690 dreiphasig)",
               "balance_battery_soc_sensor": "Hausbatterie-SoC-Sensor (%) — für Priorität",
               "battery_priority_min": "Min. Hausbatterie-SoC, bevor Überschuss ans Auto geht (%)"
             }
           }
+        },
+        "data_description": {
+          "geocode_enabled": "Sendet die Start- und Zielkoordinaten von Fahrten und Ladungen an nominatim.openstreetmap.org (OpenStreetMap), mit einer Genauigkeit von etwa 11 m. Die Heimzone wird nie gesendet. Standardmäßig aus."
         }
       },
       "settings": {
@@ -91,7 +97,8 @@
               "charging_entity": "Lade-Binärsensor/Sensor",
               "plug_entity": "Steckerstatus (optional)",
               "location_entity": "Auto-GPS-Tracker (optional)",
-              "install_odo": "Kilometerstand bei Aktivierung: 0 = ab Fahrzeugbeginn (alle km), 1 = ab Installationstag, ≥100 = Kilometerstand zu diesem Datum"
+              "install_odo": "Kilometerstand bei Aktivierung: 0 = ab Fahrzeugbeginn (alle km), 1 = ab Installationstag, ≥100 = Kilometerstand zu diesem Datum",
+              "model": "Automodell — 1. Wahl: legt das Bild fest"
             }
           },
           "commands": {
@@ -152,7 +159,7 @@
               "balance_battery_sensor": "Hausbatterie-Leistungssensor (W, optional)",
               "balance_invert_grid": "Vorzeichen des Netz-Sensors umkehren",
               "balance_include_battery": "Batterieentladung im Überschuss berücksichtigen",
-              "balance_watts_per_amp": "Watt pro Ampere (230 V einphasig ≈ 690)",
+              "balance_watts_per_amp": "Watt pro Ampere (230 einphasig, 690 dreiphasig)",
               "balance_battery_soc_sensor": "Hausbatterie-SoC-Sensor (%) — für Priorität",
               "battery_priority_min": "Min. Hausbatterie-SoC, bevor Überschuss ans Auto geht (%)"
             }
@@ -190,7 +197,11 @@
               "price_8": "Preis Zone 8 (€/kWh)",
               "pre_kwh": "kWh geladen VOR Nutzung der Integration (für Ersparnis)",
               "pre_eur": "€ bereits vor der Integration fürs Laden ausgegeben (hat Vorrang vor kWh)",
-              "price_home_entity": "Sensor Hausstrompreis (optional)"
+              "price_home_entity": "Sensor Hausstrompreis (optional)",
+              "price_forecast_entities": "Preise der nächsten Stunden (eine oder mehrere Entitäten, optional)",
+              "price_f1": "Preis italienische Zeitzone F1 (0 = Zeitzonen nicht verwenden)",
+              "price_f2": "Preis italienische Zeitzone F2",
+              "price_f3": "Preis italienische Zeitzone F3 (zwei Zonen: wie F2)"
             }
           },
           "fuel": {
@@ -221,7 +232,7 @@
           "notify": {
             "name": "🔔 Benachrichtigungen",
             "data": {
-              "notify_service": "Benachrichtigungsdienst (z. B. notify.michele)",
+              "notify_service": "Benachrichtigungsdienst (z. B. notify.mobile_app_phone)",
               "notify_days": "Tage für Fristenwarnung",
               "notify_summary_time": "Uhrzeit der Tagesübersicht",
               "notify_scadenze_time": "Uhrzeit der Fälligkeitsbenachrichtigung",
@@ -254,6 +265,9 @@
               "scadenza_assicurazione": "Fälligkeitsdatum Versicherung (JJJJ-MM-TT)",
               "tagliando_mode": "Wartung: fällig nach km oder Datum",
               "tagliando_data": "Wartungsdatum (bei Datumsmodus)"
+            },
+            "data_description": {
+              "geocode_enabled": "Sendet die Start- und Zielkoordinaten von Fahrten und Ladungen an nominatim.openstreetmap.org (OpenStreetMap), mit einer Genauigkeit von etwa 11 m. Die Heimzone wird nie gesendet. Standardmäßig aus."
             }
           }
         }
@@ -293,6 +307,9 @@
     }
   },
   "options": {
+    "error": {
+      "home_reduce_over_meter": "Strom bei hoher Last zu hoch: multipliziert mit den Watt pro Ampere übersteigt er die Zählerleistung. Bei einphasigem Anschluss prüfen, ob „Watt pro Ampere“ auf 230 steht."
+    },
     "step": {
       "init": {
         "title": "Renault EV Center — Optionen",
@@ -374,7 +391,7 @@
               "balance_battery_sensor": "Hausbatterie-Leistungssensor (W, optional)",
               "balance_invert_grid": "Vorzeichen des Netz-Sensors umkehren",
               "balance_include_battery": "Batterieentladung im Überschuss berücksichtigen",
-              "balance_watts_per_amp": "Watt pro Ampere (230 V einphasig ≈ 690)",
+              "balance_watts_per_amp": "Watt pro Ampere (230 einphasig, 690 dreiphasig)",
               "balance_battery_soc_sensor": "Hausbatterie-SoC-Sensor (%) — für Priorität",
               "battery_priority_min": "Min. Hausbatterie-SoC, bevor Überschuss ans Auto geht (%)"
             }
@@ -412,7 +429,11 @@
               "price_8": "Preis Zone 8 (€/kWh)",
               "pre_kwh": "kWh geladen VOR Nutzung der Integration (für Ersparnis)",
               "pre_eur": "€ bereits vor der Integration fürs Laden ausgegeben (hat Vorrang vor kWh)",
-              "price_home_entity": "Sensor Hausstrompreis (optional)"
+              "price_home_entity": "Sensor Hausstrompreis (optional)",
+              "price_forecast_entities": "Preise der nächsten Stunden (eine oder mehrere Entitäten, optional)",
+              "price_f1": "Preis italienische Zeitzone F1 (0 = Zeitzonen nicht verwenden)",
+              "price_f2": "Preis italienische Zeitzone F2",
+              "price_f3": "Preis italienische Zeitzone F3 (zwei Zonen: wie F2)"
             }
           },
           "fuel": {
@@ -443,7 +464,7 @@
           "notify": {
             "name": "🔔 Benachrichtigungen",
             "data": {
-              "notify_service": "Benachrichtigungsdienst (z. B. notify.michele)",
+              "notify_service": "Benachrichtigungsdienst (z. B. notify.mobile_app_phone)",
               "notify_days": "Tage für Fristenwarnung",
               "notify_summary_time": "Uhrzeit der Tagesübersicht",
               "notify_scadenze_time": "Uhrzeit der Fälligkeitsbenachrichtigung",
@@ -476,6 +497,9 @@
               "scadenza_assicurazione": "Fälligkeitsdatum Versicherung (JJJJ-MM-TT)",
               "tagliando_mode": "Wartung: fällig nach km oder Datum",
               "tagliando_data": "Wartungsdatum (bei Datumsmodus)"
+            },
+            "data_description": {
+              "geocode_enabled": "Sendet die Start- und Zielkoordinaten von Fahrten und Ladungen an nominatim.openstreetmap.org (OpenStreetMap), mit einer Genauigkeit von etwa 11 m. Die Heimzone wird nie gesendet. Standardmäßig aus."
             }
           }
         }
@@ -485,7 +509,13 @@
   "services": {
     "close_trip": {
       "name": "Fahrt jetzt schließen",
-      "description": "Die laufende Fahrt zwangsweise schließen."
+      "description": "Die laufende Fahrt zwangsweise schließen.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        }
+      }
     },
     "reset_counters": {
       "name": "Zähler zurücksetzen",
@@ -494,12 +524,22 @@
         "scope": {
           "name": "Umfang",
           "description": "km, energia, costi, viaggi, ricariche oder all"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
         }
       }
     },
     "export_trips_csv": {
-      "name": "Fahrten als CSV exportieren",
-      "description": "Schreibt Fahrt-CSVs nach config/renault_ev_center_export."
+      "name": "Fahrten und Ladungen als CSV exportieren",
+      "description": "Schreibt die CSV-Dateien der Fahrten und Ladungen in den Ordner config/renault_ev_center_export.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        }
+      }
     },
     "add_manual_charge": {
       "name": "Manuelle Ladung hinzufügen",
@@ -516,6 +556,19 @@
         },
         "quando": {
           "name": "Datum/Uhrzeit (ISO, optional)"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        },
+        "descrizione": {
+          "name": "Beschreibung"
+        },
+        "durata_min": {
+          "name": "Dauer (min)"
+        },
+        "km": {
+          "name": "Gefahrene km"
         }
       }
     },
@@ -525,6 +578,10 @@
       "fields": {
         "trip_id": {
           "name": "Fahrt-ID"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
         }
       }
     },
@@ -546,6 +603,10 @@
         },
         "note": {
           "name": "Notizen"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
         }
       }
     },
@@ -555,30 +616,42 @@
       "fields": {
         "maintenance_id": {
           "name": "Datensatz-ID"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
         }
       }
     },
     "renew_insurance": {
       "name": "Versicherung erneuern",
-      "description": "Neues Versicherungsende festlegen (6/12 Monate ab heute oder ein genaues Datum).",
+      "description": "Neues Versicherungsende festlegen (+6/12 Monate ab dem aktuellen Ablaufdatum, falls es in der Zukunft liegt, sonst ab heute; oder ein genaues Datum).",
       "fields": {
         "mesi": {
           "name": "Monate"
         },
         "data": {
           "name": "Datum"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
         }
       }
     },
     "set_scadenza": {
       "name": "Frist festlegen",
-      "description": "Eine Frist manuell festlegen (assicurazione, bollo, revisione, tagliando_data).",
+      "description": "Legt eine Frist manuell fest (assicurazione, bollo, revisione, tagliando_data). Datum JJJJ-MM-TT; MM-TT für eine jährliche Wiederholung (nicht für tagliando_data); leer zum Löschen.",
       "fields": {
         "nome": {
           "name": "Name"
         },
         "data": {
           "name": "Datum"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
         }
       }
     },
@@ -591,12 +664,22 @@
         },
         "valore": {
           "name": "Wert"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
         }
       }
     },
     "create_dashboard": {
       "name": "Dashboard erstellen",
-      "description": "Erstellt/aktualisiert das Seitenleisten-Dashboard mit allen enthaltenen Ansichten."
+      "description": "Erstellt oder aktualisiert die Ansicht des Seitenleisten-Dashboards; selbst hinzugefügte Ansichten bleiben erhalten.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        }
+      }
     },
     "set_maintenance": {
       "name": "Wartungsfrist festlegen",
@@ -610,6 +693,10 @@
         },
         "data": {
           "name": "Datum"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
         }
       }
     },
@@ -640,12 +727,25 @@
         },
         "giorni": {
           "name": "Tage"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
         }
       }
     },
     "set_notify_texts": {
       "name": "Benachrichtigungstexte",
-      "description": "Passe die Texte der Benachrichtigungen an (Start, Ladung beendet, niedriger Akku)."
+      "description": "Passe die Texte der Benachrichtigungen an (Start, Ladung beendet, niedriger Akku).",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        },
+        "texts": {
+          "name": "Texte"
+        }
+      }
     },
     "test_notification": {
       "name": "Testbenachrichtigung senden",
@@ -654,6 +754,167 @@
         "tipo": {
           "name": "Benachrichtigungstyp",
           "description": "cs=Ladebeginn, cc=Ladeende, lb=Batterie schwach, sum=Tageszusammenfassung, dead=Fälligkeiten, bal/sol=Ausgleich, gse_stop/gse_go=GSE, auto_start=geplanter Start"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        }
+      }
+    },
+    "delete_charge": {
+      "name": "Ladevorgang löschen",
+      "description": "Löscht einen Ladevorgang anhand seiner ID aus dem Verlauf.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        },
+        "charge_id": {
+          "name": "Lade-ID"
+        }
+      }
+    },
+    "split_charge": {
+      "name": "Ladevorgang aufteilen",
+      "description": "Trennt einen automatisch zusammengeführten Ladevorgang wieder in die echten Sitzungen.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        },
+        "charge_id": {
+          "name": "Lade-ID"
+        }
+      }
+    },
+    "update_charge": {
+      "name": "Ladevorgang bearbeiten",
+      "description": "Ändert kWh, Kosten, Typ, Notiz oder Datum eines Ladevorgangs.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        },
+        "charge_id": {
+          "name": "Lade-ID"
+        },
+        "kwh": {
+          "name": "Geladene kWh"
+        },
+        "costo": {
+          "name": "Kosten €"
+        },
+        "tipo": {
+          "name": "Typ"
+        },
+        "descrizione": {
+          "name": "Beschreibung"
+        },
+        "quando": {
+          "name": "Datum/Uhrzeit (ISO, optional)"
+        },
+        "durata_min": {
+          "name": "Dauer (min)"
+        },
+        "km": {
+          "name": "Gefahrene km"
+        },
+        "soc_start": {
+          "name": "Akku zu Beginn %"
+        },
+        "soc_end": {
+          "name": "Akku am Ende %"
+        }
+      }
+    },
+    "export_data": {
+      "name": "Alle Daten exportieren",
+      "description": "Schreibt Fahrten, Ladevorgänge, Verlauf und Zähler als JSON nach config/renault_ev_center_export.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        }
+      }
+    },
+    "import_data": {
+      "name": "Alle Daten importieren",
+      "description": "Ersetzt die Daten durch eine export_data-Datei; vorher wird ein Backup geschrieben.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        },
+        "path": {
+          "name": "JSON-Datei"
+        },
+        "data": {
+          "name": "Daten (statt Datei)"
+        }
+      }
+    },
+    "set_charge_zones": {
+      "name": "Ladezonen mit Tarif",
+      "description": "HA-Zonen (außer Zuhause) mit eigenem Tarif zur Berechnung der Ladekosten.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        },
+        "zones": {
+          "name": "Zonen"
+        }
+      }
+    },
+    "refresh_car": {
+      "name": "Fahrzeugdaten aktualisieren",
+      "description": "Lässt Home Assistant die Fahrzeug-Entitäten sofort neu aus der Renault-Cloud lesen.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        }
+      }
+    },
+    "set_auto_state": {
+      "name": "Automation aktivieren oder deaktivieren",
+      "description": "Schaltet eine Automation ein oder aus und merkt sich die Wahl. Nur für Administratoren.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        },
+        "entity_id": {
+          "name": "Automation"
+        },
+        "state": {
+          "name": "Zustand"
+        }
+      }
+    },
+    "set_low_soc_days": {
+      "name": "Tage für die Akku-Warnung",
+      "description": "Legt fest, an welchen Wochentagen die Akku-Warnung gesendet wird.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        },
+        "giorni": {
+          "name": "Tage"
+        }
+      }
+    },
+    "smart_action": {
+      "name": "Laden übersteuern",
+      "description": "Jetzt laden, heute Nacht nicht, nur dieses Mal auf 100% laden oder die Auswahl rückgängig machen. Dieselben Aktionen wie die Schaltflächen in den Benachrichtigungen.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Zielfahrzeug. Erforderlich, wenn mehrere Autos konfiguriert sind."
+        },
+        "azione": {
+          "name": "Aktion"
         }
       }
     }
@@ -664,6 +925,14 @@
         "base": "Basis — nur Auto",
         "pro": "Pro — Auto + Wallbox",
         "enterprise": "Enterprise — Auto + Wallbox + Solar"
+      }
+    },
+    "azione": {
+      "options": {
+        "ora": "Jetzt laden",
+        "salta": "Heute Nacht nicht",
+        "pieno": "Auf 100% laden",
+        "annulla": "Rückgängig"
       }
     }
   },
@@ -872,6 +1141,21 @@
       },
       "ricariche_mese": {
         "name": "Ladungen diesen Monat"
+      },
+      "smart_charge": {
+        "name": "Intelligentes Laden",
+        "state": {
+          "spenta": "Aus",
+          "impara": "Lernt deine Zeiten",
+          "soc_ignoto": "Batterie nicht lesbar",
+          "basta": "Batterie reicht",
+          "programmata": "Geplant",
+          "in_corso": "Lädt",
+          "da_collegare": "Muss angesteckt werden",
+          "fuori_casa": "Unterwegs",
+          "saltata": "Übersprungen",
+          "subito": "Lädt sofort"
+        }
       }
     },
     "binary_sensor": {
@@ -880,6 +1164,9 @@
       },
       "wb_in_carica": {
         "name": "Wallbox lädt"
+      },
+      "problema_aggiornamento": {
+        "name": "Aktualisierungsproblem"
       }
     },
     "button": {
@@ -949,6 +1236,9 @@
       },
       "tyre_min_bar": {
         "name": "Minimaler Reifendruck"
+      },
+      "smart_min": {
+        "name": "Minimum intelligentes Laden"
       }
     },
     "select": {
@@ -963,6 +1253,14 @@
       },
       "filtro_anno": {
         "name": "Filter Ladejahr"
+      },
+      "smart_charge": {
+        "name": "Modus intelligentes Laden",
+        "state": {
+          "spenta": "Aus",
+          "prova": "Test",
+          "attiva": "Aktiv"
+        }
       }
     },
     "switch": {

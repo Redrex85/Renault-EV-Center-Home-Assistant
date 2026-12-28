@@ -228,8 +228,9 @@ def next_departure(now: datetime, stats: dict[int, DayStat], *,
         if not stat or stat.samples < MIN_SAMPLES or not (stat.drive_share or 0) > 0.5:
             continue
         h = stat.first_move_hour if stat.first_move_hour is not None else 7.5
-        h = min(max(h, 0.0), 23.0 + 59.0 / 60.0)
-        cand = datetime.combine(day, time(int(h), int(round((h % 1) * 60))))
+        minuti = min(max(int(round(h * 60)), 0), 23 * 60 + 59)
+        cand = datetime.combine(day, time(minuti // 60, minuti % 60),
+                                tzinfo=now.tzinfo)
         if cand > now:
             return cand
     return None

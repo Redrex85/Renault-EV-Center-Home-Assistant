@@ -1,6 +1,9 @@
 {
   "title": "Renault EV Center",
   "config": {
+    "error": {
+      "home_reduce_over_meter": "Ampere a carico alto troppo alti: moltiplicati per i watt per ampere superano la potenza del contatore. In monofase controlla che i «watt per ampere» siano 230."
+    },
     "step": {
       "user": {
         "title": "🧩 Profilo di installazione",
@@ -65,11 +68,14 @@
               "balance_battery_sensor": "Sensore potenza batteria (W, opzionale)",
               "balance_invert_grid": "Inverti il segno del sensore rete",
               "balance_include_battery": "Includi la scarica batteria nel surplus",
-              "balance_watts_per_amp": "Watt per ampere (230V mono ≈ 690)",
+              "balance_watts_per_amp": "Watt per ampere (230 monofase, 690 trifase)",
               "balance_battery_soc_sensor": "Sensore SoC batteria casa (%) — per la priorità",
               "battery_priority_min": "SoC minimo batteria casa prima di dare surplus all'auto (%)"
             }
           }
+        },
+        "data_description": {
+          "geocode_enabled": "Invia a nominatim.openstreetmap.org (OpenStreetMap) le coordinate di partenza e arrivo dei viaggi e delle ricariche, con precisione di circa 11 m. La zona casa non viene mai inviata. Spento per impostazione predefinita."
         }
       },
       "settings": {
@@ -91,7 +97,8 @@
               "charging_entity": "Sensore/binary sensor in carica",
               "plug_entity": "Stato spina collegata (opzionale)",
               "location_entity": "Tracker GPS posizione auto (opzionale)",
-              "install_odo": "Chilometri all'attivazione: 0 = dall'inizio vita auto (tutti i km), 1 = dal giorno d'installazione, ≥100 = km odometro a quella data"
+              "install_odo": "Chilometri all'attivazione: 0 = dall'inizio vita auto (tutti i km), 1 = dal giorno d'installazione, ≥100 = km odometro a quella data",
+              "model": "Modello dell'auto — 1ª scelta: imposta la foto"
             }
           },
           "commands": {
@@ -152,7 +159,7 @@
               "balance_battery_sensor": "Sensore potenza batteria (W, opzionale)",
               "balance_invert_grid": "Inverti il segno del sensore rete",
               "balance_include_battery": "Includi la scarica batteria nel surplus",
-              "balance_watts_per_amp": "Watt per ampere (230V mono ≈ 690)",
+              "balance_watts_per_amp": "Watt per ampere (230 monofase, 690 trifase)",
               "balance_battery_soc_sensor": "Sensore SoC batteria casa (%) — per la priorità",
               "battery_priority_min": "SoC minimo batteria casa prima di dare surplus all'auto (%)"
             }
@@ -190,7 +197,11 @@
               "price_8": "Prezzo zona 8 (€/kWh)",
               "pre_kwh": "kWh caricati PRIMA di usare l'integrazione (per il calcolo dei risparmi)",
               "pre_eur": "€ già spesi in ricariche prima dell'integrazione (ha priorità sui kWh)",
-              "price_home_entity": "Sensore prezzo energia casa (opzionale)"
+              "price_home_entity": "Sensore prezzo energia casa (opzionale)",
+              "price_forecast_entities": "Prezzi delle prossime ore (una o più entità, opzionale)",
+              "price_f1": "Prezzo fascia F1 (0 = non usare le fasce)",
+              "price_f2": "Prezzo fascia F2",
+              "price_f3": "Prezzo fascia F3 (bioraria: stesso prezzo di F2)"
             }
           },
           "fuel": {
@@ -221,7 +232,7 @@
           "notify": {
             "name": "🔔 Notifiche",
             "data": {
-              "notify_service": "Servizio notifiche (es. notify.michele)",
+              "notify_service": "Servizio notifiche (es. notify.mobile_app_phone)",
               "notify_days": "Giorni di preavviso scadenze",
               "notify_summary_time": "Ora riepilogo giornaliero",
               "notify_scadenze_time": "Ora notifica scadenze",
@@ -254,6 +265,9 @@
               "scadenza_assicurazione": "Scadenza assicurazione (YYYY-MM-DD)",
               "tagliando_mode": "Tagliando: scadenza per km o data",
               "tagliando_data": "Data tagliando (se modalità data)"
+            },
+            "data_description": {
+              "geocode_enabled": "Invia a nominatim.openstreetmap.org (OpenStreetMap) le coordinate di partenza e arrivo dei viaggi e delle ricariche, con precisione di circa 11 m. La zona casa non viene mai inviata. Spento per impostazione predefinita."
             }
           }
         }
@@ -293,6 +307,9 @@
     }
   },
   "options": {
+    "error": {
+      "home_reduce_over_meter": "Ampere a carico alto troppo alti: moltiplicati per i watt per ampere superano la potenza del contatore. In monofase controlla che i «watt per ampere» siano 230."
+    },
     "step": {
       "init": {
         "title": "Renault EV Center — Opzioni",
@@ -374,7 +391,7 @@
               "balance_battery_sensor": "Sensore potenza batteria (W, opzionale)",
               "balance_invert_grid": "Inverti il segno del sensore rete",
               "balance_include_battery": "Includi la scarica batteria nel surplus",
-              "balance_watts_per_amp": "Watt per ampere (230V mono ≈ 690)",
+              "balance_watts_per_amp": "Watt per ampere (230 monofase, 690 trifase)",
               "balance_battery_soc_sensor": "Sensore SoC batteria casa (%) — per la priorità",
               "battery_priority_min": "SoC minimo batteria casa prima di dare surplus all'auto (%)"
             }
@@ -412,7 +429,11 @@
               "price_8": "Prezzo zona 8 (€/kWh)",
               "pre_kwh": "kWh caricati PRIMA di usare l'integrazione (per il calcolo dei risparmi)",
               "pre_eur": "€ già spesi in ricariche prima dell'integrazione (ha priorità sui kWh)",
-              "price_home_entity": "Sensore prezzo energia casa (opzionale)"
+              "price_home_entity": "Sensore prezzo energia casa (opzionale)",
+              "price_forecast_entities": "Prezzi delle prossime ore (una o più entità, opzionale)",
+              "price_f1": "Prezzo fascia F1 (0 = non usare le fasce)",
+              "price_f2": "Prezzo fascia F2",
+              "price_f3": "Prezzo fascia F3 (bioraria: stesso prezzo di F2)"
             }
           },
           "fuel": {
@@ -443,7 +464,7 @@
           "notify": {
             "name": "🔔 Notifiche",
             "data": {
-              "notify_service": "Servizio notifiche (es. notify.michele)",
+              "notify_service": "Servizio notifiche (es. notify.mobile_app_phone)",
               "notify_days": "Giorni di preavviso scadenze",
               "notify_summary_time": "Ora riepilogo giornaliero",
               "notify_scadenze_time": "Ora notifica scadenze",
@@ -476,6 +497,9 @@
               "scadenza_assicurazione": "Scadenza assicurazione (YYYY-MM-DD)",
               "tagliando_mode": "Tagliando: scadenza per km o data",
               "tagliando_data": "Data tagliando (se modalità data)"
+            },
+            "data_description": {
+              "geocode_enabled": "Invia a nominatim.openstreetmap.org (OpenStreetMap) le coordinate di partenza e arrivo dei viaggi e delle ricariche, con precisione di circa 11 m. La zona casa non viene mai inviata. Spento per impostazione predefinita."
             }
           }
         }
@@ -485,7 +509,13 @@
   "services": {
     "close_trip": {
       "name": "Chiudi viaggio ora",
-      "description": "Forza la chiusura del viaggio in corso."
+      "description": "Forza la chiusura del viaggio in corso.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        }
+      }
     },
     "reset_counters": {
       "name": "Reset contatori",
@@ -494,12 +524,22 @@
         "scope": {
           "name": "Ambito",
           "description": "km, energia, costi, viaggi, ricariche o all"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
         }
       }
     },
     "export_trips_csv": {
-      "name": "Esporta viaggi CSV",
-      "description": "Scrive i CSV dei viaggi nella cartella config/renault_ev_center_export."
+      "name": "Esporta viaggi e ricariche CSV",
+      "description": "Scrive i CSV di viaggi e ricariche nella cartella config/renault_ev_center_export.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        }
+      }
     },
     "add_manual_charge": {
       "name": "Aggiungi ricarica manuale",
@@ -516,6 +556,19 @@
         },
         "quando": {
           "name": "Data/ora (ISO, opzionale)"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        },
+        "descrizione": {
+          "name": "Descrizione"
+        },
+        "durata_min": {
+          "name": "Durata (min)"
+        },
+        "km": {
+          "name": "km percorsi"
         }
       }
     },
@@ -525,6 +578,10 @@
       "fields": {
         "trip_id": {
           "name": "ID viaggio"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
         }
       }
     },
@@ -546,6 +603,10 @@
         },
         "note": {
           "name": "Note"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
         }
       }
     },
@@ -555,30 +616,42 @@
       "fields": {
         "maintenance_id": {
           "name": "ID manutenzione"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
         }
       }
     },
     "renew_insurance": {
       "name": "Rinnova assicurazione",
-      "description": "Imposta la nuova scadenza assicurazione (6/12 mesi o data precisa).",
+      "description": "Imposta la nuova scadenza assicurazione (+6/12 mesi dalla scadenza se è futura, altrimenti da oggi; oppure data precisa).",
       "fields": {
         "mesi": {
           "name": "Mesi"
         },
         "data": {
           "name": "Data"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
         }
       }
     },
     "set_scadenza": {
       "name": "Imposta scadenza",
-      "description": "Imposta manualmente una scadenza (assicurazione, bollo, revisione, tagliando_data).",
+      "description": "Imposta manualmente una scadenza (assicurazione, bollo, revisione, tagliando_data). Data AAAA-MM-GG; MM-GG per una ricorrenza annuale (non per tagliando_data); vuota per cancellare.",
       "fields": {
         "nome": {
           "name": "Nome"
         },
         "data": {
           "name": "Data"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
         }
       }
     },
@@ -591,12 +664,22 @@
         },
         "valore": {
           "name": "Valore"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
         }
       }
     },
     "create_dashboard": {
       "name": "Crea dashboard",
-      "description": "(Ri)crea la dashboard laterale con tutte le viste."
+      "description": "(Ri)crea o aggiorna la vista della dashboard laterale; le viste aggiunte a mano restano.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        }
+      }
     },
     "set_maintenance": {
       "name": "Imposta scadenza manutenzione",
@@ -610,6 +693,10 @@
         },
         "data": {
           "name": "Data"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
         }
       }
     },
@@ -640,12 +727,25 @@
         },
         "giorni": {
           "name": "Giorni"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
         }
       }
     },
     "set_notify_texts": {
       "name": "Testi delle notifiche",
-      "description": "Personalizza i testi delle notifiche (avvio, fine ricarica, batteria bassa)."
+      "description": "Personalizza i testi delle notifiche (avvio, fine ricarica, batteria bassa).",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        },
+        "texts": {
+          "name": "Testi"
+        }
+      }
     },
     "test_notification": {
       "name": "Invia notifica di prova",
@@ -654,6 +754,167 @@
         "tipo": {
           "name": "Tipo di notifica",
           "description": "cs=avvio ricarica, cc=fine ricarica, lb=batteria bassa, sum=riepilogo giornaliero, dead=scadenze, bal/sol=bilanciamenti, gse_stop/gse_go=GSE, auto_start=avvio programmato"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        }
+      }
+    },
+    "delete_charge": {
+      "name": "Elimina ricarica",
+      "description": "Cancella una ricarica dallo storico per ID.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        },
+        "charge_id": {
+          "name": "ID ricarica"
+        }
+      }
+    },
+    "split_charge": {
+      "name": "Separa ricarica",
+      "description": "Separa una ricarica fusa automaticamente, ripristinando le sessioni reali.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        },
+        "charge_id": {
+          "name": "ID ricarica"
+        }
+      }
+    },
+    "update_charge": {
+      "name": "Modifica ricarica",
+      "description": "Aggiorna kWh, costo, tipo, nota o data di una ricarica esistente.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        },
+        "charge_id": {
+          "name": "ID ricarica"
+        },
+        "kwh": {
+          "name": "kWh caricati"
+        },
+        "costo": {
+          "name": "Costo €"
+        },
+        "tipo": {
+          "name": "Tipo"
+        },
+        "descrizione": {
+          "name": "Descrizione"
+        },
+        "quando": {
+          "name": "Data/ora (ISO, opzionale)"
+        },
+        "durata_min": {
+          "name": "Durata (min)"
+        },
+        "km": {
+          "name": "km percorsi"
+        },
+        "soc_start": {
+          "name": "Batteria inizio %"
+        },
+        "soc_end": {
+          "name": "Batteria fine %"
+        }
+      }
+    },
+    "export_data": {
+      "name": "Esporta tutti i dati",
+      "description": "Scrive viaggi, ricariche, storico e contatori in un JSON in config/renault_ev_center_export.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        }
+      }
+    },
+    "import_data": {
+      "name": "Importa tutti i dati",
+      "description": "Sostituisce i dati con quelli di un file di export_data; prima salva un backup.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        },
+        "path": {
+          "name": "File JSON"
+        },
+        "data": {
+          "name": "Dati (alternativa al file)"
+        }
+      }
+    },
+    "set_charge_zones": {
+      "name": "Zone ricariche con tariffa",
+      "description": "Zone HA (diverse da casa) con tariffa propria, usate per calcolare il costo delle ricariche.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        },
+        "zones": {
+          "name": "Zone"
+        }
+      }
+    },
+    "refresh_car": {
+      "name": "Aggiorna dati auto",
+      "description": "Chiede a Home Assistant di rileggere subito le entità dell'auto dal cloud Renault.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        }
+      }
+    },
+    "set_auto_state": {
+      "name": "Attiva o disattiva un'automazione",
+      "description": "Accende o spegne un'automazione e memorizza la scelta. Riservato agli amministratori.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        },
+        "entity_id": {
+          "name": "Automazione"
+        },
+        "state": {
+          "name": "Stato"
+        }
+      }
+    },
+    "set_low_soc_days": {
+      "name": "Giorni avviso batteria bassa",
+      "description": "Imposta in quali giorni della settimana inviare l'avviso di batteria bassa.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        },
+        "giorni": {
+          "name": "Giorni"
+        }
+      }
+    },
+    "smart_action": {
+      "name": "Forza la ricarica",
+      "description": "Carica ora, salta stanotte, porta al 100% solo questa volta, oppure annulla la scelta. Le stesse azioni dei pulsanti nelle notifiche.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Auto di destinazione. Obbligatorio se sono configurate più auto."
+        },
+        "azione": {
+          "name": "Azione"
         }
       }
     }
@@ -664,6 +925,14 @@
         "base": "Base — solo auto",
         "pro": "Pro — auto + wallbox",
         "enterprise": "Enterprise — auto + wallbox + fotovoltaico"
+      }
+    },
+    "azione": {
+      "options": {
+        "ora": "Carica ora",
+        "salta": "Salta stanotte",
+        "pieno": "Porta al 100%",
+        "annulla": "Annulla"
       }
     }
   },
@@ -872,6 +1141,21 @@
       },
       "ricariche_mese": {
         "name": "Ricariche Mese"
+      },
+      "smart_charge": {
+        "name": "Carica Intelligente",
+        "state": {
+          "spenta": "Spenta",
+          "impara": "Sta imparando gli orari",
+          "soc_ignoto": "Batteria non leggibile",
+          "basta": "Batteria sufficiente",
+          "programmata": "Programmata",
+          "in_corso": "In corso",
+          "da_collegare": "Da collegare",
+          "fuori_casa": "Fuori casa",
+          "saltata": "Saltata",
+          "subito": "Carica subito"
+        }
       }
     },
     "binary_sensor": {
@@ -880,6 +1164,9 @@
       },
       "wb_in_carica": {
         "name": "Wallbox in Carica"
+      },
+      "problema_aggiornamento": {
+        "name": "Problema aggiornamento"
       }
     },
     "button": {
@@ -949,6 +1236,9 @@
       },
       "tyre_min_bar": {
         "name": "Pressione Minima Gomme"
+      },
+      "smart_min": {
+        "name": "Carica Minima Intelligente"
       }
     },
     "select": {
@@ -963,6 +1253,14 @@
       },
       "filtro_anno": {
         "name": "Filtro Anno Ricariche"
+      },
+      "smart_charge": {
+        "name": "Modalità Carica Intelligente",
+        "state": {
+          "spenta": "Spenta",
+          "prova": "Prova",
+          "attiva": "Attiva"
+        }
       }
     },
     "switch": {

@@ -2,12 +2,17 @@
 #  RENAULT EV CENTER — AUTOMAZIONI D'EXAMPLE
 # ============================================================
 # Copia nel tuo configuration.yaml o in un package solo ciò che ti serve.
-# Adatta il servizio di notifica al tuo dispositivo (qui notify.mobile_app).
+# Adatta il servizio di notifica al tuo dispositivo: al posto di
+# notify.persistent_notification puoi usare notify.mobile_app_<tuo_telefono>.
+# Le entità "megane_*" dipendono dal nome dell'auto e dalla lingua di HA (qui
+# auto "Megane" in italiano): controlla in Strumenti per sviluppatori -> Stati.
+# sensor.battery_level e sensor.battery_autonomy sono segnaposto: usa quelle
+# della tua integrazione Renault.
 # ============================================================
 
 automation:
 
-  # Notifica quando la ricarica è completata (usa l'evento del coordinator)
+  # Notifica quando la ricarica è completata (richiede la wallbox configurata)
   - alias: "Renault Mate - Ricarica completata"
     id: renault_mate_ricarica_completata
     trigger:
@@ -44,7 +49,7 @@ automation:
       - condition: not
         conditions:
           - condition: state
-            entity_id: device_tracker.location
+            entity_id: device_tracker.megane_posizione
             state: home
       - condition: time
         after: "07:00:00"
@@ -92,7 +97,7 @@ automation:
     condition: []
     mode: single
     action:
-      - action: notify.michele                     # ← servizio notify configurato
+      - action: notify.persistent_notification     # ← il tuo servizio notify
         data:
           message: |
             🔋 La ricarica è iniziata alle {{ now().strftime('%Y-%m-%d %H:%M:%S') }}

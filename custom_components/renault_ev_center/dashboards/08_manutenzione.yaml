@@ -32,11 +32,11 @@ views:
               {% if tag %}
                 {% if tag.km is defined %}
                   🔧 Prossimo tagliando a **{{ tag.data }}** — mancanti: **{{ tag.km }} km**
-                  (≈ {{ tag.giorni }} gg)
+                  ({% if tag.giorni < 0 %}scaduto da {{ -tag.giorni }} gg{% else %}≈ {{ tag.giorni }} gg{% endif %})
                   {% set mancanti = tag.km %}
                   {% if mancanti <= 0 %}🚨 **DA FARE ORA**{% elif mancanti < 1500 %}🟡 Prendi appuntamento{% else %}🟢 Ok{% endif %}
                 {% else %}
-                  📅 Prossimo tagliando (per data): **{{ tag.data }}** — tra **{{ tag.giorni }} gg**
+                  📅 Prossimo tagliando (per data): **{{ tag.data }}** — {% if tag.giorni < 0 %}**scaduto da {{ -tag.giorni }} gg**{% else %}tra **{{ tag.giorni }} gg**{% endif %}
                 {% endif %}
               {% else %}
                 Nessun tagliando programmato.
@@ -58,7 +58,7 @@ views:
 
               🔔 Notifica Telegram prima della scadenza: configura **servizio notify**
               e **giorni di preavviso** nella configurazione dell'integrazione
-              (es. `notify.michele`).
+              (es. `notify.mobile_app_phone`).
 
       - type: grid
         cards:
@@ -113,6 +113,8 @@ views:
                   data: {mesi: 12}
           - type: markdown
             content: >
+              **+6 mesi** e **+1 anno** partono dalla scadenza se è futura, altrimenti da oggi.
+
               **Rinnovo a data precisa** (Azioni):
 
               ```yaml
@@ -120,6 +122,6 @@ views:
               data: {data: "2027-08-24"}
               ```
 
-              **Notifica scadenza su Telegram**: imposta il servizio (es. `notify.michele`)
+              **Notifica scadenza su Telegram**: imposta il servizio (es. `notify.mobile_app_phone`)
               e i giorni di preavviso nella configurazione dell'integrazione →
               ricevi un messaggio al giorno fino alla scadenza.

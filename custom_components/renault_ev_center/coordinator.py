@@ -4,17 +4,24 @@ from __future__ import annotations
 import asyncio
 import copy
 import csv
+import hashlib
 import json
 import logging
+import math
 import os
+import re
 import time
-from datetime import datetime, timedelta
+from calendar import monthrange
+from datetime import date, datetime, timedelta
+from functools import lru_cache
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -51,8 +58,6 @@ from .const import (
     CONF_NOTIFY_READY_TIME,
     CONF_NOTIFY_TEXTS,
     CONF_ODOMETER,
-    CONF_NOTIFY_CHARGE_START,
-    CONF_NOTIFY_CHARGE_END,
     CONF_LOW_SOC_THRESHOLD,
     CONF_LOW_SOC_START,
     CONF_LOW_SOC_END,
@@ -71,6 +76,8 @@ from .const import (
     CONF_GSE_DOMENICA,
     CONF_GSE_HOLIDAY,
     GSE_TOLERANCE,
+    GSE_RESUME_S,
+    GSE_SETTLE_S,
     DEFAULT_GSE_WPA,
     CONF_HOME_POWER_SENSOR,
     CONF_HOME_METER_KW,
@@ -87,6 +94,8 @@ from .const import (
     CONF_CHARGE_MERGE,
     CHARGE_MERGE_WINDOW_S,
     CHARGE_STOP_CLOSE_S,
+    NOTIFY_TIMEOUT_S,
+    SESSION_SAVE_S,
     CONF_CHARGE_START_TIME,
     CONF_CHARGE_STOP_TIME,
     CONF_CHARGE_START_SOC,
@@ -107,6 +116,7 @@ DEFAULT_MAX_AMPS,
 DEFAULT_MIN_AMPS,
 DEFAULT_WB_START_W,
     DEFAULT_BATTERY_PRIORITY,
+    EXPORT_DIR,
     CONF_PLUG_ENTITY,
     CONF_POLL_INTERVAL,
     CONF_PRICE_HOME,
@@ -163,11 +173,17 @@ DEFAULT_WB_START_W,
     TRIP_MIN_MINUTES,
     VAMP_RATE_MAX,
     WALLBOX_CHARGING_STATES,
-    WALLBOX_FINISHED_TOKENS,
+    WALLBOX_FINISHED_STATES,
+    WALLBOX_PAUSED_STATES,
+    CLIMA_WINDOW_MIN,
+    DEFAULT_WPA_LEGACY,
+    MIN_SAFE_AMPS,
+    STOP_RETRY_S,
+    CONF_AC_BUTTON,
+    CONF_CLIMATE_ENTITY,
 )
 from .costing import final as cost_final, sample as cost_sample
 from .departures import (
-    MIN_SAMPLES,
     DayStat,
     need_for,
     next_departure,
@@ -175,19 +191,90 @@ from .departures import (
 )
 from .meters import DeltaMeter, PeriodMeter, period_keys
 from .shadow import ShadowLog, decide
+from .smart import SmartMixin
+from .smart_texts import SMART_L10N
 from .store import MateStore
 from .trip_engine import TripEngine, aggregate, group_by_day
 
 _LOGGER = logging.getLogger(__name__)
+
+# import: oltre questo scarto tra contachilometri e meter il file è di un'altra auto
+SAME_CAR_MAX_KM = 2000
+SAME_CAR_KM_DAY = 150   # più i km plausibili per ogni giorno di età dell'export
 
 PERIODS = ("daily", "weekly", "monthly", "yearly")
 
 
 def _f(value: Any, default: float = 0.0) -> float:
     try:
-        return float(value)
-    except (TypeError, ValueError):
+        f = float(value)
+    except (TypeError, ValueError, OverflowError):
         return default
+    # "nan" e "inf" passano float() ma rompono ogni calcolo successivo
+    return f if math.isfinite(f) else default
+
+
+def _annual(year: int, month: int, day: int) -> date:
+    """Ricorrenza annuale: il 29 febbraio cade il 28 negli anni non bisestili."""
+    if (month, day) == (2, 29):
+        day = monthrange(year, 2)[1]
+    return date(year, month, day)
+
+
+def _month_day(raw: str) -> tuple[int, int] | None:
+    """"MM-GG" → (mese, giorno), None se non è una ricorrenza valida."""
+    m = re.fullmatch(r"(\d{1,2})-(\d{1,2})", raw)
+    if not m:
+        return None
+    try:
+        date(2000, int(m[1]), int(m[2]))  # 2000 bisestile: 29/02 ammesso
+    except ValueError:
+        return None
+    return int(m[1]), int(m[2])
+
+
+def next_deadline(raw: Any, today: date) -> date | None:
+    """Data di una scadenza salvata: completa (anche passata = SCADUTA) o MM-GG (annuale)."""
+    raw = str(raw or "").strip()
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        pass
+    md = _month_day(raw)
+    if not md:
+        return None
+    due = _annual(today.year, *md)
+    return due if due >= today else _annual(today.year + 1, *md)
+
+
+def valid_date(value: Any, annual: bool = False) -> str:
+    """Data ricevuta da un servizio: ISO (o MM-GG se `annual`), "" resta vuota."""
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    try:
+        d = date.fromisoformat(raw)
+        if 1990 <= d.year <= 2100:
+            return d.isoformat()
+    except ValueError:
+        md = _month_day(raw) if annual else None
+        if md:
+            return "%02d-%02d" % md
+    raise ServiceValidationError(
+        f"Data non valida: {value} (usa AAAA-MM-GG{' o MM-GG' if annual else ''})")
+
+
+def _valid_km(value: Any) -> float:
+    km = _f(value, -1.0)
+    if not 0 <= km <= 2_000_000:      # scarta anche nan/inf
+        raise ServiceValidationError(f"Km non validi: {value}")
+    return km
+
+
+def _csv_safe(row: dict) -> dict:
+    """Un testo che inizia con = + - @ in un foglio di calcolo diventa una formula."""
+    return {k: "'" + v if isinstance(v, str) and v.startswith(("=", "+", "-", "@", "\t", "\r"))
+            else v for k, v in row.items()}
 
 
 def _parse_zone_prices(raw: Any) -> dict[str, float]:
@@ -212,6 +299,35 @@ def _parse_zone_prices(raw: Any) -> dict[str, float]:
 TIPI_RICARICA = ("Casa", "Fotovoltaico", "Pubblica")
 
 
+def _alias(voci: dict[str, str]) -> dict[str, str]:
+    """{italiano: "altri|nomi"} -> {nome in minuscolo: italiano}."""
+    return {a.casefold(): it for it, altri in voci.items() for a in altri.split("|")}
+
+
+# Le option dei tipi nel pannello non avevano `value`: fuori dall'italiano il browser mandava il
+# testo tradotto (tutti quelli usati dalle versioni precedenti) e così è rimasto salvato. Vale solo
+# il nome intero: tutto il resto è dell'utente e non si tocca.
+ALIAS_RICARICA = _alias({
+    "Casa": "Home|Maison|Zuhause|Kuća|Thuis",
+    "Fotovoltaico": "Solar|Photovoltaïque|Photovoltaik|Zonne-energie",
+    "Pubblica": "Public|Publique|Pública|Öffentlich|Javno|Publiek|Openbaar",
+    "Manuale": "Manual|Manuelle|Manuell|Ručno|Manueel",
+})
+ALIAS_INTERVENTO = _alias({
+    "Tagliando": "Service|Révision|Revisión|Inspektion|Servis|Onderhoud|Onderhoudsbeurt|"
+                 "Entretien|Mantenimiento|Wartung",
+    "Cambio gomme": "Tyre change|Changement de pneus|Cambio de neumáticos|Reifenwechsel|"
+                    "Zamjena guma|Bandenwissel",
+    "Riparazione": "Repair|Réparation|Reparación|Reparatur|Popravak|Herstelling",
+    "Altro": "Other|Autre|Otro|Andere|Ostalo|Ander",
+})
+
+
+def _tipo_it(value: Any, alias: dict[str, str]) -> Any:
+    """Il nome italiano di un tipo tradotto; un valore non riconosciuto torna com'è."""
+    return alias.get(str(value or "").strip().casefold(), value)
+
+
 def _norm_tipo(value: Any) -> str:
     """Normalizza il tipo di ricarica: 'fotovoltaico ' → 'Fotovoltaico'.
 
@@ -234,6 +350,21 @@ def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     dl = radians(lon2 - lon1)
     a = sin(dp / 2) ** 2 + cos(p1) * cos(p2) * sin(dl / 2) ** 2
     return 2 * 6371000.0 * asin(sqrt(min(1.0, a)))
+
+
+@lru_cache(maxsize=4096)
+def _week_key(d: str) -> str:
+    """Settimana ISO di una data AAAA-MM-GG (memorizzata: le date si ripetono)."""
+    try:
+        iso = datetime.strptime(d, "%Y-%m-%d").isocalendar()
+        return "%s-W%02d" % (iso[0], iso[1])
+    except (ValueError, TypeError):
+        return ""
+
+
+def _local_dt(ts: float) -> datetime:
+    """Timestamp → data/ora nel fuso di Home Assistant (non del sistema operativo)."""
+    return datetime.fromtimestamp(ts, dt_util.DEFAULT_TIME_ZONE)
 
 
 def classify_error(err: BaseException) -> str:
@@ -350,6 +481,10 @@ def _charge_split(c: dict[str, Any]) -> tuple[float, float, float, float]:
 # contengono Jinja ({{ }} / {% %}) NON vanno formattati (chiamata senza kwargs).
 _NOTIFY_L10N: dict[str, dict[str, str]] = {
     "it": {
+        "gse_nostop_title": "⚠️ GSE: impossibile fermare la ricarica",
+        "gse_nostop_msg": "Casa {casa} W + wallbox 6 A > {budget} W.\nNessun comando di stop configurato: la ricarica continua, corrente al minimo. Fermala a mano.",
+        "scad_conv_title": "🚗 Renault EV Center — Controlla le scadenze",
+        "scad_conv_msg": "Queste date erano passate e ora si ripetono ogni anno:\n{righe}\nSe una è davvero scaduta, reinserisci la data aggiornata.",
         "tyre_title": "🛞 Pressione gomme bassa",
         "tyre_msg": "Gomme sotto {soglia} bar:\n{righe}",
         "tyre_fl": "Ant. sx", "tyre_fr": "Ant. dx",
@@ -363,17 +498,17 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "sol_title": "☀️ Bilanciamento solare",
         "sol_msg": "Rete: {rete} W · Surplus: {surplus} W\nAmpere: {a0} A → {a1} A",
         "gse_stop_title": "⛔ GSE: ricarica sospesa",
-        "gse_stop_msg": "Casa {casa} W + wallbox 6 A > {budget} W.\nRiprende se i consumi restano bassi 30 min (in fascia).",
+        "gse_stop_msg": "Casa {casa} W + wallbox 6 A > {budget} W.\nRiprende in fascia quando i consumi sono bassi da almeno 30 min.",
         "gse_go_title": "▶️ GSE: ricarica ripresa",
         "gse_go_msg": "Consumi sotto soglia da 30 minuti.",
         "dead_title": "🚗 Renault EV Center — Scadenze",
         "dead_msg": "Scadenze in arrivo:\n{righe}",
         "auto_start_title": "🔋 Ricarica avviata",
-        "auto_start_msg": "La ricarica è iniziata alle {{ now().strftime('%d-%m-%Y %H:%M') }}",
-        "ready_title": "?? Auto pronta per domani",
+        "auto_start_msg": "La ricarica è iniziata alle {ora}",
+        "ready_title": "✅ Auto pronta per domani",
         "ready_body": "Partenza tipica di {km} km: batteria al {soc}%, mancano {kwh} kWh. Attacca la spina stasera.",
         "ready_body_unk": "Partenza tipica di {km} km: batteria al {soc}%, mancano {kwh} kWh. Controlla che l'auto sia in carica.",
-        "ready_now_title": "?? Carica ora",
+        "ready_now_title": "⚡ Carica ora",
         "ready_now_body": "Tra poco parti: mancano {kwh} kWh (batteria al {soc}%). Avvia la ricarica adesso.",
         "sum_title": "📊 Oggi con la tua Renault",
         "sum_km": "Km oggi", "sum_energy": "Energia consumata oggi",
@@ -383,8 +518,16 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "cc_energy": "⚡️ Energia", "cc_time": "🕐 Tempo", "cc_batt": "📊 Batteria",
         "cc_cost": "💰 Costo stimato", "cc_h": "ore",
         "cc_body": "📍 {zona}\n⚡️ {kwh:.2f} kWh\n🕐 {durata:.2f} ore\n📊 {soc0:.0f}% → {soc1:.0f}%\n💰 €{costo:.2f}",
+        "dead_row": "• {nome}: {data} (tra {giorni} gg)",
+        "dead_row_over": "• {nome}: {data} (SCADUTA da {giorni} gg)",
+        "dead_row_today": "• {nome}: {data} (scade oggi)",
+        "dead_row_km_over": "• {nome}: {data} (superata di {km} km)",
     },
     "en": {
+        "gse_nostop_title": "⚠️ GSE: cannot stop charging",
+        "gse_nostop_msg": "Home {casa} W + wallbox 6 A > {budget} W.\nNo stop command configured: charging continues at minimum current. Stop it manually.",
+        "scad_conv_title": "🚗 Renault EV Center — Check your due dates",
+        "scad_conv_msg": "These dates were in the past and now repeat every year:\n{righe}\nIf one has really expired, enter the updated date.",
         "tyre_title": "🛞 Low tyre pressure",
         "tyre_msg": "Tyres below {soglia} bar:\n{righe}",
         "tyre_fl": "Front left", "tyre_fr": "Front right",
@@ -398,17 +541,17 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "sol_title": "☀️ Solar balancing",
         "sol_msg": "Grid: {rete} W · Surplus: {surplus} W\nCurrent: {a0} A → {a1} A",
         "gse_stop_title": "⛔ GSE: charging paused",
-        "gse_stop_msg": "Home {casa} W + wallbox 6 A > {budget} W.\nResumes if load stays low for 30 min (in window).",
+        "gse_stop_msg": "Home {casa} W + wallbox 6 A > {budget} W.\nResumes in the window once load has been low for at least 30 min.",
         "gse_go_title": "▶️ GSE: charging resumed",
         "gse_go_msg": "Load below threshold for 30 minutes.",
         "dead_title": "🚗 Renault EV Center — Deadlines",
         "dead_msg": "Upcoming deadlines:\n{righe}",
         "auto_start_title": "🔋 Charging started",
-        "auto_start_msg": "Charging started at {{ now().strftime('%d-%m-%Y %H:%M') }}",
-        "ready_title": "?? Ready to leave tomorrow",
+        "auto_start_msg": "Charging started at {ora}",
+        "ready_title": "✅ Ready to leave tomorrow",
         "ready_body": "Typical trip of {km} km: battery at {soc}%, {kwh} kWh missing. Plug in tonight.",
         "ready_body_unk": "Typical trip of {km} km: battery at {soc}%, {kwh} kWh missing. Check the car is charging.",
-        "ready_now_title": "?? Charge now",
+        "ready_now_title": "⚡ Charge now",
         "ready_now_body": "You leave soon: {kwh} kWh missing (battery {soc}%). Start charging now.",
         "sum_title": "📊 Today with your Renault",
         "sum_km": "Km today", "sum_energy": "Energy used today",
@@ -418,8 +561,16 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "cc_energy": "⚡️ Energy", "cc_time": "🕐 Time", "cc_batt": "📊 Battery",
         "cc_cost": "💰 Estimated cost", "cc_h": "h",
         "cc_body": "📍 {zona}\n⚡️ {kwh:.2f} kWh\n🕐 {durata:.2f} h\n📊 {soc0:.0f}% → {soc1:.0f}%\n💰 €{costo:.2f}",
+        "dead_row": "• {nome}: {data} (in {giorni} days)",
+        "dead_row_over": "• {nome}: {data} (OVERDUE by {giorni} days)",
+        "dead_row_today": "• {nome}: {data} (due today)",
+        "dead_row_km_over": "• {nome}: {data} ({km} km over)",
     },
     "fr": {
+        "gse_nostop_title": "⚠️ GSE : impossible d'arrêter la recharge",
+        "gse_nostop_msg": "Maison {casa} W + wallbox 6 A > {budget} W.\nAucune commande d'arrêt configurée : la recharge continue au courant minimal. Arrêtez-la manuellement.",
+        "scad_conv_title": "🚗 Renault EV Center — Vérifiez les échéances",
+        "scad_conv_msg": "Ces dates étaient passées et se répètent désormais chaque année :\n{righe}\nSi l'une est vraiment dépassée, saisissez la date à jour.",
         "tyre_title": "🛞 Pression des pneus basse",
         "tyre_msg": "Pneus sous {soglia} bar :\n{righe}",
         "tyre_fl": "Av. gauche", "tyre_fr": "Av. droit",
@@ -433,18 +584,18 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "sol_title": "☀️ Équilibrage solaire",
         "sol_msg": "Réseau : {rete} W · Surplus : {surplus} W\nCourant : {a0} A → {a1} A",
         "gse_stop_title": "⛔ GSE : recharge en pause",
-        "gse_stop_msg": "Maison {casa} W + wallbox 6 A > {budget} W.\nReprend si la conso reste basse 30 min (dans la plage).",
+        "gse_stop_msg": "Maison {casa} W + wallbox 6 A > {budget} W.\nReprend dans la plage quand la conso est basse depuis au moins 30 min.",
         "gse_go_title": "▶️ GSE : recharge reprise",
         "gse_go_msg": "Conso sous le seuil depuis 30 minutes.",
         "dead_title": "🚗 Renault EV Center — Échéances",
         "dead_msg": "Échéances à venir :\n{righe}",
         "auto_start_title": "🔋 Recharge démarrée",
-        "auto_start_msg": "Recharge démarrée à {{ now().strftime('%d-%m-%Y %H:%M') }}",
-        "ready_title": "?? Voiture pr?te demain",
-        "ready_body": "Trajet type de {km} km : batterie ? {soc}%, {kwh} kWh manquants. Branchez ce soir.",
-        "ready_body_unk": "Trajet type de {km} km : batterie ? {soc}%, {kwh} kWh manquants. V?rifiez que la voiture charge.",
-        "ready_now_title": "?? Chargez maintenant",
-        "ready_now_body": "D?part prochain : {kwh} kWh manquants (batterie {soc}%). Lancez la charge maintenant.",
+        "auto_start_msg": "Recharge démarrée à {ora}",
+        "ready_title": "✅ Voiture prête demain",
+        "ready_body": "Trajet type de {km} km : batterie à {soc} %, {kwh} kWh manquants. Branchez ce soir.",
+        "ready_body_unk": "Trajet type de {km} km : batterie à {soc} %, {kwh} kWh manquants. Vérifiez que la voiture charge.",
+        "ready_now_title": "⚡ Chargez maintenant",
+        "ready_now_body": "Départ prochain : {kwh} kWh manquants (batterie {soc} %). Lancez la charge maintenant.",
         "sum_title": "📊 Aujourd'hui avec votre Renault",
         "sum_km": "Km aujourd'hui", "sum_energy": "Énergie consommée aujourd'hui",
         "sum_cost": "Coût total énergie aujourd'hui (estimé, tarif maison)",
@@ -453,14 +604,22 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "cc_energy": "⚡️ Énergie", "cc_time": "🕐 Durée", "cc_batt": "📊 Batterie",
         "cc_cost": "💰 Coût estimé", "cc_h": "h",
         "cc_body": "📍 {zona}\n⚡️ {kwh:.2f} kWh\n🕐 {durata:.2f} h\n📊 {soc0:.0f}% → {soc1:.0f}%\n💰 {costo:.2f} €",
+        "dead_row": "• {nome} : {data} (dans {giorni} j)",
+        "dead_row_over": "• {nome} : {data} (EN RETARD de {giorni} j)",
+        "dead_row_today": "• {nome} : {data} (échéance aujourd'hui)",
+        "dead_row_km_over": "• {nome} : {data} (dépassée de {km} km)",
     },
     "es": {
+        "gse_nostop_title": "⚠️ GSE: no se puede detener la recarga",
+        "gse_nostop_msg": "Casa {casa} W + wallbox 6 A > {budget} W.\nNo hay comando de parada configurado: la recarga continúa con la corriente mínima. Deténgala manualmente.",
+        "scad_conv_title": "🚗 Renault EV Center — Revisa los vencimientos",
+        "scad_conv_msg": "Estas fechas ya habían pasado y ahora se repiten cada año:\n{righe}\nSi alguna está realmente vencida, introduce la fecha actualizada.",
         "tyre_title": "🛞 Presión de neumáticos baja",
         "tyre_msg": "Neumáticos por debajo de {soglia} bar:\n{righe}",
         "tyre_fl": "Del. izq.", "tyre_fr": "Del. dcha.",
         "tyre_rl": "Tras. izq.", "tyre_rr": "Tras. dcha.",
         "cs_title": "⚡ Recarga iniciada",
-        "cs_msg": "La de {cap:.0f} kWh se está cargando.\nTipo: {tipo}\nBatería: {soc}%",
+        "cs_msg": "{nome} se está cargando.\nTipo: {tipo}\nBatería: {soc}%",
         "lb_title": "⚠️ Batería baja",
         "lb_msg": "Batería al {soc}% ({rng} km).\n¡Conecta la wallbox!",
         "bal_title": "🏠 Balance casa",
@@ -468,18 +627,18 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "sol_title": "☀️ Balance solar",
         "sol_msg": "Red: {rete} W · Excedente: {surplus} W\nCorriente: {a0} A → {a1} A",
         "gse_stop_title": "⛔ GSE: recarga en pausa",
-        "gse_stop_msg": "Casa {casa} W + wallbox 6 A > {budget} W.\nReanuda si el consumo sigue bajo 30 min (en franja).",
+        "gse_stop_msg": "Casa {casa} W + wallbox 6 A > {budget} W.\nReanuda en franja cuando el consumo lleva al menos 30 min bajo.",
         "gse_go_title": "▶️ GSE: recarga reanudada",
         "gse_go_msg": "Consumo por debajo del umbral durante 30 minutos.",
         "dead_title": "🚗 Renault EV Center — Vencimientos",
         "dead_msg": "Vencimientos próximos:\n{righe}",
         "auto_start_title": "🔋 Recarga iniciada",
-        "auto_start_msg": "Recarga iniciada a las {{ now().strftime('%d-%m-%Y %H:%M') }}",
-        "ready_title": "?? Coche listo ma?ana",
-        "ready_body": "Trayecto t?pico de {km} km: bater?a al {soc}%, faltan {kwh} kWh. Conecta esta noche.",
-        "ready_body_unk": "Trayecto t?pico de {km} km: bater?a al {soc}%, faltan {kwh} kWh. Comprueba que el coche est? cargando.",
-        "ready_now_title": "?? Carga ahora",
-        "ready_now_body": "Sales pronto: faltan {kwh} kWh (bater?a al {soc}%). Empieza a cargar ahora.",
+        "auto_start_msg": "Recarga iniciada a las {ora}",
+        "ready_title": "✅ Coche listo mañana",
+        "ready_body": "Trayecto típico de {km} km: batería al {soc}%, faltan {kwh} kWh. Conecta esta noche.",
+        "ready_body_unk": "Trayecto típico de {km} km: batería al {soc}%, faltan {kwh} kWh. Comprueba que el coche esté cargando.",
+        "ready_now_title": "⚡ Carga ahora",
+        "ready_now_body": "Sales pronto: faltan {kwh} kWh (batería al {soc}%). Empieza a cargar ahora.",
         "sum_title": "📊 Hoy con tu Renault",
         "sum_km": "Km hoy", "sum_energy": "Energía consumida hoy",
         "sum_cost": "Coste total energía hoy (estimado, tarifa casa)",
@@ -488,14 +647,22 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "cc_energy": "⚡️ Energía", "cc_time": "🕐 Tiempo", "cc_batt": "📊 Batería",
         "cc_cost": "💰 Coste estimado", "cc_h": "h",
         "cc_body": "📍 {zona}\n⚡️ {kwh:.2f} kWh\n🕐 {durata:.2f} h\n📊 {soc0:.0f}% → {soc1:.0f}%\n💰 {costo:.2f} €",
+        "dead_row": "• {nome}: {data} (en {giorni} días)",
+        "dead_row_over": "• {nome}: {data} (VENCIDO hace {giorni} días)",
+        "dead_row_today": "• {nome}: {data} (vence hoy)",
+        "dead_row_km_over": "• {nome}: {data} (superado en {km} km)",
     },
     "de": {
+        "gse_nostop_title": "⚠️ GSE: Laden kann nicht gestoppt werden",
+        "gse_nostop_msg": "Haus {casa} W + Wallbox 6 A > {budget} W.\nKein Stopp-Befehl konfiguriert: Es wird mit Mindeststrom weitergeladen. Bitte manuell stoppen.",
+        "scad_conv_title": "🚗 Renault EV Center — Fälligkeiten prüfen",
+        "scad_conv_msg": "Diese Daten lagen in der Vergangenheit und wiederholen sich jetzt jährlich:\n{righe}\nFalls eines wirklich abgelaufen ist, das aktuelle Datum neu eingeben.",
         "tyre_title": "🛞 Reifendruck zu niedrig",
         "tyre_msg": "Reifen unter {soglia} bar:\n{righe}",
         "tyre_fl": "Vorne links", "tyre_fr": "Vorne rechts",
         "tyre_rl": "Hinten links", "tyre_rr": "Hinten rechts",
         "cs_title": "⚡ Laden gestartet",
-        "cs_msg": "Der {cap:.0f}-kWh lädt.\nTyp: {tipo}\nBatterie: {soc} %",
+        "cs_msg": "{nome} lädt.\nTyp: {tipo}\nBatterie: {soc} %",
         "lb_title": "⚠️ Batterie schwach",
         "lb_msg": "Batterie bei {soc} % ({rng} km).\nWallbox anschließen!",
         "bal_title": "🏠 Haus-Balancing",
@@ -503,18 +670,18 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "sol_title": "☀️ Solar-Balancing",
         "sol_msg": "Netz: {rete} W · Überschuss: {surplus} W\nStrom: {a0} A → {a1} A",
         "gse_stop_title": "⛔ GSE: Laden pausiert",
-        "gse_stop_msg": "Haus {casa} W + Wallbox 6 A > {budget} W.\nSetzt fort, wenn Last 30 min niedrig bleibt (im Fenster).",
+        "gse_stop_msg": "Haus {casa} W + Wallbox 6 A > {budget} W.\nSetzt im Fenster fort, wenn die Last seit mind. 30 min niedrig ist.",
         "gse_go_title": "▶️ GSE: Laden fortgesetzt",
         "gse_go_msg": "Last seit 30 Minuten unter Schwelle.",
         "dead_title": "🚗 Renault EV Center — Fristen",
         "dead_msg": "Anstehende Fristen:\n{righe}",
         "auto_start_title": "🔋 Laden gestartet",
-        "auto_start_msg": "Laden gestartet um {{ now().strftime('%d-%m-%Y %H:%M') }}",
-        "ready_title": "?? Morgen bereit",
-        "ready_body": "Typische Fahrt von {km} km: Akku bei {soc}%, {kwh} kWh fehlen. Heute Abend einstecken.",
-        "ready_body_unk": "Typische Fahrt von {km} km: Akku bei {soc}%, {kwh} kWh fehlen. Pr?fen, ob das Auto l?dt.",
-        "ready_now_title": "?? Jetzt laden",
-        "ready_now_body": "Du f?hrst bald: {kwh} kWh fehlen (Akku {soc}%). Jetzt laden starten.",
+        "auto_start_msg": "Laden gestartet um {ora}",
+        "ready_title": "✅ Morgen bereit",
+        "ready_body": "Typische Fahrt von {km} km: Akku bei {soc} %, {kwh} kWh fehlen. Heute Abend einstecken.",
+        "ready_body_unk": "Typische Fahrt von {km} km: Akku bei {soc} %, {kwh} kWh fehlen. Prüfen, ob das Auto lädt.",
+        "ready_now_title": "⚡ Jetzt laden",
+        "ready_now_body": "Du fährst bald: {kwh} kWh fehlen (Akku {soc} %). Jetzt laden starten.",
         "sum_title": "📊 Heute mit deinem Renault",
         "sum_km": "Km heute", "sum_energy": "Heute verbrauchte Energie",
         "sum_cost": "Gesamtenergiekosten heute (geschätzt, Haustarif)",
@@ -523,8 +690,16 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "cc_energy": "⚡️ Energie", "cc_time": "🕐 Dauer", "cc_batt": "📊 Batterie",
         "cc_cost": "💰 Geschätzte Kosten", "cc_h": "h",
         "cc_body": "📍 {zona}\n⚡️ {kwh:.2f} kWh\n🕐 {durata:.2f} h\n📊 {soc0:.0f}% → {soc1:.0f}%\n💰 {costo:.2f} €",
+        "dead_row": "• {nome}: {data} (in {giorni} Tagen)",
+        "dead_row_over": "• {nome}: {data} (seit {giorni} Tagen ÜBERFÄLLIG)",
+        "dead_row_today": "• {nome}: {data} (heute fällig)",
+        "dead_row_km_over": "• {nome}: {data} (um {km} km überschritten)",
     },
     "nl": {
+        "gse_nostop_title": "⚠️ GSE: laden kan niet worden gestopt",
+        "gse_nostop_msg": "Huis {casa} W + wallbox 6 A > {budget} W.\nGeen stopopdracht ingesteld: het laden gaat door met minimale stroom. Stop het handmatig.",
+        "scad_conv_title": "🚗 Renault EV Center — Controleer de vervaldata",
+        "scad_conv_msg": "Deze data lagen in het verleden en herhalen nu elk jaar:\n{righe}\nAls er een echt verlopen is, voer dan de nieuwe datum in.",
         "tyre_title": "🛞 Lage bandenspanning",
         "tyre_msg": "Banden onder {soglia} bar:\n{righe}",
         "tyre_fl": "Voor links", "tyre_fr": "Voor rechts",
@@ -538,13 +713,13 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "sol_title": "☀️ Load balancing zonne-energie",
         "sol_msg": "Net: {rete} W · Overschot: {surplus} W\nStroom: {a0} A → {a1} A",
         "gse_stop_title": "⛔ GSE: laden gepauzeerd",
-        "gse_stop_msg": "Huis {casa} W + laadpaal 6 A > {budget} W.\nHervat als de belasting 30 min laag blijft (binnen het venster).",
+        "gse_stop_msg": "Huis {casa} W + laadpaal 6 A > {budget} W.\nHervat binnen het venster zodra de belasting minstens 30 min laag is.",
         "gse_go_title": "▶️ GSE: laden hervat",
         "gse_go_msg": "Belasting 30 minuten onder de drempel.",
         "dead_title": "🚗 Renault EV Center — Vervaldata",
         "dead_msg": "Aankomende vervaldata:\n{righe}",
         "auto_start_title": "🔋 Laden gestart",
-        "auto_start_msg": "Laden gestart op {{ now().strftime('%d-%m-%Y %H:%M') }}",
+        "auto_start_msg": "Laden gestart op {ora}",
         "ready_title": "✅ Morgen klaar om te vertrekken",
         "ready_body": "Typische rit van {km} km: accu op {soc}%, {kwh} kWh tekort. Sluit vanavond aan.",
         "ready_body_unk": "Typische rit van {km} km: accu op {soc}%, {kwh} kWh tekort. Controleer of de auto laadt.",
@@ -565,19 +740,44 @@ _NOTIFY_L10N: dict[str, dict[str, str]] = {
         "cc_cost": "💰 Geschatte kosten",
         "cc_h": "u",
         "cc_body": "📍 {zona}\n⚡️ {kwh:.2f} kWh\n🕐 {durata:.2f} u\n📊 {soc0:.0f}% → {soc1:.0f}%\n💰 €{costo:.2f}",
+        "dead_row": "• {nome}: {data} (over {giorni} dagen)",
+        "dead_row_over": "• {nome}: {data} ({giorni} dagen TE LAAT)",
+        "dead_row_today": "• {nome}: {data} (verloopt vandaag)",
+        "dead_row_km_over": "• {nome}: {data} ({km} km overschreden)",
     },
     # croato: solo le chiavi nuove, le altre ricadono su "en" (blocco non tradotto)
     "hr": {
+        "gse_nostop_title": "⚠️ GSE: punjenje se ne može zaustaviti",
+        "gse_nostop_msg": "Kuća {casa} W + wallbox 6 A > {budget} W.\nNaredba za zaustavljanje nije postavljena: punjenje se nastavlja s najmanjom strujom. Zaustavite ga ručno.",
+        "gse_stop_title": "⛔ GSE: punjenje pauzirano",
+        "gse_stop_msg": "Kuća {casa} W + wallbox 6 A > {budget} W.\nNastavlja se u vremenskom prozoru kad je potrošnja niska barem 30 min.",
+        "gse_go_title": "▶️ GSE: punjenje nastavljeno",
+        "gse_go_msg": "Potrošnja ispod praga već 30 minuta.",
+        "scad_conv_title": "🚗 Renault EV Center — Provjerite rokove",
+        "scad_conv_msg": "Ovi su datumi prošli i sada se ponavljaju svake godine:\n{righe}\nAko je neki stvarno istekao, unesite novi datum.",
         "tyre_title": "🛞 Nizak tlak u gumama",
         "tyre_msg": "Gume ispod {soglia} bar:\n{righe}",
         "tyre_fl": "Prednja lijevo", "tyre_fr": "Prednja desno",
         "tyre_rl": "Stražnja lijevo", "tyre_rr": "Stražnja desno",
+        "ready_title": "✅ Auto spreman za sutra",
+        "ready_body": "Tipično putovanje od {km} km: baterija na {soc}%, nedostaje {kwh} kWh. Priključi večeras.",
+        "ready_body_unk": "Tipično putovanje od {km} km: baterija na {soc}%, nedostaje {kwh} kWh. Provjeri puni li se auto.",
+        "ready_now_title": "⚡ Napuni sada",
+        "ready_now_body": "Uskoro krećeš: nedostaje {kwh} kWh (baterija {soc}%). Pokreni punjenje sada.",
+        "dead_row": "• {nome}: {data} (za {giorni} d)",
+        "dead_row_over": "• {nome}: {data} (ISTEKLO prije {giorni} d)",
+        "dead_row_today": "• {nome}: {data} (istječe danas)",
+        "dead_row_km_over": "• {nome}: {data} (prekoračeno za {km} km)",
+        "auto_start_msg": "Punjenje je počelo u {ora}",
     },
 }
 
 # --- nomi di entita', stati e scadenze nella lingua di HA -----------------------
 # Questi testi finiscono in NOMI di entita' e VALORI di stato: HA non li traduce
 # da solo (le label del pannello si, questi no), quindi vanno scelti qui.
+for _lingua, _testi in SMART_L10N.items():
+    _NOTIFY_L10N[_lingua].update(_testi)
+
 _UI_L10N: dict[str, dict[str, str]] = {
     "it": {
         "model": "Renault E-Tech elettrica",
@@ -641,11 +841,6 @@ _UI_L10N: dict[str, dict[str, str]] = {
         "risp_bollo": "Usteda na cestarini vs", "risp_netto": "Neto usteda vs",
         "tipo_nessuna": "Ne puni se", "tipo_casa": "Punjenje kod kuce",
         "tipo_fv": "Solarno punjenje", "tipo_pubblica": "Javno punjenje",
-        "ready_title": "?? Auto spreman za sutra",
-        "ready_body": "Tipi?no putovanje od {km} km: baterija na {soc}%, nedostaje {kwh} kWh. Priklju?i ve?eras.",
-        "ready_body_unk": "Tipi?no putovanje od {km} km: baterija na {soc}%, nedostaje {kwh} kWh. Provjeri puni li se auto.",
-        "ready_now_title": "?? Napuni sada",
-        "ready_now_body": "Uskoro kre?e?: nedostaje {kwh} kWh (baterija {soc}%). Pokreni punjenje sada.",
         "scad_assicurazione": "Osiguranje", "scad_bollo": "Cestarina",
         "scad_revisione": "Tehnicki", "scad_tagliando": "Servis",
         "scad_gomme": "Zamjena guma", "scad_tagliando_annuale": "Godisnji servis (isporuka)",
@@ -660,11 +855,6 @@ _UI_L10N: dict[str, dict[str, str]] = {
         "scad_assicurazione": "Verzekering", "scad_bollo": "Wegenbelasting",
         "scad_revisione": "APK", "scad_tagliando": "Onderhoud",
         "scad_gomme": "Bandenwissel", "scad_tagliando_annuale": "Jaarlijks onderhoud (aflevering)",
-        "ready_title": "✅ Morgen klaar om te vertrekken",
-        "ready_body": "Typische rit van {km} km: accu op {soc}%, {kwh} kWh tekort. Sluit vanavond aan.",
-        "ready_body_unk": "Typische rit van {km} km: accu op {soc}%, {kwh} kWh tekort. Controleer of de auto laadt.",
-        "ready_now_title": "⚡ Nu laden",
-        "ready_now_body": "Je vertrekt binnenkort: {kwh} kWh tekort (accu {soc}%). Start het laden nu.",
     },
 }
 
@@ -691,6 +881,12 @@ def _num_kwh(hass: HomeAssistant, entity_id: str | None) -> float | None:
     if _unit(hass, entity_id).strip().lower() == "wh":
         val /= 1000.0
     return val
+
+
+def _power_w(st) -> float:
+    """Potenza in W qualunque sia l'unità del sensore (W, kW, MW)."""
+    unit = str(st.attributes.get("unit_of_measurement") or "").strip().lower()
+    return _f(st.state) * {"kw": 1000.0, "mw": 1_000_000.0}.get(unit, 1.0)
 
 
 def _txt(hass: HomeAssistant, entity_id: str | None) -> str:
@@ -756,7 +952,7 @@ def tyre_bar(hass: HomeAssistant, entity_id: str | None) -> float | None:
 def _new_cost_meter() -> dict[str, Any]:
     return {"key": "", "value": 0.0, "last": 0.0}
 
-class RenaultMateCoordinator(DataUpdateCoordinator):
+class RenaultMateCoordinator(SmartMixin, DataUpdateCoordinator):
     """Raccoglie i dati dalle entità selezionate e calcola tutto il resto."""
 
     @property
@@ -769,11 +965,16 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         opts = {**entry.data, **entry.options}
         self.entry = entry
-        self.geocode_enabled = bool(opts.get(CONF_GEOCODE_ENABLED, True))
+        # invia posizioni a un servizio esterno: solo se l'utente l'ha acceso
+        self.geocode_enabled = bool(opts.get(CONF_GEOCODE_ENABLED, False))
+        self._geocode_pausa_fino = 0.0  # dopo un errore di Nominatim (time.monotonic)
         self._geocode_lang_done: str | None = None  # ultima lingua geocodificata
         self._geocode_busy = False  # passata di backfill in corso
         # diagnostica (report): ultimo errore classificato, ultimo successo, geocoding
         self.last_error: dict[str, Any] | None = None
+        self._cycle_failed = False           # almeno un passo fallito in questo ciclo
+        self._logged_errors: dict[str, str] = {}  # errori già scritti nel log, per passo
+        self._sess_saved = 0.0               # ultimo salvataggio della sessione di carica
         self.last_success: str | None = None
         self.geocode_stats: dict[str, Any] = {"ok": 0, "fail": 0, "last_kind": None}
         self._geocode_last_ts = 0.0  # throttle richieste Nominatim
@@ -786,7 +987,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         self.price_home_entity = opts.get(CONF_PRICE_HOME_ENTITY) or ""
         self.price_public = _f(opts.get(CONF_PRICE_PUBLIC), 0.45)
         self.price_solar = _f(opts.get(CONF_PRICE_SOLAR), 0.0)
-        self.charging_eff = (_f(opts.get(CONF_CHARGING_EFFICIENCY), DEFAULT_EFFICIENCY) or 90) / 100.0
+        self.charging_eff = (_f(opts.get(CONF_CHARGING_EFFICIENCY)) or DEFAULT_EFFICIENCY * 100) / 100.0
         self.solar_zone = str(opts.get(CONF_SOLAR_ZONE) or "").lower()
         self.zone_prices = _parse_zone_prices(opts.get(CONF_ZONE_PRICES))
         self.fuel_enabled = bool(opts.get(CONF_FUEL_ENABLED, True))
@@ -830,8 +1031,6 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         self._prev_eff_kwh_100 = 0.0
 
         # notifiche / automazioni ricarica
-        self.notify_charge_start = bool(opts.get(CONF_NOTIFY_CHARGE_START, True))
-        self.notify_charge_end = bool(opts.get(CONF_NOTIFY_CHARGE_END, True))
         self.low_soc_threshold = _f(opts.get(CONF_LOW_SOC_THRESHOLD), 25.0)
         self.low_soc_start = str(opts.get(CONF_LOW_SOC_START) or "18:00")
         self.low_soc_end = str(opts.get(CONF_LOW_SOC_END) or "22:00")
@@ -842,6 +1041,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         self.reserve_km = _f(opts.get(CONF_RESERVE_KM), DEFAULT_RESERVE_KM)
         self._dep_stats: dict[int, DayStat] | None = None
         self._dep_ts = 0.0
+        self._init_smart(opts)
         # --- sperimentazione GSE -------------------------------------------------
         self.gse_wpa = max(_f(opts.get(CONF_GSE_WPA), DEFAULT_GSE_WPA), 1.0)
         self.gse_kw_max = _f(opts.get(CONF_GSE_KW_MAX), DEFAULT_GSE_KW_MAX)
@@ -861,6 +1061,23 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         self._last_pos_loc = ""
         self._home_lo_since: float | None = None
         self._home_last: dict[str, Any] = {}
+        self._home_reduced = False       # riduzione casa in corso (tetto attivo)
+        self._last_read: dict[str, Any] = {}  # ultimi SoC/km/autonomia validi
+        self._wpa_amps: float | None = None   # A del ciclo precedente (misura W/A)
+        self._wpa_since: float | None = None  # da quando la misura dice "trifase"
+        self._trifase = False
+        # --- corrente wallbox: proposte del ciclo, scrive solo _apply_amps ------
+        self._amps: dict[str, dict[str, Any]] = {}
+        self._amps_scritti = (0, 0.0)    # ultima corrente scritta: (ampere, quando)
+        # --- stop di carica -----------------------------------------------------
+        self._stop_ts = 0.0              # ultimo stop inviato (0 = nessuno)
+        self._sched_stop = False         # il programma vuole ancora l'auto ferma
+        self._attesa_vuota = False       # avvio rimandato con la spina staccata
+        self._gse_paused = False         # salvato nei contatori: sopravvive al riavvio
+        self._gse_stop_ts = 0.0
+        self._gse_fermata = False        # in questa pausa è già partito uno stop
+        self._attesa_dal = None          # avvio ancora dovuto: pronto a partire da quando
+        self._gse_note_ts = 0.0          # ultima notifica "sospesa"
         self.charge_sched_mode = str(opts.get(CONF_CHARGE_SCHED_MODE) or "orario")
         self.charge_merge = bool(opts.get(CONF_CHARGE_MERGE, True))
         self.charge_start_time = str(opts.get(CONF_CHARGE_START_TIME) or "23:30")
@@ -875,7 +1092,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         self.balance_battery_sensor = opts.get(CONF_BALANCE_BATTERY_SENSOR) or ""
         self.balance_invert_grid = bool(opts.get(CONF_BALANCE_INVERT_GRID, False))
         self.balance_include_battery = bool(opts.get(CONF_BALANCE_INCLUDE_BATTERY, False))
-        self.balance_wpa = max(_f(opts.get(CONF_BALANCE_WPA), 690.0), 100.0)
+        self.balance_wpa = max(_f(opts.get(CONF_BALANCE_WPA), DEFAULT_WPA_LEGACY), 100.0)
         self.balance_battery_soc_sensor = opts.get(CONF_BALANCE_BATTERY_SOC_SENSOR) or ""
         self.battery_priority_min = _f(opts.get(CONF_BATTERY_PRIORITY_MIN), 80.0)
         self._balance_last_change = 0.0
@@ -911,14 +1128,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         }
 
         # --- motore viaggi ------------------------------------------------------
-        self.trip = TripEngine(
-            timeout_minuti=int(_f(opts.get(CONF_TRIP_TIMEOUT), 20)),
-            min_km=TRIP_MIN_KM,
-            min_minutes=TRIP_MIN_MINUTES,
-            capacity_kwh=self.capacity,
-            tz=dt_util.DEFAULT_TIME_ZONE,
-            avg_kmh=_f(opts.get(CONF_AVG_KMH), 30.0) or 30.0,
-        )
+        self.trip = self._new_trip_engine()
 
         # --- stato sessione di ricarica ------------------------------------------
         self.charge_session: dict[str, Any] | None = None
@@ -954,26 +1164,104 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             model=self._ui("model"),
         )
 
+    def _new_trip_engine(self) -> TripEngine:
+        opts = self.opts
+        return TripEngine(
+            timeout_minuti=int(_f(opts.get(CONF_TRIP_TIMEOUT), 20)),
+            min_km=TRIP_MIN_KM,
+            min_minutes=TRIP_MIN_MINUTES,
+            capacity_kwh=self.capacity,
+            tz=dt_util.DEFAULT_TIME_ZONE,
+            avg_kmh=_f(opts.get(CONF_AVG_KMH), 30.0) or 30.0,
+        )
+
+    @staticmethod
+    def _annual_deadlines(scad: dict) -> list[tuple[str, date]]:
+        """Le versioni fino alla 1.2 ignoravano l'anno: bollo e assicurazione con una data
+        passata si ripetevano ogni anno. Restano ricorrenti (MM-GG) invece di risultare
+        scaduti. La revisione non è annuale: una data passata va mostrata com'è."""
+        today = dt_util.now().date()
+        fatte = []
+        for k in ("bollo", "assicurazione"):
+            try:
+                d = date.fromisoformat(str(scad.get(k) or "").strip())
+            except ValueError:
+                continue
+            if d < today:
+                scad[k] = "%02d-%02d" % (d.month, d.day)
+                fatte.append((k, d))
+        return fatte
+
+    def _convert_deadlines(self, scad: dict) -> None:
+        """Conversione con avviso: una data davvero scaduta va corretta dall'utente."""
+        fatte = self._annual_deadlines(scad)
+        if not fatte:
+            return
+        from homeassistant.components import persistent_notification
+
+        righe = "\n".join(f"• {self._ui('scad_' + k)}: {d.isoformat()}" for k, d in fatte)
+        persistent_notification.async_create(
+            self.hass, self._tr("scad_conv_msg", righe=righe), self._tr("scad_conv_title"),
+            f"renault_ev_center_scadenze_{self.entry.entry_id}")
+
+    def _init_deadlines(self) -> None:
+        scad = self.store.data.setdefault("scadenze", {})
+        migr = self.store.data.setdefault("migrations", {})
+        before = (dict(scad), dict(migr))
+        # una volta sola, e solo sui valori già salvati da una versione precedente
+        if not migr.get("scadenze_anno"):
+            self._convert_deadlines(scad)
+            migr["scadenze_anno"] = True
+        # una data cambiata in Configura vale come rinnovo; altrimenti resta
+        # quella salvata (es. rinnovata dal pannello)
+        config = {"assicurazione": self.scad_assicurazione, "bollo": self.scad_bollo,
+                  "revisione": self.scad_revisione, "tagliando_data": self.tagliando_data}
+        seen = migr.get("scad_cfg")
+        for k, v in config.items():
+            # chiave vuota = scadenza cancellata col servizio: non si ripristina
+            if v and (k not in scad or (isinstance(seen, dict) and v != seen.get(k))):
+                scad[k] = v
+        migr["scad_cfg"] = config
+        if (scad, migr) != before and any(scad.values()):
+            self.store.save()
+
+    def _fix_types(self) -> bool:
+        """Riporta in italiano i tipi salvati tradotti (ricariche, anche i pezzi fusi, e interventi)."""
+        ricariche = self.store.data.get("charges") or []
+        ricariche = [*ricariche, *(p for c in ricariche for p in c.get("_split_parts") or [])]
+        cambiati = False
+        for records, alias in ((ricariche, ALIAS_RICARICA),
+                               (self.store.data.get("maintenance") or [], ALIAS_INTERVENTO)):
+            for r in records:
+                nuovo = _tipo_it(r.get("tipo"), alias)
+                if nuovo != r.get("tipo"):
+                    r["tipo"] = nuovo
+                    cambiati = True
+        return cambiati
+
     # ------------------------------------------------------------------- store
     async def async_load_store(self) -> None:
         await self.store.async_load()
-        counters = self.store.data["counters"]
-        # scadenze dinamiche: inizializza dal config la prima volta
-        scad = self.store.data.setdefault("scadenze", {})
-        if not scad.get("assicurazione") and self.scad_assicurazione:
-            scad["assicurazione"] = self.scad_assicurazione
-        if not scad.get("bollo") and self.scad_bollo:
-            scad["bollo"] = self.scad_bollo
-        if not scad.get("revisione") and self.scad_revisione:
-            scad["revisione"] = self.scad_revisione
-        if not scad.get("tagliando_data") and self.tagliando_data:
-            scad["tagliando_data"] = self.tagliando_data
+        if self._fix_types():
+            self.store.save()
+        # scadenze dinamiche: dal config la prima volta, poi a ogni modifica
+        self._init_deadlines()
+        scad = self.store.data["scadenze"]
         if not scad.get("tagliando_mode"):
             scad["tagliando_mode"] = self.tagliando_mode
         # P1-2: save atomico allo shutdown
         self.entry.async_on_unload(
             self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._async_save_on_stop)
         )
+        self._load_counters()
+
+    def _load_counters(self) -> None:
+        """Meter, viaggio e valori derivati dai contatori dello store (avvio e import)."""
+        counters = self.store.data["counters"]
+        self._gse_paused = bool(counters.get("gse_paused"))
+        self._home_reduced = bool(counters.get("home_reduced"))
+        last = counters.get("last_valid")
+        self._last_read = dict(last) if isinstance(last, dict) else {}
         for p in PERIODS:
             self.km_meters[p] = PeriodMeter.from_dict(counters.get(f"km_{p}"))
             self.wb_meters[p] = DeltaMeter.from_dict(counters.get(f"wb_{p}"), "up")
@@ -1007,22 +1295,28 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             self._vamp_ref_ts = _vts
             self._vamp_ref_odo = _f(_vamp_ref.get("odo"), None)
 
+    def _counters_snapshot(self) -> dict[str, Any]:
+        """Contatori nella forma salvata nello store (periodico e allo shutdown)."""
+        c: dict[str, Any] = {"cost_total": round(self.cost_total, 4),
+                             "trip": self.trip.dump(), "today_rec": self.today_rec,
+                             "last_valid": self._last_read,
+                             "vamp_ref": {"batt": self._vamp_ref_batt,
+                                          "ts": self._vamp_ref_ts,
+                                          "odo": self._vamp_ref_odo}}
+        for p in PERIODS:
+            c[f"km_{p}"] = self.km_meters[p].to_dict()
+            c[f"wb_{p}"] = self.wb_meters[p].to_dict()
+            c[f"cost_{p}"] = self.cost_meters[p]
+            c[f"kwh_{p}_up"] = self.kwh_meters[p]["up"].to_dict()
+            c[f"kwh_{p}_down"] = self.kwh_meters[p]["down"].to_dict()
+        c["pct_up"] = self.pct_daily["up"].to_dict()
+        c["pct_down"] = self.pct_daily["down"].to_dict()
+        return c
+
     async def _async_save_on_stop(self, event) -> None:  # noqa: ARG002
         # salvataggio atomico sincrono allo shutdown
         try:
-            c: dict[str, Any] = {"cost_total": round(self.cost_total, 4),
-                                 "trip": self.trip.dump(), "today_rec": self.today_rec,
-                                 "vamp_ref": {"batt": self._vamp_ref_batt,
-                                              "ts": self._vamp_ref_ts,
-                                              "odo": self._vamp_ref_odo}}
-            for p in PERIODS:
-                c[f"km_{p}"] = self.km_meters[p].to_dict()
-                c[f"wb_{p}"] = self.wb_meters[p].to_dict()
-                c[f"cost_{p}"] = self.cost_meters[p]
-                c[f"kwh_{p}_up"] = self.kwh_meters[p]["up"].to_dict()
-                c[f"kwh_{p}_down"] = self.kwh_meters[p]["down"].to_dict()
-            c["pct_up"] = self.pct_daily["up"].to_dict()
-            c["pct_down"] = self.pct_daily["down"].to_dict()
+            c = self._counters_snapshot()
             self.store.data.setdefault("counters", {}).update(c)
             # stessa forma di store.save(): annidare counters, non appiattirli
             await self.store.save_now()
@@ -1042,19 +1336,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         if force:
             self._last_inputs = None
         self._last_save = now
-        c: dict[str, Any] = {"cost_total": round(self.cost_total, 4),
-                             "trip": self.trip.dump(), "today_rec": self.today_rec,
-                             "vamp_ref": {"batt": self._vamp_ref_batt,
-                                          "ts": self._vamp_ref_ts,
-                                          "odo": self._vamp_ref_odo}}
-        for p in PERIODS:
-            c[f"km_{p}"] = self.km_meters[p].to_dict()
-            c[f"wb_{p}"] = self.wb_meters[p].to_dict()
-            c[f"cost_{p}"] = self.cost_meters[p]
-            c[f"kwh_{p}_up"] = self.kwh_meters[p]["up"].to_dict()
-            c[f"kwh_{p}_down"] = self.kwh_meters[p]["down"].to_dict()
-        c["pct_up"] = self.pct_daily["up"].to_dict()
-        c["pct_down"] = self.pct_daily["down"].to_dict()
+        c = self._counters_snapshot()
         self.store.data.setdefault("counters", {}).update(c)
         self.store.save()
 
@@ -1068,10 +1350,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         if entity_id:
             st = self.hass.states.get(entity_id)
             if st is not None and st.state not in (STATE_UNKNOWN, STATE_UNAVAILABLE):
-                try:
-                    return float(st.state)
-                except (TypeError, ValueError):
-                    pass
+                return _f(st.state, fallback)
         return fallback
 
     def _setting_opt(self, key: str, fallback: str) -> str:
@@ -1102,7 +1381,8 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
 
     def _apply_number_settings(self) -> None:
         self.capacity = self._setting_num("capacity", self._cfg_capacity) or self._cfg_capacity
-        self.target_soc = self._setting_num("target", self._cfg_target_soc)
+        # "porta al 100%" vale come obiettivo per tutti finché dura
+        self.target_soc = 100.0 if self._ov_pieno() else self._setting_num("target", self._cfg_target_soc)
         self.price_home = self._setting_num("price_home", self._cfg_price_home)
         self.price_public = self._setting_num("price_public", self._cfg_price_public)
         self.price_solar = self._setting_num("price_solar", self._cfg_price_solar)
@@ -1315,6 +1595,8 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 v = _f(st.state, -1.0)
                 if 0 <= v <= 10:
                     return v
+        if self._bands_on():
+            return self._band_price(dt_util.now())
         return self.price_home
 
     def _price_for_zone(self, zone: str) -> float:
@@ -1346,23 +1628,33 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
 
     def _wb_finished(self) -> bool:
         """True se la wallbox segnala ricarica finita/ferma (chiude anche a spina inserita)."""
+        return self._wb_status() in WALLBOX_FINISHED_STATES
+
+    def _wb_status(self) -> str:
+        """Stato della wallbox normalizzato: "No Vehicle" e "no-vehicle" → "no_vehicle"."""
         ent = self.opts.get(CONF_WB_STATE)
-        if not ent:
-            return False
-        v = (_txt(self.hass, ent) or "").lower()
-        if not v or v in (STATE_UNKNOWN, STATE_UNAVAILABLE):
-            return False
-        if v in WALLBOX_CHARGING_STATES:
-            return False
-        return any(tok in v for tok in WALLBOX_FINISHED_TOKENS)
+        v = (_txt(self.hass, ent) or "").strip().lower() if ent else ""
+        return re.sub(r"[\s,\-]+", "_", v)
+
+    def _resume_expected(self, battery: float, odometer: float) -> bool:
+        """Wallbox in pausa, auto ferma e collegata, obiettivo non ancora raggiunto."""
+        return (self._wb_status() in WALLBOX_PAUSED_STATES
+                and self._plug_connected() is not False
+                and odometer <= _f(self.charge_session.get("odometro_inizio")) + 0.5
+                and battery < self.target_soc
+                # fermata dal programma: non riparte, vale la chiusura normale
+                and (self._gse_paused or not self._sched_stop))
+
+    def _wb_eroga(self) -> bool:
+        """La wallbox sta erogando (stato o potenza), qualunque cosa dica l'auto."""
+        return self._wb_status() in WALLBOX_CHARGING_STATES or self._wb_power_kw() > 0.2
 
     def _wb_counter(self) -> float | None:
         """Contatore energia wallbox in kWh: prima la sessione, poi il totale."""
-        for key in (CONF_WB_SESSION_ENERGY, CONF_WB_TOTAL_ENERGY):
-            v = _num_kwh(self.hass, self.opts.get(key))
-            if v is not None:
-                return v
-        return None
+        # UNA sola fonte: se la sessione è mappata ma indisponibile si torna None,
+        # mai il totale (sono grandezze diverse, la differenza non ha senso)
+        ent = self.opts.get(CONF_WB_SESSION_ENERGY) or self.opts.get(CONF_WB_TOTAL_ENERGY)
+        return _num_kwh(self.hass, ent)
 
     def _wb_total_counter(self) -> float | None:
         """Contatore energia TOTALE wallbox (indipendente dalla sessione)."""
@@ -1384,7 +1676,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         st = self.hass.states.get(ent)
         if st is None or st.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
             return 0.0
-        v = _f(st.state)
+        v = _power_w(st)
         return -v if self.balance_invert_grid else v
 
     def _battery_discharge_w(self) -> float:
@@ -1395,7 +1687,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         st = self.hass.states.get(ent)
         if st is None or st.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
             return 0.0
-        return max(_f(st.state), 0.0)
+        return max(_power_w(st), 0.0)
 
     def _compute_heavy(self, trips, charges, daily, today_key, keys, now):
         """Calcoli pesanti O(n) eseguiti fuori dall'event loop."""
@@ -1463,31 +1755,74 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
     # -------------------------------------------------------------------- tick
 
     async def _async_update_data(self) -> dict[str, Any]:
+        self._cycle_failed = False
         try:
             data = await self._async_update_data_inner()
         except UpdateFailed:
             raise
         except Exception as err:  # noqa: BLE001
-            self.last_error = {
-                "stage": "update",
-                "kind": classify_error(err),
-                "when": dt_util.utcnow().isoformat(),
-                "message": str(err)[:200],
-            }
+            self._step_failed("update", err)
             if self.data:
-                _LOGGER.warning("Update fallito, uso dati precedenti: %s", err, exc_info=True)
                 return self.data
             raise UpdateFailed(f"Aggiornamento Renault EV Center fallito: {err}") from err
+        self._logged_errors.pop("update", None)
+        if not self._cycle_failed:
+            self.last_error = None
         # eco polling: intervallo breve se auto attiva (viaggio/ricarica), lungo se ferma
         self.last_success = dt_util.utcnow().isoformat()
         self.update_interval = timedelta(seconds=self._eco_interval(data))
         return data
 
+    def _step_failed(self, nome: str, err: Exception) -> None:
+        """Registra l'errore di un passo; nel log una volta sola finché si ripete."""
+        if not self._cycle_failed:  # resta il primo del ciclo
+            self._cycle_failed = True
+            self.last_error = {
+                "stage": nome,
+                "kind": classify_error(err),
+                "when": dt_util.utcnow().isoformat(),
+                "message": str(err)[:200],
+            }
+        # il prossimo ciclo rifà il giro completo (niente early-exit)
+        self._last_inputs = None
+        firma = type(err).__name__
+        if self._logged_errors.get(nome) == firma:
+            _LOGGER.debug("Passo '%s' ancora in errore: %s", nome, err)
+            return
+        self._logged_errors[nome] = firma
+        _LOGGER.error("Passo '%s' fallito: %s", nome, err, exc_info=err)
+
+    async def _run_step(self, nome: str, passo) -> None:
+        """Un passo asincrono che fallisce non deve impedire i successivi."""
+        try:
+            await passo
+        except Exception as err:  # noqa: BLE001
+            self._step_failed(nome, err)
+        else:
+            self._logged_errors.pop(nome, None)
+
+    def _try_step(self, nome: str, func, *args: Any) -> Any:
+        """Come _run_step per i passi sincroni; None se il passo fallisce."""
+        try:
+            out = func(*args)
+        except Exception as err:  # noqa: BLE001
+            self._step_failed(nome, err)
+            return None
+        self._logged_errors.pop(nome, None)
+        return out
+
     def _eco_interval(self, data: dict[str, Any]) -> int:
         """Polling intelligente: rapido quando attiva, lento quando ferma."""
         base = int(_f(self.opts.get(CONF_POLL_INTERVAL), 30)) or 30
         active = bool((data.get("trip") or {}).get("active")) or self.charge_session is not None
-        return max(base, 15) if active else max(base * 4, 120)
+        if active:
+            return max(base, 15)
+        idle = max(base * 4, 120)
+        # col programma clima attivo non si deve saltare la sua finestra
+        clima = (self.store.data.get("schedule") or {}).get("clima")
+        if isinstance(clima, dict) and clima.get("attivo"):
+            idle = min(idle, (CLIMA_WINDOW_MIN - 5) * 60)
+        return idle
 
     def source_status(self) -> list[dict[str, Any]]:
         """Stato delle entità sorgente Renault (per diagnostica/report).
@@ -1539,15 +1874,29 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         # debounced dal coordinator: evita raffiche di aggiornamenti
         await self.async_request_refresh()
 
+    def _last_valid(self, key: str, entity_id: str | None) -> float:
+        """Valore della sorgente; se è indisponibile, l'ultimo valido pubblicato."""
+        st = self.hass.states.get(entity_id) if entity_id else None
+        if st is not None and st.state not in (STATE_UNKNOWN, STATE_UNAVAILABLE):
+            val = _f(st.state, None)
+            if val is not None:
+                self._last_read[key] = {"e": entity_id, "v": val}
+                return val
+        # salvato nei contatori: vale anche dopo un riavvio col cloud giù
+        last = self._last_read.get(key)
+        if isinstance(last, dict) and last.get("e") == entity_id:
+            return _f(last.get("v"), 0.0)
+        return 0.0
+
     async def _async_update_data_inner(self) -> dict[str, Any]:
         hass = self.hass
         now = dt_util.now()
         keys = period_keys(now)
         o = self.opts
 
-        odometer = _num(hass, o.get(CONF_ODOMETER))
-        battery = _num(hass, o.get(CONF_BATTERY_LEVEL))
-        rng = _num(hass, o.get(CONF_RANGE))
+        odometer = self._last_valid("odometer", o.get(CONF_ODOMETER))
+        battery = self._last_valid("battery", o.get(CONF_BATTERY_LEVEL))
+        rng = self._last_valid("range", o.get(CONF_RANGE))
         charging_raw = _txt(hass, o.get(CONF_CHARGING_ENTITY))
         plug = _txt(hass, o.get(CONF_PLUG_ENTITY)).lower()
         location = (_txt(hass, o.get(CONF_LOCATION_ENTITY)) or "").lower()
@@ -1583,7 +1932,9 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             # identici non giravano mai -> notifiche perse.
             now.strftime("%Y-%m-%dT%H"),
         )
-        if self._last_inputs == _curr_inputs and not self.trip.active and not self.charge_session and self.data:
+        # wallbox che eroga con la flag auto in ritardo: GSE, casa e solare devono girare
+        eroga = wb_enabled and (wb_state in WALLBOX_CHARGING_STATES or wb_power > 0.2)
+        if self._last_inputs == _curr_inputs and not eroga and not self.trip.active and not self.charge_session and self.data:
             # early-exit: MANCAVA persist() -> con auto ferma nessun input cambia,
             # il file restava fermo all'ultimo salvataggio (15 min prima) e un
             # riavvio di HA ripristinava contatori vecchi (14% -> 11%).
@@ -1592,8 +1943,10 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             # 23:05) l'azione si perdeva per tutta l'ora. Queste due sono
             # idempotenti (contatori sched_start_*/last_summary), quindi si
             # rieseguono anche quando il resto del ciclo viene saltato.
-            await self._handle_charge_events({}, self.data, now)
-            await self._check_daily_summary(now)
+            self._amps = {}  # un avvio anche da qui chiede i 6 A (vedi _press_start)
+            await self._run_step("carica", self._handle_charge_events({}, self.data, now))
+            await self._run_step("corrente", self._apply_amps())
+            await self._run_step("riepilogo", self._check_daily_summary(now))
             self.persist()
             return self.data
         self._last_inputs = _curr_inputs
@@ -1628,11 +1981,13 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 allow=wb_enabled and plug_ours and wb_state in WALLBOX_CHARGING_STATES,
                 max_delta=30.0,
             )
-            self.kwh_meters[p]["up"].tick(keys[p], avail_kwh, allow=True, max_delta=self.capacity * 0.35)
-            self.kwh_meters[p]["down"].tick(keys[p], avail_kwh, allow=True, max_delta=self.capacity * 0.35)
-        self.pct_daily["up"].tick(keys["daily"], battery if 0 <= battery <= 100 else None,
+            # battery 0 = mai letta: None non muove il contatore
+            _kwh_now = avail_kwh if battery > 0 else None
+            self.kwh_meters[p]["up"].tick(keys[p], _kwh_now, allow=True, max_delta=self.capacity * 0.35)
+            self.kwh_meters[p]["down"].tick(keys[p], _kwh_now, allow=True, max_delta=self.capacity * 0.35)
+        self.pct_daily["up"].tick(keys["daily"], battery if 0 < battery <= 100 else None,
                                   allow=True, max_delta=25.0)
-        self.pct_daily["down"].tick(keys["daily"], battery if 0 <= battery <= 100 else None,
+        self.pct_daily["down"].tick(keys["daily"], battery if 0 < battery <= 100 else None,
                                     allow=True, max_delta=25.0)
 
         # --- temperatura esterna (opzionale) --------------------------------------
@@ -1716,7 +2071,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 if closed_trip is not None:
                     self._enrich_trip(closed_trip)
                     self.store.data["trips"].append(closed_trip)
-                    self._queue_geocode(closed_trip)
+                    self._try_step("geocoding", self._queue_geocode, closed_trip)
 
         # --- sessione di ricarica -------------------------------------------------
         # prima di tutto: se HA è stato riavviato a ricarica in corso, riprendi la
@@ -1736,7 +2091,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                     self._enrich_trip(chiuso_verifica)
                     chiuso_verifica["verifica"] = "chiuso anticipato: auto collegata alla carica"
                     self.store.data["trips"].append(chiuso_verifica)
-                    self._queue_geocode(chiuso_verifica)
+                    self._try_step("geocoding", self._queue_geocode, chiuso_verifica)
                     closed_trip = chiuso_verifica
             if self.charge_session is None:
                 # la zona si fissa all'AVVIO: se il tracker è in ritardo (auto offline)
@@ -1836,7 +2191,14 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             # - spina dentro + wallbox in pausa/load-balancing → NON chiudere (guard);
             # - wallbox "finita/ferma" → chiudi anche a spina inserita (colonnine pubbliche,
             #   dove la spina resta dentro o lo stato non è affidabile).
-            if self._wb_finished() or self._plug_connected() is not True:
+            if self._wb_power_kw() <= 0.2:
+                # fermi senza energia: alla ripresa il primo campione non copre la pausa
+                self.charge_session["ts_last"] = time.time()
+            if self._resume_expected(battery, odometer):
+                # pausa (es. limite di potenza) che ripartirà: stessa ricarica
+                self._charge_off_polls = 0
+                self._charge_idle_since = 0.0
+            elif self._wb_finished() or self._plug_connected() is not True:
                 self._charge_off_polls += 1
                 if self._charge_off_polls >= 2:
                     finished_charge = self._finalize_charge(location, battery)
@@ -1881,7 +2243,11 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         # il record si chiude al riavvio successivo invece di sparire
         self.store.data["charge_session"] = (dict(self.charge_session)
                                              if self.charge_session else None)
-        if self.charge_session:
+        # l'archivio si riscrive tutto: in carica basta ogni 5 minuti (avvio subito,
+        # fine sessione in _finalize_charge, unload/stop con save_now)
+        if self.charge_session and (started_charge
+                                    or time.time() - self._sess_saved >= SESSION_SAVE_S):
+            self._sess_saved = time.time()
             self.store.save()
 
         # --- storico giornaliero ---------------------------------------------------
@@ -1923,7 +2289,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                               "soc_start": None, "soc_end": None, "vamp": 0.0}
         # riferimento reale (SoC dall'app Renault): massimo della giornata NON in carica.
         # Il massimo evita che un riavvio di HA a metà giornata sposti la baseline per errore.
-        if not charging:
+        if not charging and battery > 0:
             _soc_rif = round(_f(battery), 1)
             if self.today_rec.get("soc_start") is None or _soc_rif > self.today_rec["soc_start"]:
                 self.today_rec["soc_start"] = _soc_rif
@@ -1981,10 +2347,10 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             # primo tick dopo il cambio mese: congela il mese appena chiuso
             arch_mese[prev_mese] = round(_f(self.km_meters["monthly"].last), 1)
 
-        self.persist()
+        self._try_step("salvataggio", self.persist)
 
         # statistiche di partenza: i viaggi/ordini non cambiano piu' spesso di cosi'
-        self._refresh_departures()
+        self._try_step("partenze", self._refresh_departures)
 
         # --- stime ricarica ---------------------------------------------------------
         # target unico: l'obiettivo generale (number.*_obiettivo_ricarica)
@@ -2072,7 +2438,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             # con 10000 km: quei km non sono tuoi, il costo termico va sui tuoi).
             _base0 = _f(self.store.data.get("install", {}).get("odometer"))
             # 0 = dall'inizio vita auto (tutti i km); 1 = sentinel installazione; >=100 = baseline manuale
-            if _f(self.store.data.get("install", {}).get("mode")) == "birth":
+            if self.store.data.get("install", {}).get("mode") == "birth":
                 km_tot = odometer if _base0 == 0 else max(0.0, odometer - _base0)
             elif 100 <= _base0 < odometer:
                 km_tot = odometer - _base0
@@ -2200,7 +2566,9 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             if _base_ok:
                 km_i = odometer if _birth else (odometer - _odo_base)
                 termica_i = km_i * litri_100 * _prezzo_of(lambda d: True) / 100.0
-                elettrica_i = _f(savings.get("elettrico_totale"))  # solo ricariche registrate
+                # dal giorno d'installazione contano solo le ricariche registrate: quelle dichiarate
+                # (pre_eur) sono di prima. In modo "birth" invece i km sono tutti, e valgono anche loro
+                elettrica_i = _f(savings.get("elettrico_totale")) if _birth else ric_reg
                 savings["da_installazione"] = {
                     "km": round(km_i, 1),
                     "termica": round(termica_i, 2),
@@ -2242,7 +2610,9 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         # --- tagliandi --------------------------------------------------------------------------
         manutenzioni = self.store.data.get("maintenance", [])
         costo_tagliandi = round(sum(_f(m.get("costo")) for m in manutenzioni), 2)
-        ultimo_tag_km = max((_f(m.get("km")) for m in manutenzioni), default=0.0)
+        # solo i tagliandi: gomme e riparazioni non spostano il prossimo
+        ultimo_tag_km = max((_f(m.get("km")) for m in manutenzioni
+                             if "tagliando" in str(m.get("tipo") or "tagliando").lower()), default=0.0)
         prossimo_tag_km = ultimo_tag_km + self.tagliando_intervallo if ultimo_tag_km else self.tagliando_intervallo
 
         # kWh per 1% di batteria (con SOH ufficiale)
@@ -2257,7 +2627,18 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             kwh_caricati_anno = sum(
                 _f(c.get("kwh")) for c in charges if str(c.get("data", ""))[:4] == str(now.year)
             )
-            co2_termica = odometer * self.co2_thermal_gkm / 1000.0
+            # stessi km da cui partono le ricariche: dall'attivazione, come i risparmi.
+            # Con "tutti i km" valgono anche i kWh dichiarati prima dell'installazione
+            _inst = self.store.data.get("install", {})
+            _base0 = _f(_inst.get("odometer"))
+            if _inst.get("mode") == "birth" and _base0 == 0:
+                km_co2 = odometer
+                kwh_caricati_tot += _f(self.opts.get(CONF_PRE_KWH), 0.0)
+            elif _base0 >= 100 and odometer > _base0:
+                km_co2 = odometer - _base0
+            else:
+                km_co2 = sum(_f(t.get("km")) for t in trips)
+            co2_termica = km_co2 * self.co2_thermal_gkm / 1000.0
             co2_ev = kwh_caricati_tot * self.co2_grid_gkwh / 1000.0
             km_anno = sum(
                 _f(t.get("km")) for t in trips if str(t.get("data", ""))[:4] == str(now.year)
@@ -2272,123 +2653,10 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 ),
             }
 
-        # --- scadenze (dinamiche da store: assicurazione/bollo/revisione/tagliando) ------------
-        scadenze: list[dict[str, Any]] = []
-        if self.scadenze_enabled or self.maint_enabled:
-            from datetime import date as _date
-            oggi_d = now.date()
-            scad_cfg = self.store.data.setdefault("scadenze", {})
-            coppie = [
-                ("assicurazione", scad_cfg.get("assicurazione") or self.scad_assicurazione),
-                ("bollo", scad_cfg.get("bollo") or self.scad_bollo),
-                ("revisione", scad_cfg.get("revisione") or self.scad_revisione),
-            ]
-            for key, raw in coppie:
-                raw = str(raw or "").strip()
-                if not raw:
-                    continue
-                prossima = None
-                try:
-                    d0 = _date.fromisoformat(raw)
-                    prossima = _date(oggi_d.year, d0.month, d0.day)
-                except ValueError:
-                    pass
-                if prossima is None:
-                    try:
-                        parts = raw.split("-")
-                        if len(parts) == 2:
-                            prossima = _date(oggi_d.year, int(parts[0]), int(parts[1]))
-                    except (ValueError, TypeError):
-                        continue
-                if prossima is None:
-                    continue
-                if prossima < oggi_d:
-                    try:
-                        prossima = _date(oggi_d.year + 1, prossima.month, prossima.day)
-                    except ValueError:
-                        continue
-                scadenze.append({"key": key, "nome": self._ui(f"scad_{key}"),
-                                 "data": prossima.isoformat(),
-                                 "giorni": (prossima - oggi_d).days})
-
-            # tagliando / cambio gomme: scadenza per km e/o data
-            # km/giorno: media REALE dall'installazione. Il km dell'anno solare
-            # crolla nei primi giorni d'uso (4 giorni attivi ~ 0,4 km/giorno) e
-            # gonfiava i giorni a valori assurdi (93589 gg).
-            _inst = self.store.data.get("install") or {}
-            _km_giorno = 0.0
-            try:
-                _gg_attivi = (oggi_d - _date.fromisoformat(str(_inst.get("date"))[:10])).days
-            except ValueError:
-                _gg_attivi = 0
-            if _gg_attivi > 0:
-                _fatti = odometer - _f(_inst.get("odometer"))
-                if _fatti > 0:
-                    _km_giorno = _fatti / _gg_attivi
-            km_giorno = _km_giorno or 15000.0 / 365.0  # senza storico: 15000 km/anno
-            manutenzioni = self.store.data.get("maintenance", [])
-
-            def _due(label: str, key: str, interval_km: float, last_change: bool = False) -> None:
-                """Calcola la scadenza per km (+ eventuale data).
-
-                `last_change=True` (gomme): il valore salvato è il km dell'**ultimo cambio**,
-                quindi l'obiettivo è `ultimo + intervallo`.
-                `last_change=False` (tagliando): il valore salvato è già l'obiettivo in km.
-                """
-                recs = [m for m in manutenzioni if key in str(m.get("tipo", "")).lower()]
-                last = max(recs, key=lambda m: (str(m.get("data", "")), m.get("id", 0)), default=None)
-                last_km = _f(last.get("km")) if last else 0.0
-                kmv = scad_cfg.get(f"{key}_km")
-                if kmv is None:
-                    # nessun km di partenza noto: NON si inventa dall'odometro,
-                    # semplicemente la scadenza a km non esiste (il pannello
-                    # mostra "nessuna scadenza" finche' non viene impostata)
-                    kmv = last_km + interval_km if last_km > 0 else 0.0
-                elif last_change:
-                    # ultimo cambio dichiarato → obiettivo = ultimo + intervallo
-                    kmv = _f(kmv) + interval_km
-                if kmv:
-                    target = _f(kmv)
-                    mancanti = target - odometer
-                    scadenze.append({"key": key, "nome": self._ui(f"scad_{key}"),
-                                     "km": round(mancanti, 0),
-                                     "data": f"{target:.0f} km",
-                                     "giorni": max(int(mancanti / km_giorno), 0)})
-                dv = str(scad_cfg.get(f"{key}_data") or "").strip()
-                if dv:
-                    try:
-                        td = _date.fromisoformat(dv)
-                        scadenze.append({"key": key, "nome": self._ui(f"scad_{key}"),
-                                         "data": td.isoformat(),
-                                         "giorni": max((td - oggi_d).days, 0)})
-                    except ValueError:
-                        pass
-
-            _due("Tagliando", "tagliando", self.tagliando_intervallo)
-            # gomme: il valore impostato è l'ULTIMO CAMBIO → obiettivo = ultimo + intervallo
-            _due("Cambio gomme", "gomme", self.tyre_interval, last_change=True)
-            # tagliando annuale conteggiato dalla data di consegna dell'auto
-            if self.purchase_date:
-                try:
-                    pd = _date.fromisoformat(str(self.purchase_date)[:10])
-                    anniv = pd.replace(year=pd.year + (oggi_d.year - pd.year))
-                    if anniv < oggi_d:
-                        anniv = pd.replace(year=pd.year + (oggi_d.year - pd.year) + 1)
-                    scadenze.append({"key": "tagliando", "nome": self._ui("scad_tagliando_annuale"),
-                                     "data": anniv.isoformat(),
-                                     "giorni": (anniv - oggi_d).days})
-                except ValueError:
-                    pass
-            # se ci sono ENTRAMBI i tagliandi (km e consegna) tengo solo quello della consegna:
-            # erano due voci per la stessa cosa e la prima restava a 0 giorni
-            ha_km = any(s.get("key") == "tagliando" and "km" in s for s in scadenze)
-            ha_consegna = any(s.get("key") == "tagliando" and "km" not in s for s in scadenze)
-            if ha_km and ha_consegna:
-                scadenze = [s for s in scadenze if not (s.get("key") == "tagliando" and "km" in s)]
-            scadenze.sort(key=lambda s: s["giorni"])
-            await self._check_notifications(scadenze, now)
-
-        await self._check_daily_summary(now)
+        # --- scadenze: un dato guasto non deve fermare i passi di sicurezza ----------
+        scadenze = self._try_step("scadenze", self._build_scadenze, odometer, now)
+        if scadenze is None:
+            scadenze = list((self.data or {}).get("scadenze") or [])
 
         zone_routes = heavy["zone_routes"]
         zone_best = heavy["zone_best"]
@@ -2417,13 +2685,6 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             _charge_split(c)[0] for c in charges
             if str(c.get("data", ""))[:7] == keys["monthly"]
         ), 2)
-
-        def _week_key(d: str) -> str:
-            try:
-                iso = datetime.strptime(d, "%Y-%m-%d").isocalendar()
-                return "%s-W%02d" % (iso[0], iso[1])
-            except (ValueError, TypeError):
-                return ""
 
         yday = (now - timedelta(days=1)).strftime("%Y-%m-%d")
 
@@ -2640,7 +2901,8 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             "target_soc": target,
             # capacità EFFETTIVA (SOH): 1% = 0,564 kWh, come kwh_per_1pct —
             # con la nominale (0,6) questa entità smentiva quella a fianco
-            "battery_kwh": round(battery * self._eff_capacity() / 100.0, 2),
+            # SoC mai letto: sconosciuto, non "0 kWh"
+            "battery_kwh": round(battery * self._eff_capacity() / 100.0, 2) if battery > 0 else None,
             "eff_km_per_kwh": eff_km_kwh,
             "eff_kwh_100km": eff_kwh_100,
             "km": {p: {**self.km_meters[p].to_dict(), "value": self._km_shown(p)}
@@ -2736,7 +2998,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             "fv_mese": fv_mese,
             "percorrenza": percorrenza,
             "assicurazione": {
-                "data": self.store.data.get("scadenze", {}).get("assicurazione", ""),
+                "data": self._insurance_date(now),
                 "costo": self.assicurazione_costo,
             },
             "events": {
@@ -2746,24 +3008,160 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 "charge_finished": finished_charge,
             },
         }
-        self._maybe_backfill_geocode()
-        await self._handle_charge_events(data["events"], data, now)
-        await self._balance_solar(data, wb_state)
-        await self._home_balance(wb_state)
-        await self._apply_gse(wb_state, bool(data.get("charging")), data.get("battery", 100.0))
+        # --- prima la sicurezza elettrica; la GSE scrive per ultima la corrente ----
+        self._amps = {}  # ogni regola propone, scrive solo _apply_amps
+        await self._run_step("carica", self._handle_charge_events(data["events"], data, now))
+        await self._run_step("solare", self._balance_solar(data, wb_state))
+        await self._run_step("casa", self._home_balance(wb_state))
+        await self._run_step("gse", self._apply_gse(
+            bool(data.get("charging")), data.get("battery", 100.0)))
+        await self._run_step("corrente", self._apply_amps())
         data["balance"] = dict(self.store.data.get("counters", {}).get("balance_last", {}))
         data["home_balance"] = dict(self._home_last)
-        # cronologia posizione (timeline nel pannello): registra i cambi di zona
-        _loc = str(data.get("location") or "")
-        if _loc and _loc != self._last_pos_loc:
-            hist = self.store.data.setdefault("pos_history", [])
-            hist.append({"ts": datetime.now().isoformat(timespec="seconds"),
-                         "loc": self._zone_label(_loc)})
-            del hist[:-200]
-            self._last_pos_loc = _loc
-            self.persist(force=True)
+        # --- poi notifiche e accessori: ognuno isolato ---------------------------
+        self._try_step("geocoding", self._maybe_backfill_geocode)
+        if self.scadenze_enabled or self.maint_enabled:
+            await self._run_step("notifiche_scadenze",
+                                 self._check_notifications(scadenze, now))
+        await self._run_step("riepilogo", self._check_daily_summary(now))
+        self._try_step("posizione", self._track_position, data, now)
         data["pos_history"] = list(self.store.data.get("pos_history", []))
-        # stato on/off automazioni: seed una volta (dopo il caricamento), poi IMPONI la scelta
+        await self._run_step("automazioni", self._sync_auto_states())
+        # shadow mode: un passo per poll, solo osservazione (nessun comando)
+        self._try_step("shadow", self._shadow_tick, data, wb_delta, now)
+        # avviso "auto pronta" per la partenza tipica (serale + rete di sicurezza)
+        await self._run_step("partenza", self._check_departure_ready(now))
+        return data
+
+    def _insurance_date(self, now: datetime) -> str:
+        """Scadenza assicurazione come data completa (le MM-GG diventano la prossima)."""
+        due = next_deadline(self.store.data.get("scadenze", {}).get("assicurazione"), now.date())
+        return due.isoformat() if due else ""
+
+    def _build_scadenze(self, odometer: float, now: datetime) -> list[dict[str, Any]]:
+        """Scadenze (assicurazione/bollo/revisione/tagliando/gomme), la più vicina prima."""
+        scadenze: list[dict[str, Any]] = []
+        if self.scadenze_enabled or self.maint_enabled:
+            from datetime import date as _date
+            oggi_d = now.date()
+            scad_cfg = self.store.data.setdefault("scadenze", {})
+            coppie = [
+                ("assicurazione", scad_cfg.get("assicurazione", self.scad_assicurazione)),
+                ("bollo", scad_cfg.get("bollo", self.scad_bollo)),
+                ("revisione", scad_cfg.get("revisione", self.scad_revisione)),
+            ]
+            for key, raw in coppie:
+                raw = str(raw or "").strip()
+                if not raw:
+                    continue
+                # data completa passata: "giorni" negativo = SCADUTA
+                prossima = next_deadline(raw, oggi_d)
+                if prossima is None:
+                    continue
+                scadenze.append({"key": key, "nome": self._ui(f"scad_{key}"),
+                                 "data": prossima.isoformat(),
+                                 "giorni": (prossima - oggi_d).days})
+
+            # tagliando / cambio gomme: scadenza per km e/o data
+            # km/giorno: media REALE dall'installazione. Il km dell'anno solare
+            # crolla nei primi giorni d'uso (4 giorni attivi ~ 0,4 km/giorno) e
+            # gonfiava i giorni a valori assurdi (93589 gg).
+            _inst = self.store.data.get("install") or {}
+            _km_giorno = 0.0
+            try:
+                _gg_attivi = (oggi_d - _date.fromisoformat(str(_inst.get("date"))[:10])).days
+            except ValueError:
+                _gg_attivi = 0
+            if _gg_attivi > 0:
+                _fatti = odometer - _f(_inst.get("odometer"))
+                if _fatti > 0:
+                    _km_giorno = _fatti / _gg_attivi
+            km_giorno = _km_giorno or 15000.0 / 365.0  # senza storico: 15000 km/anno
+            manutenzioni = self.store.data.get("maintenance", [])
+
+            def _due(label: str, key: str, interval_km: float, last_change: bool = False) -> None:
+                """Calcola la scadenza per km (+ eventuale data).
+
+                `last_change=True` (gomme): il valore salvato è il km dell'**ultimo cambio**,
+                quindi l'obiettivo è `ultimo + intervallo`.
+                `last_change=False` (tagliando): il valore salvato è già l'obiettivo in km.
+                """
+                recs = [m for m in manutenzioni if key in str(m.get("tipo", "")).lower()]
+                last = max(recs, key=lambda m: (str(m.get("data", "")), m.get("id", 0)), default=None)
+                last_km = _f(last.get("km")) if last else 0.0
+                kmv = scad_cfg.get(f"{key}_km")
+                if kmv is None:
+                    # nessun km di partenza noto: NON si inventa dall'odometro,
+                    # semplicemente la scadenza a km non esiste (il pannello
+                    # mostra "nessuna scadenza" finche' non viene impostata)
+                    kmv = last_km + interval_km if last_km > 0 else 0.0
+                elif last_change:
+                    # ultimo cambio dichiarato → obiettivo = ultimo + intervallo
+                    kmv = _f(kmv) + interval_km
+                if kmv:
+                    target = _f(kmv)
+                    mancanti = target - odometer
+                    giorni = int(mancanti / km_giorno)
+                    if mancanti < 0:      # superata: mai "oggi"
+                        giorni = min(giorni, -1)
+                    scadenze.append({"key": key, "nome": self._ui(f"scad_{key}"),
+                                     "km": round(mancanti, 0),
+                                     "data": f"{target:.0f} km",
+                                     "giorni": giorni})
+                dv = str(scad_cfg.get(f"{key}_data") or "").strip()
+                if dv:
+                    try:
+                        td = _date.fromisoformat(dv)
+                        scadenze.append({"key": key, "nome": self._ui(f"scad_{key}"),
+                                         "data": td.isoformat(),
+                                         "giorni": (td - oggi_d).days})
+                    except ValueError:
+                        pass
+
+            _due("Tagliando", "tagliando", self.tagliando_intervallo)
+            # gomme: il valore impostato è l'ULTIMO CAMBIO → obiettivo = ultimo + intervallo
+            _due("Cambio gomme", "gomme", self.tyre_interval, last_change=True)
+            # tagliando annuale conteggiato dalla data di consegna dell'auto
+            if self.purchase_date:
+                try:
+                    pd = _date.fromisoformat(str(self.purchase_date)[:10])
+                    anniv = _annual(oggi_d.year, pd.month, pd.day)
+                    if anniv < oggi_d:
+                        anniv = _annual(oggi_d.year + 1, pd.month, pd.day)
+                    scadenze.append({"key": "tagliando", "nome": self._ui("scad_tagliando_annuale"),
+                                     "data": anniv.isoformat(),
+                                     "giorni": (anniv - oggi_d).days})
+                except ValueError:
+                    pass
+            # se ci sono ENTRAMBI i tagliandi (km e consegna) tengo solo quello della consegna:
+            # erano due voci per la stessa cosa. Quella a km già superata invece resta
+            ha_km = any(s.get("key") == "tagliando" and "km" in s for s in scadenze)
+            ha_consegna = any(s.get("key") == "tagliando" and "km" not in s for s in scadenze)
+            if ha_km and ha_consegna:
+                scadenze = [s for s in scadenze if not (
+                    s.get("key") == "tagliando" and "km" in s and s["km"] > 0)]
+            scadenze.sort(key=lambda s: s["giorni"])
+        return scadenze
+
+    def _track_position(self, data: dict[str, Any], now: datetime) -> None:
+        """Cronologia posizione (timeline nel pannello): registra i cambi di zona."""
+        _loc = str(data.get("location") or "")
+        if not _loc or _loc == self._last_pos_loc:
+            return
+        hist = self.store.data.setdefault("pos_history", [])
+        label = self._zone_label(_loc)
+        if hist and hist[-1].get("loc") == label:
+            self._last_pos_loc = _loc  # dopo un riavvio: l'arrivo è già in elenco
+            return
+        # ora di HA, stesso formato senza fuso dei record già salvati
+        hist.append({"ts": now.replace(tzinfo=None).isoformat(timespec="seconds"),
+                     "loc": label})
+        del hist[:-200]
+        self._last_pos_loc = _loc
+        self.persist(force=True)
+
+    async def _sync_auto_states(self) -> None:
+        """Stato on/off automazioni: seed una volta (dopo il caricamento), poi IMPONI la scelta."""
         if not self._auto_restored and self._managed_auto_ids():
             self.save_auto_states()
             self._auto_restored = True
@@ -2772,11 +3170,6 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 await self.async_restore_auto_states()
             except Exception:  # noqa: BLE001
                 pass
-        # shadow mode: un passo per poll, solo osservazione (nessun comando)
-        self._shadow_tick(data, wb_delta, now)
-        # avviso "auto pronta" per la partenza tipica (serale + rete di sicurezza)
-        await self._check_departure_ready(now)
-        return data
 
     # ----------------------------------------- fine ricarica
     def _restore_charge_session(self) -> None:
@@ -2791,7 +3184,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         sess["ts_last"] = time.time()
         self.charge_session = sess
         _LOGGER.info("Sessione di ricarica ripristinata dopo il riavvio (inizio %s)",
-                     datetime.fromtimestamp(_f(sess.get("start_ts"))).strftime("%d/%m %H:%M"))
+                     _local_dt(_f(sess.get("start_ts"))).strftime("%d/%m %H:%M"))
 
     def _finalize_charge(self, zone: str, battery: float) -> dict[str, Any]:
         s = self.charge_session
@@ -2823,6 +3216,9 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             # i contatori fanno salti (reset, sessioni altrui): il delta passo-passo
             # della sessione è la misura più affidabile, si prende il migliore
             accum = max(_f(s.get("kwh_accum")), _f(s.get("wb_accum")))
+            if measured > self.capacity * 1.3:   # oltre la batteria + perdite: non plausibile
+                _LOGGER.warning("Delta contatore non plausibile (%.1f kWh): ignorato", measured)
+                measured = 0.0
         kwh, origine = _charge_energy(
             measured, accum, tipo, s.get("soc_start"), battery, self.capacity,
         )
@@ -2854,12 +3250,12 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                           + (src_fv + src_bat) * self.price_solar, 2)
         else:
             costo = round(kwh * prezzo_rete, 2)
-        ts_start = datetime.fromtimestamp(s["start_ts"])
+        ts_start = _local_dt(s["start_ts"])
         record = {
-            "id": s["id"],
+            "id": self._free_id("charges", int(_f(s.get("id"), s["start_ts"]))),
             "data": ts_start.strftime("%Y-%m-%d"),
             "ora_inizio": ts_start.strftime("%H:%M"),
-            "ora_fine": datetime.now().strftime("%H:%M"),
+            "ora_fine": dt_util.now().strftime("%H:%M"),
             "durata_min": durata_min,
             "kwh": round(kwh, 2),
             "soc_start": round(_f(s.get("soc_start")), 1),
@@ -2937,7 +3333,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         self._charge_off_polls = 0
         self._charge_idle_since = 0.0
         self.persist(force=True)
-        self._queue_geocode_charge(record)
+        self._try_step("geocoding", self._queue_geocode_charge, record)
         return record
 
     def _try_merge_charge(self, record: dict[str, Any]) -> dict[str, Any] | None:
@@ -3106,9 +3502,10 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         return str(getattr(self.hass.config, "language", "") or "it").split("-")[0].lower()
 
     def _queue_geocode(self, record: dict[str, Any]) -> None:
-        """Avvia in background il reverse-geocoding partenza+arrivo (non blocca il ciclo)."""
-        if not self.geocode_enabled:
-            return
+        """Avvia in background il reverse-geocoding partenza+arrivo (non blocca il ciclo).
+
+        Anche a geocoding spento: i nomi già in cache si scrivono senza chiamate di rete.
+        """
         if (record.get("luogo_partenza") and record.get("luogo_arrivo")
                 and record.get("geo_lang") == self._geo_lang()):
             return
@@ -3119,10 +3516,39 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         except RuntimeError:  # nessun event loop attivo
             pass
 
+    def _geo_paused(self) -> bool:
+        return time.monotonic() < self._geocode_pausa_fino
+
+    def _geo_pause(self, seconds: float) -> None:
+        self._geocode_pausa_fino = max(self._geocode_pausa_fino, time.monotonic() + seconds)
+
+    def _geo_home(self, lat: Any, lon: Any) -> bool:
+        """True se il punto è nella zona casa, con 100 m di margine per il GPS che oscilla."""
+        home = self.hass.states.get("zone.home")
+        a = home.attributes if home is not None else {}
+        hlat = a.get("latitude", self.hass.config.latitude)
+        hlon = a.get("longitude", self.hass.config.longitude)
+        if hlat is None or hlon is None:
+            return False
+        limite = max(_f(a.get("radius"), 100.0), 100.0) + 100.0
+        return _haversine_m(_f(lat), _f(lon), _f(hlat), _f(hlon)) <= limite
+
+    def _geo_todo(self, record: dict, gps_key: str, name_key: str, lang: str) -> bool:
+        """Manca il toponimo di questo punto, e si può chiedere."""
+        gps = record.get(gps_key) or {}
+        lat, lon = gps.get("lat"), gps.get("lon")
+        if lat is None or lon is None:
+            return False
+        if record.get("geo_lang") == lang and name_key in record:
+            return False
+        return not self._geo_home(lat, lon)
+
+    def _trip_todo(self, t: dict, lang: str) -> bool:
+        return (self._geo_todo(t, "gps_partenza", "luogo_partenza", lang)
+                or self._geo_todo(t, "gps_arrivo", "luogo_arrivo", lang))
+
     async def _reverse_geocode(self, lat: float, lon: float) -> dict[str, str]:
         """Coordinate → {via, citta, paese, label} via Nominatim/OSM, con cache su disco."""
-        if not self.geocode_enabled:
-            return {}
         lat4, lon4 = round(_f(lat), 4), round(_f(lon), 4)
         # lingua dei toponimi = lingua di Home Assistant (prima era "it" fisso)
         lang = self._geo_lang()
@@ -3130,6 +3556,9 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         cache = self.store.data.setdefault("geocache", {})
         if key in cache:
             return cache[key]
+        # spento, casa (non si invia mai) o in pausa dopo un errore
+        if not self.geocode_enabled or self._geo_home(lat, lon) or self._geo_paused():
+            return {}
         from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
         url = ("https://nominatim.openstreetmap.org/reverse?format=jsonv2"
@@ -3138,6 +3567,8 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         _wait = 1.1 - (time.monotonic() - self._geocode_last_ts)
         if _wait > 0:
             await asyncio.sleep(_wait)
+        if self._geo_paused():  # errore arrivato mentre si aspettava il turno
+            return {}
         self._geocode_last_ts = time.monotonic()
         try:
             session = async_get_clientsession(self.hass)
@@ -3145,11 +3576,14 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 url, headers={"User-Agent": "renault-ev-center/1.0 (Home Assistant)"}, timeout=6
             ) as resp:
                 if resp.status != 200:
+                    # rifiutati o limitati: lunga pausa, per non farsi bloccare l'IP
+                    self._geo_pause(6 * 3600 if resp.status in (403, 429) else 900)
                     self.geocode_stats["fail"] = int(self.geocode_stats.get("fail", 0)) + 1
                     self.geocode_stats["last_kind"] = f"http_{resp.status}"
                     return {}
                 js = await resp.json()
         except Exception as err:  # noqa: BLE001
+            self._geo_pause(900)
             self.geocode_stats["fail"] = int(self.geocode_stats.get("fail", 0)) + 1
             self.geocode_stats["last_kind"] = classify_error(err)
             _LOGGER.debug("Reverse geocoding non riuscito (%s): %s",
@@ -3195,8 +3629,6 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
 
     def _queue_geocode_charge(self, record: dict[str, Any]) -> None:
         """Avvia in background il reverse-geocoding della ricarica (non blocca il ciclo)."""
-        if not self.geocode_enabled:
-            return
         if record.get("luogo") and record.get("geo_lang") == self._geo_lang():
             return
         if not record.get("gps"):
@@ -3230,7 +3662,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         niente da rifare. Prima era un flag una-tantum e i record oltre il limite
         restavano per sempre in italiano.
         """
-        if not self.geocode_enabled or self._geocode_busy:
+        if not self.geocode_enabled or self._geocode_busy or self._geo_paused():
             return
         if self._geocode_lang_done == self._geo_lang():
             return
@@ -3238,21 +3670,9 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
 
     def _geocode_pending(self, lang: str) -> int:
         """Quanti record hanno ancora bisogno di toponimi nella lingua `lang`."""
-        n = 0
-        for t in self.store.data.get("trips", []):
-            if not (t.get("gps_partenza") or t.get("gps_arrivo")):
-                continue
-            if (t.get("geo_lang") == lang and t.get("luogo_partenza")
-                    and t.get("luogo_arrivo")):
-                continue
-            n += 1
-        for c in self.store.data.get("charges", []):
-            if not c.get("gps"):
-                continue
-            if c.get("geo_lang") == lang and c.get("luogo"):
-                continue
-            n += 1
-        return n
+        return (sum(self._trip_todo(t, lang) for t in self.store.data.get("trips", []))
+                + sum(self._geo_todo(c, "gps", "luogo", lang)
+                      for c in self.store.data.get("charges", [])))
 
     async def _geocode_backfill(self) -> None:
         """Geocodifica i record senza toponimi o con lingua diversa, 1 alla volta (~1 req/s)."""
@@ -3260,27 +3680,19 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         self._geocode_busy = True
         n = 0
         try:
-            for t in self.store.data.get("trips", []):
-                if not (t.get("gps_partenza") or t.get("gps_arrivo")):
-                    continue
-                if (t.get("geo_lang") == lang and t.get("luogo_partenza")
-                        and t.get("luogo_arrivo")):
-                    continue
-                await self._geocode_trip(t)
-                n += 1
-                if n >= 120:
+            # il ritmo (1 richiesta/1,1 s) lo impone _reverse_geocode
+            for t in list(self.store.data.get("trips", [])):
+                if n >= 120 or self._geo_paused():
                     break
-                await asyncio.sleep(1.1)
-            for c in self.store.data.get("charges", []):
-                if not c.get("gps"):
-                    continue
-                if c.get("geo_lang") == lang and c.get("luogo"):
-                    continue
-                await self._geocode_charge(c)
-                n += 1
-                if n >= 160:
+                if self._trip_todo(t, lang):
+                    await self._geocode_trip(t)
+                    n += 1
+            for c in list(self.store.data.get("charges", [])):
+                if n >= 160 or self._geo_paused():
                     break
-                await asyncio.sleep(1.1)
+                if self._geo_todo(c, "gps", "luogo", lang):
+                    await self._geocode_charge(c)
+                    n += 1
         finally:
             self._geocode_busy = False
         if n:
@@ -3506,13 +3918,27 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             self.charge_session = None
         self.persist(force=True)
 
+    def _free_id(self, kind: str, base: int) -> int:
+        """Primo id libero da `base`: due record non possono condividerlo."""
+        usati = set()
+        for r in self.store.data.get(kind, []):
+            usati.add(r.get("id"))
+            # i pezzi di una ricarica fusa tornano in elenco con "Separa"
+            usati.update(p.get("id") for p in r.get("_split_parts") or [])
+        while base in usati:
+            base += 1
+        return base
+
     def service_add_manual_charge(self, kwh: float, costo: float, tipo: str,
                                   quando: datetime | None, descrizione: str = "",
                                   durata_min: int = 0, km: float = 0.0) -> dict[str, Any]:
         q = quando or dt_util.now()
+        # orari senza fuso = ora locale di HA
+        q = (q.replace(tzinfo=dt_util.DEFAULT_TIME_ZONE) if q.tzinfo is None
+             else dt_util.as_local(q))
         dur = max(0, int(durata_min or 0))
         record = {
-            "id": int(q.timestamp()),
+            "id": self._free_id("charges", int(q.timestamp())),
             "data": q.strftime("%Y-%m-%d"),
             "ora_inizio": q.strftime("%H:%M"),
             "ora_fine": (q + timedelta(minutes=dur)).strftime("%H:%M"),
@@ -3523,7 +3949,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             "potenza_media_kw": round(kwh / (dur / 60), 2) if dur > 0 and kwh > 0 else 0.0,
             "costo": round(costo, 2),
             "km": round(max(0.0, _f(km)), 1),
-            "tipo": _norm_tipo(tipo or "Manuale"),
+            "tipo": _norm_tipo(_tipo_it(tipo or "Manuale", ALIAS_RICARICA)),
             "note": str(descrizione or "").strip(),
         }
         self.store.data["charges"].append(record)
@@ -3556,7 +3982,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             if "km" in fields:
                 c["km"] = round(max(0.0, _f(fields["km"])), 1)
             if "tipo" in fields:
-                c["tipo"] = _norm_tipo(fields["tipo"])
+                c["tipo"] = _norm_tipo(_tipo_it(fields["tipo"], ALIAS_RICARICA))
             if "descrizione" in fields:
                 c["note"] = str(fields["descrizione"] or "").strip()
             if "durata_min" in fields:
@@ -3568,6 +3994,8 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             if fields.get("quando"):
                 q = dt_util.parse_datetime(str(fields["quando"]))
                 if q is not None:
+                    if q.tzinfo is not None:
+                        q = dt_util.as_local(q)
                     c["data"] = q.strftime("%Y-%m-%d")
                     c["ora_inizio"] = q.strftime("%H:%M")
                     _dur = _f(c.get("durata_min"))
@@ -3607,14 +4035,12 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
     def service_add_maintenance(self, data: str = "", km: float | None = None, costo: float = 0.0,
                                 tipo: str = "Tagliando", note: str = "") -> dict[str, Any]:
         """Registra una manutenzione (data e/o km opzionali)."""
-        from datetime import date as _date
-
         record = {
-            "id": int(time.time()),
-            "data": data or _date.today().isoformat(),
-            "km": round(km, 0) if km else 0.0,
-            "costo": round(costo, 2),
-            "tipo": tipo or "Tagliando",
+            "id": self._free_id("maintenance", int(time.time())),
+            "data": valid_date(data) or dt_util.now().date().isoformat(),
+            "km": round(_valid_km(km), 0) if km else 0.0,
+            "costo": round(_f(costo), 2),
+            "tipo": _tipo_it(tipo, ALIAS_INTERVENTO) or "Tagliando",
             "note": note or "",
         }
         self.store.data.setdefault("maintenance", []).append(record)
@@ -3624,10 +4050,13 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
 
     def service_set_maintenance(self, tipo: str, km: float | None, data: str) -> dict[str, Any]:
         """Imposta la prossima scadenza per un tipo (tagliando/gomme): km e/o data."""
+        # prima si valida tutto, poi si modifica
+        km = None if km is None else _valid_km(km)
+        data = valid_date(data)
         scad = self.store.data.setdefault("scadenze", {})
         key = "gomme" if tipo == "gomme" else "tagliando"
         if km is not None:
-            scad[f"{key}_km"] = float(km)
+            scad[f"{key}_km"] = km
         else:
             scad.pop(f"{key}_km", None)
         if data:
@@ -3647,23 +4076,20 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
 
     # ------------------------------------------------- scadenze / notifiche
     def service_renew_insurance(self, mesi: int = 12, data: str = "") -> str:
-        """Rinnova l'assicurazione: da oggi +mesi oppure data specifica (YYYY-MM-DD)."""
-        from datetime import date as _date
-
+        """Rinnova l'assicurazione: +mesi dalla scadenza se è futura, altrimenti da oggi;
+        oppure data specifica (YYYY-MM-DD)."""
         if data:
-            nuova = str(data)
+            nuova = valid_date(data)
         else:
-            oggi = _date.today()
-            m = oggi.month - 1 + int(mesi)
-            anno = oggi.year + m // 12
-            mese = m % 12 + 1
-            nuova = ""
-            for g in (oggi.day, 30, 28):
-                try:
-                    nuova = _date(anno, mese, g).isoformat()
-                    break
-                except ValueError:
-                    continue
+            oggi = dt_util.now().date()
+            # la stessa data che mostra il sensore (le MM-GG diventano la prossima ricorrenza)
+            scadenza = next_deadline(
+                self.store.data.get("scadenze", {}).get("assicurazione"), oggi)
+            base = max(scadenza or oggi, oggi)
+            anni, m = divmod(base.month - 1 + int(mesi), 12)
+            anno, mese = base.year + anni, m + 1
+            # 31/08 + 6 mesi = ultimo giorno di febbraio
+            nuova = date(anno, mese, min(base.day, monthrange(anno, mese)[1])).isoformat()
         scad = self.store.data.setdefault("scadenze", {})
         scad["assicurazione"] = nuova
         self.persist(force=True)
@@ -3673,7 +4099,8 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         """Imposta una scadenza per nome: assicurazione|bollo|revisione|tagliando_data."""
         chiavi = {"assicurazione", "bollo", "revisione", "tagliando_data"}
         if nome not in chiavi:
-            raise ValueError(f"nome deve essere uno di {chiavi}")
+            raise ServiceValidationError(f"nome deve essere uno di {chiavi}")
+        data = valid_date(data, annual=nome != "tagliando_data")
         scad = self.store.data.setdefault("scadenze", {})
         scad[nome] = data
         self.persist(force=True)
@@ -3682,13 +4109,17 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
     def service_set_tagliando(self, mode: str, valore: str) -> str:
         """Modalità tagliando: 'km' (prossimo a km assoluti) o 'data' (YYYY-MM-DD)."""
         if mode not in ("km", "data"):
-            raise ValueError("mode deve essere km o data")
+            raise ServiceValidationError("mode deve essere km o data")
+        # prima si valida, poi si modifica: un errore non lascia lo stato a metà
+        if mode == "km":
+            key, value = "tagliando_km", _valid_km(valore)
+        else:
+            key, value = "tagliando_data", valid_date(valore)
+            if not value:
+                raise ServiceValidationError("Manca la data del tagliando")
         scad = self.store.data.setdefault("scadenze", {})
         scad["tagliando_mode"] = mode
-        if mode == "km":
-            scad["tagliando_km"] = float(valore)
-        else:
-            scad["tagliando_data"] = valore
+        scad[key] = value
         self.persist(force=True)
         return mode
 
@@ -3833,15 +4264,9 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         saved = self.store.data.setdefault("auto_states", {})
         # le automazioni che ricaricano l'integrazione partono SPENTE: un reload
         # a metà notte/mezzogiorno non deve essere il comportamento di base.
-        seeded = False
-        for st in self.hass.states.async_all("automation"):
-            if "reload" in st.entity_id and st.entity_id not in saved:
-                saved[st.entity_id] = "off"
-                seeded = True
-        if seeded:
-            self.persist(force=True)
+        gestite = set(self._managed_auto_ids())
         for eid, stt in saved.items():
-            if stt not in ("on", "off"):
+            if eid not in gestite or stt not in ("on", "off"):
                 continue
             cur = self.hass.states.get(eid)
             if cur is not None and cur.state != stt:
@@ -3908,11 +4333,20 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         vicine = [s for s in scadenze if s["giorni"] <= self.notify_days and _arrived(s)]
         if not vicine:
             return
-        righe = "\n".join(f"• {s['nome']}: {s['data']} (tra {s['giorni']} gg)" for s in vicine)
+        righe = "\n".join(self._deadline_row(s) for s in vicine)
         await self._send_notify(self._tr("dead_title"),
                                 self._tr("dead_msg", righe=righe))
         counters["last_notify"] = today_key
         self.persist(force=True)
+
+    def _deadline_row(self, s: dict) -> str:
+        """Riga di una scadenza nella notifica: futura, di oggi o superata."""
+        km, giorni = s.get("km"), s["giorni"]
+        if km is not None and _f(km) < 0:
+            return self._tr("dead_row_km_over", nome=s["nome"], data=s["data"],
+                            km=f"{-_f(km):.0f}")
+        key = "dead_row" if giorni > 0 else "dead_row_over" if giorni < 0 else "dead_row_today"
+        return self._tr(key, nome=s["nome"], data=s["data"], giorni=abs(giorni))
 
     async def _check_daily_summary(self, oggi) -> None:
         """Riepilogo giornaliero: una notifica al giorno dall'ora scelta (switch notify_daily)."""
@@ -3935,28 +4369,30 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         kwh = max(0.0, kwh)
         cons = kwh / km * 100.0 if km > 0 else 0.0
         costo = kwh * self._home_price()
-        righe = "\n".join([
+        righe = [
             f"{self._tr('sum_km')}: {km:.1f} km",
             f"{self._tr('sum_energy')}: {kwh:.2f} kWh",
             f"{self._tr('sum_cost')}: {costo:.2f} €",
-            f"{self._tr('sum_cons')}: {cons:.2f} kWh/100km · "
-            f"{self._tr('sum_costkm')}: {costo / km:.3f} €/km",
-        ])
-        await self._send_notify(self._tr("sum_title"), righe)
+        ]
+        if km > 0:  # senza km consumo e €/km non sono definiti
+            righe.append(
+                f"{self._tr('sum_cons')}: {cons:.2f} kWh/100km · "
+                f"{self._tr('sum_costkm')}: {costo / km:.3f} €/km")
+        await self._send_notify(self._tr("sum_title"), "\n".join(righe))
         counters["last_summary"] = today_key
         self.persist(force=True)
 
     NOTIFY_TEST_TYPES = ("cs", "cc", "lb", "sum", "dead", "bal", "sol",
                          "gse_stop", "gse_go", "auto_start")
     NOTIFY_TEST_SAMPLES = {
-        "cs": {"cap": 60, "tipo": "Casa", "soc": 45},
+        "cs": {"nome": "Megane", "tipo": "Casa", "soc": 45},
         "lb": {"soc": 20, "rng": 90},
         "bal": {"cur": 10, "amps": 8, "motivo": "Surplus in calo"},
         "sol": {"rete": 1500, "surplus": 800, "a0": 10, "a1": 12},
         "gse_stop": {"casa": 2500, "budget": 3000},
         "gse_go": {},
-        "dead": {"righe": "• Assicurazione: 2026-12-01 (tra 20 gg)"},
-        "auto_start": {},
+        "dead": {},          # riga di esempio composta al momento, nella lingua di HA
+        "auto_start": {"ora": "01-01-2026 23:30"},
         "cc": {"zona": "Casa", "kwh": 12.3, "durata": 2.5,
                "soc0": 22, "soc1": 80, "costo": 3.2},
     }
@@ -3976,8 +4412,15 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             ])
         else:
             key = "cc_body" if tipo == "cc" else f"{tipo}_msg"
-            body = self._tr(key, **(self.NOTIFY_TEST_SAMPLES.get(tipo) or {}))
-        await self._send_notify(self._tr(f"{tipo}_title"), body)
+            values = dict(self.NOTIFY_TEST_SAMPLES.get(tipo) or {})
+            if tipo == "dead":
+                values["righe"] = self._deadline_row({
+                    "nome": self._ui("scad_assicurazione"), "data": "2026-12-01", "giorni": 20})
+            elif tipo == "auto_start":
+                values["ora"] = dt_util.now().strftime("%d-%m-%Y %H:%M")
+            body = self._tr(key, **values)
+        # prova chiesta dall'utente: si aspetta l'invio
+        await self._deliver_notify(self._tr(f"{tipo}_title"), body)
         return True
 
     def _ui(self, key: str) -> str:
@@ -4003,11 +4446,14 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             s = d.get(key) or _NOTIFY_L10N["en"].get(key, key)
         if not kw:
             return s
-        try:
-            return s.format(**kw)
-        except (KeyError, IndexError, ValueError):
-            # testo utente con placeholder sbagliati: non far fallire la notifica
-            return s
+        # niente str.format sul testo dell'utente: solo {nome} e {nome:.Nf}
+        def _sub(m: re.Match) -> str:
+            nome, dec = m.group(1), m.group(2)
+            if nome not in kw:
+                return m.group(0)
+            return f"{_f(kw[nome]):.{dec}f}" if dec else str(kw[nome])
+
+        return re.sub(r"\{(\w+)(?::\.(\d)f)?\}", _sub, s)
 
     # ------------------------------------------- partenze apprese / auto pronta
     def _refresh_departures(self) -> None:
@@ -4021,13 +4467,20 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         if oggi and all(str(d.get("data") or "") != oggi for d in daily):
             daily.append(self.today_rec)   # il giorno corrente non e' ancora in archivio
         self._dep_stats = weekday_stats(
-            list(self.store.data.get("trips") or []), daily, now=datetime.now(),
+            list(self.store.data.get("trips") or []), daily, now=dt_util.now(),
             charges=list(self.store.data.get("charges") or []))
 
     @property
+    def dep_stat(self):
+        """Statistiche del giorno della prossima partenza (oggi, se non ce n'è una prevista)."""
+        now = dt_util.now()
+        dep = next_departure(now, self._dep_stats or {}, reserve_km=self.reserve_km)
+        return (self._dep_stats or {}).get((dep or now).weekday())
+
+    @property
     def dep_need(self):
-        """Quanta energia serve per la partenza tipica del giorno corrente."""
-        stat = (self._dep_stats or {}).get(datetime.now().weekday())
+        """Quanta energia serve per la prossima partenza tipica."""
+        stat = self.dep_stat
         soc = _num(self.hass, self.opts.get(CONF_BATTERY_LEVEL), 0.0)
         if not 0 < soc <= 100:
             soc = None                     # SoC ignoto: si parte da vuoto
@@ -4045,8 +4498,8 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             return
         if self._dep_stats is None:
             return
-        stat = self._dep_stats.get(now.weekday())
-        if stat is None or stat.samples < MIN_SAMPLES:
+        dep = next_departure(now, self._dep_stats, reserve_km=self.reserve_km)
+        if dep is None:
             return                          # pochi campioni: niente da dichiarare
         soc = _num(self.hass, self.opts.get(CONF_BATTERY_LEVEL), 0.0)
         if not 0 < soc <= 100:
@@ -4061,8 +4514,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         vals = self._ready_vals(need, soc)
 
         # rete di sicurezza: entro 3 ore dalla partenza, se manchia energia
-        dep = next_departure(now, self._dep_stats, reserve_km=self.reserve_km)
-        if dep is not None and 0 <= (dep - now).total_seconds() <= 3 * 3600:
+        if 0 <= (dep - now).total_seconds() <= 3 * 3600:
             ultimo = str(counters.get("last_ready_now") or "")
             scaduto = True
             if ultimo:
@@ -4072,7 +4524,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                     scaduto = True
             if scaduto:
                 await self._send_notify(self._tr("ready_now_title", **vals),
-                                        self._tr("ready_now_body", **vals))
+                                        self._tr("ready_now_body", **vals), ("ora", "pieno"))
                 counters["last_ready_now"] = now.isoformat(timespec="seconds")
                 self.persist(force=True)
             return
@@ -4084,11 +4536,14 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             rh, rm = 21, 0
         if (now.hour, now.minute) < (rh, rm):  # ora notifica auto pronta configurabile
             return
+        if (dep.date() - now.date()).days > 1:
+            return                          # il testo dice "domani": si avvisa la sera prima
         if str(counters.get("last_ready") or "") == now.date().isoformat():
             return
         # spina ignota: testo neutro, non si afferma che l'auto sia scollegata
         body = "ready_body" if plug is False else "ready_body_unk"
-        await self._send_notify(self._tr("ready_title", **vals), self._tr(body, **vals))
+        await self._send_notify(self._tr("ready_title", **vals), self._tr(body, **vals),
+                                ("ora", "salta", "pieno"))
         counters["last_ready"] = now.date().isoformat()
         self.persist(force=True)
 
@@ -4115,20 +4570,38 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             decision = decide(soc=soc, target_soc=data.get("target_soc"),
                               plugged=plugged, charging=charging, plan_window=plan)
         log = ShadowLog(self.store.data.get("shadow"))
+        ultimo = log.entries[-1][0] if log.entries else None
         if log.update(now, decision, charging, energy_kwh):
             self.store.data["shadow"] = log.to_dict()
-            self.persist(force=True)
+            # su disco subito solo a quarto d'ora nuovo: in carica la riga cambia a ogni ciclo
+            if log.entries[-1][0] != ultimo:
+                self.persist(force=True)
 
-    async def _send_notify(self, title: str, message: str) -> None:
-        """Invia una notifica tramite il servizio notify configurato."""
+    async def _send_notify(self, title: str, message: str, azioni: tuple[str, ...] = ()) -> None:
+        """Accoda la notifica: un servizio lento non deve tenere fermo il ciclo."""
+        if not self.notify_service:
+            return
+        self.hass.async_create_task(
+            self._deliver_notify(title, message, self._notify_buttons(azioni)))
+
+    async def _deliver_notify(self, title: str, message: str,
+                              extra: dict[str, Any] | None = None) -> None:
+        """Invia tramite il servizio notify configurato; errori solo nel log."""
         if not self.notify_service:
             return
         service = self.notify_service.split(".", 1)[-1] if "." in self.notify_service else self.notify_service
         try:
-            await self.hass.services.async_call(
-                "notify", service, {"title": title, "message": message}, blocking=True,
-            )
+            async with asyncio.timeout(NOTIFY_TIMEOUT_S):
+                await self.hass.services.async_call(
+                    "notify", service,
+                    {"title": title, "message": message, **({"data": extra} if extra else {})},
+                    blocking=True,
+                )
             _LOGGER.info("Notifica inviata via %s", self.notify_service)
+        except TimeoutError:
+            # niente secondo tentativo: la prima potrebbe arrivare lo stesso
+            _LOGGER.warning("Notifica senza risposta dopo %s s (%s)",
+                            NOTIFY_TIMEOUT_S, self.notify_service)
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Notifica fallita (%s): %s — ritento senza title", self.notify_service, err)
             try:
@@ -4150,18 +4623,38 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         """Solo la Zoe riporta le 4 pressioni gomme: per gli altri modelli niente."""
         return str(self.opts.get(CONF_MODEL) or "").strip().lower().startswith(TYRE_MODEL)
 
+    def _stop_entity(self) -> str:
+        """Comando per FERMARE: stop dedicato o switch, poi target Renault."""
+        ent = self.charge_start_button
+        # un button di AVVIO non è mai un comando di stop
+        return (self.wb_stop_switch or (ent if ent.startswith("switch.") else "")
+                or self.charge_target_number)
+
+    def _gse_blocks(self) -> bool:
+        """Pausa GSE in corso (gli switch al riavvio possono non esserci ancora)."""
+        return self._gse_paused and ("switch.gse" not in self.setting_ids
+                                     or (self.gse_enabled and self._switch_on("gse")))
+
     async def _wb_charge(self, avvia: bool, battery: float = 0.0) -> None:
         """Avvia/ferma la carica tramite la WALLBOX (switch o button).
 
         - switch: turn_on per avviare, turn_off per fermare
         - button: press (toggle) — usato solo se non c'è uno switch
-        - fallback: number target di carica Renault (stop portando il target al SoC attuale)
+        - fallback: number target di carica Renault (stop portando il target al SoC attuale,
+          solo a casa; il valore dell'utente si ricorda e si ripristina)
         """
         ent = self.charge_start_button  # avvio (switch/button wallbox)
-        # per FERMARE: stop dedicato, poi target Renault, e SOLO in ultimo luogo il
-        # button di avvio (ripremuto NON ferma)
-        target_ent = ent if avvia else (self.wb_stop_switch or self.charge_target_number or ent)
+        if avvia:
+            target_ent = ent
+        else:
+            target_ent = self._stop_entity()
+            if not target_ent:
+                _LOGGER.warning("Stop carica: nessun comando di stop configurato")
+                return
         try:
+            if not avvia and target_ent == self.charge_target_number:
+                await self._lower_target(battery)
+                return
             domain = target_ent.split(".")[0] if target_ent else ""
             if target_ent and domain == "switch":
                 await self.hass.services.async_call(
@@ -4177,16 +4670,134 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 _LOGGER.info("Carica programmata: pulsante %s premuto",
                              "avvio" if avvia else "stop")
                 return
-            # fallback: target Renault (solo per lo stop)
-            if not avvia and self.charge_target_number:
-                await self.hass.services.async_call(
-                    "number", "set_value",
-                    {"entity_id": self.charge_target_number, "value": max(int(battery), 0)},
-                    blocking=False,
-                )
-                _LOGGER.info("Carica programmata: target Renault impostato a %s%%", int(battery))
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Comando carica programmata fallito: %s", err)
+
+    def _car_at_home(self) -> bool:
+        """Posizione non mappata, ignota o non disponibile: si considera a casa."""
+        loc = _txt(self.hass, self.opts.get(CONF_LOCATION_ENTITY)).lower()
+        return loc in ("", "home", STATE_UNKNOWN, STATE_UNAVAILABLE)
+
+    def _set_target(self, value: float):
+        return self.hass.services.async_call(
+            "number", "set_value",
+            {"entity_id": self.charge_target_number, "value": value}, blocking=False)
+
+    def _target_state(self) -> tuple[float | None, dict[str, Any]]:
+        st = self.hass.states.get(self.charge_target_number)
+        if st is None:
+            return None, {}
+        return _f(st.state, None), dict(st.attributes)
+
+    async def _lower_target(self, battery: float) -> None:
+        """Ferma la carica abbassando il target Renault, ricordando quello dell'utente.
+
+        Il ricordo ("target_memo") sta nei contatori salvati: {"orig": valore
+        dell'utente, "scritti": valori messi da noi}. "orig" non si sovrascrive mai.
+        """
+        if not self._car_at_home() or self._plug_connected() is False or _f(battery) <= 0:
+            return
+        cur, attr = self._target_state()
+        if cur is None:
+            _LOGGER.warning("Stop carica: target Renault non leggibile, non lo modifico")
+            return
+        counters = self.store.data["counters"]
+        memo = counters.get("target_memo")
+        memo = dict(memo) if isinstance(memo, dict) else None
+        if memo:
+            nostro = any(abs(cur - _f(v)) < 0.5 for v in memo.get("scritti") or [])
+            intatto = abs(cur - _f(memo.get("orig"))) < 0.5
+            # un valore che non è né il suo né il nostro, o il suo rimesso dopo
+            # che il nostro era arrivato: l'ha scelto l'utente, non si tocca più
+            if memo.get("utente") or not (nostro or intatto) or (
+                    intatto and memo.get("visto") and not memo.get("ripristino")):
+                if not memo.get("utente"):
+                    counters["target_memo"] = {**memo, "utente": True}
+                    self.persist(force=True)
+                return
+        lo = _f(attr.get("min"), 0.0)
+        step = _f(attr.get("step"), 1.0) or 1.0
+        nuovo = lo + int(max(_f(battery) - lo, 0.0) / step) * step
+        orig = _f(memo.get("orig")) if memo else cur
+        if nuovo >= orig:
+            return  # il target è già sotto il SoC attuale
+        scritti = list((memo or {}).get("scritti") or [])
+        counters["target_memo"] = {
+            "orig": orig, "scritti": (scritti + [nuovo])[-5:],
+            "visto": bool(memo and memo.get("visto")), "ts": dt_util.now().timestamp(),
+        }
+        self.persist(force=True)
+        await self._set_target(nuovo)
+        _LOGGER.info("Carica programmata: target Renault impostato a %s%%", nuovo)
+
+    async def _restore_target(self) -> None:
+        """Rimette il target dell'utente (se non l'ha cambiato lui nel frattempo)."""
+        counters = self.store.data["counters"]
+        memo = counters.get("target_memo")
+        if not isinstance(memo, dict):
+            return
+        orig = _f(memo.get("orig"), None)
+        fine = orig is None or memo.get("utente") or not self.charge_target_number
+        cur = None
+        if not fine:
+            cur, _ = self._target_state()
+            if cur is None:
+                return  # entità non disponibile: si riprova
+            now_t = dt_util.now().timestamp()
+            nostro = any(abs(cur - _f(v)) < 0.5 for v in memo.get("scritti") or [])
+            if abs(cur - orig) < 0.5:
+                # subito dopo lo stop il cloud può mostrare ancora il valore vecchio
+                fine = now_t - _f(memo.get("ts")) >= 900
+            else:
+                fine = not nostro
+        if fine:
+            counters.pop("target_memo", None)
+            self.persist(force=True)
+            return
+        if now_t - _f(memo.get("ripristino")) < STOP_RETRY_S:
+            return
+        counters["target_memo"] = {**memo, "ripristino": now_t}
+        self.persist(force=True)
+        try:
+            await self._set_target(orig)
+            _LOGGER.info("Carica programmata: target Renault ripristinato a %s%%", orig)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Ripristino target Renault fallito: %s", err)
+
+    async def _check_target_restore(self) -> None:
+        """Spina staccata o stop non più voluto: rimette il target dell'utente."""
+        plug = self._plug_connected()
+        if plug is False:
+            self._stop_ts = self._gse_stop_ts = 0.0  # nuova sessione: stop subito
+            # staccata: non c'è più una carica da riprendere. Se la wallbox eroga ancora
+            # il sensore spina non è affidabile (o carica un'altra auto): la pausa resta
+            if not self._wb_eroga():
+                # tolta dentro la finestra: la carica resta dovuta (vedi _gse_resume)
+                finestra = self._finestra_key()
+                if self._gse_paused and finestra:
+                    self.store.data["counters"]["gse_attesa"] = finestra
+                self._set_gse_paused(False)
+        memo = self.store.data["counters"].get("target_memo")
+        if not isinstance(memo, dict):
+            return
+        cur, _ = self._target_state() if self.charge_target_number else (None, {})
+        if cur is not None and not memo.get("visto") and any(
+                abs(cur - _f(v)) < 0.5 for v in memo.get("scritti") or []):
+            self.store.data["counters"]["target_memo"] = {**memo, "visto": True}
+        if plug is not False:
+            # al riavvio gli switch possono non esserci ancora: non decidere alla cieca
+            if "switch.charge_sched" not in self.setting_ids or self._sched_stop:
+                return
+            if self._gse_blocks():
+                return
+        await self._restore_target()
+
+    def _set_gse_paused(self, value: bool) -> None:
+        if self._gse_paused != value:
+            self._gse_paused = value
+            self._gse_fermata = False
+            self.store.data["counters"]["gse_paused"] = value
+            self.persist(force=True)
 
     def _gse_info(self) -> dict[str, Any]:
         """Stato della sperimentazione GSE per il pannello."""
@@ -4218,19 +4829,8 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         dentro = (s <= hhmm or hhmm < e) if s > e else (s <= hhmm < e)
         return self.gse_kw_max if dentro else self.gse_kw_ridotta
 
-    async def _apply_gse(self, wb_state: str, charging: bool, battery: float = 100.0) -> None:
-        """Sperimentazione GSE: limita la CASA al budget, fermando/riprendendo l'auto.
-
-        Fascia a potenza piena: da `gse_start` a `gse_end` nei feriali, tutta la domenica
-        (e i festivi se mappati). Fuori fascia: potenza ridotta. Se nemmeno il minimo
-        della wallbox (6 A) sta sotto il budget, la ricarica viene FERMATA e riprende solo
-        se i consumi restano bassi per 30 minuti, in fascia e sotto il SoC obiettivo.
-        """
-        if not self.gse_enabled or not self._switch_on("gse"):
-            return
-        ent = self.opts.get(CONF_WB_MAX_CURRENT)
-        if not ent:
-            return
+    def _gse_budget(self) -> tuple[float, float, float, float | None]:
+        """(kW di fascia, budget W, W rimasti alla wallbox, consumo casa W)."""
         kw = self._gse_limite_kw(dt_util.now())
         # la soglia GSE e' sulla CASA: dal budget (con tolleranza) tolgo il resto dei
         # consumi (casa totale - wallbox), altrimenti wallbox + casa sfonda il tetto.
@@ -4245,46 +4845,206 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                     house_w *= 1000.0
                 other_w = max(house_w - self._wb_power_kw() * 1000.0, 0.0)
                 avail_w = max(budget_w - other_w, 0.0)
-        min_w = 6.0 * self.gse_wpa                          # minimo fisico wallbox (6 A)
+        return kw, budget_w, avail_w, house_w
+
+    def _gse_active(self) -> bool:
+        """GSE accesa e con una corrente wallbox da regolare."""
+        return bool(self.gse_enabled and self._switch_on("gse")
+                    and self.opts.get(CONF_WB_MAX_CURRENT))
+
+    def _gse_no_margin(self) -> bool:
+        """Non c'è posto nemmeno per i 6 A della wallbox."""
+        return self._gse_budget()[2] < MIN_SAFE_AMPS * self.gse_wpa
+
+    def _gse_timer(self) -> None:
+        """Da quando la casa lascia posto ai 6 A: a ogni poll, in fascia e fuori.
+
+        Salvato nei contatori (vale dopo un riavvio). Un sensore casa illeggibile
+        non lo tocca: non conta come consumo basso e non azzera quello già visto.
+        """
+        counters = self.store.data["counters"]
+        if not self.gse_enabled or ("switch.gse" in self.setting_ids
+                                    and not self._switch_on("gse")):
+            counters.pop("gse_ok_since", None)
+            return
+        if "switch.gse" not in self.setting_ids:
+            return  # all'avvio di HA lo switch può non esserci ancora
+        if self.home_power_sensor:
+            st = self.hass.states.get(self.home_power_sensor)
+            if st is None or st.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
+                return
+        if self._gse_no_margin():
+            counters.pop("gse_ok_since", None)
+        else:
+            counters.setdefault("gse_ok_since", dt_util.now().timestamp())
+
+    def _gse_calm(self) -> bool:
+        """Casa sotto soglia abbastanza a lungo da riprendere una pausa."""
+        since = self.store.data["counters"].get("gse_ok_since")
+        return since is not None and dt_util.now().timestamp() - _f(since) >= GSE_RESUME_S
+
+    def _gse_no_start(self) -> bool:
+        """Avvio da rimandare: manca il margine, o la pausa non è ancora smaltita."""
+        if self._gse_blocks() and ("switch.gse" not in self.setting_ids or not self._gse_calm()):
+            return True
+        return self._gse_active() and self._gse_no_margin()
+
+    async def _gse_pause(self, budget_w: float, house_w: float | None) -> None:
+        """La GSE ha fermato o impedito una carica: da riprendere."""
+        if self._gse_paused:
+            return
+        self._set_gse_paused(True)
+        # spina che va e viene durante un picco: una notifica sola
+        now_s = dt_util.now().timestamp()
+        if now_s - self._gse_note_ts >= GSE_RESUME_S:
+            self._gse_note_ts = now_s
+            await self._send_notify(
+                self._tr("gse_stop_title"),
+                self._tr("gse_stop_msg", casa=round(house_w or 0), budget=round(budget_w)))
+
+    async def _gse_resume(self, data: dict[str, Any]) -> None:
+        """Riprende la pausa appena si può: in fascia, casa scarica da 30 minuti.
+
+        Vale anche per l'avvio ancora dovuto nella finestra ("gse_attesa"): rimandato
+        senza spina o posizione confermate, o con la pausa tolta staccando la spina.
+        """
+        counters = self.store.data["counters"]
+        if self._wb_eroga():
+            counters.pop("gse_attesa", None)  # la carica è già ripartita
+        attesa = counters.get("gse_attesa")
+        attesa = bool(attesa) and attesa == self._finestra_key()
+        if not attesa or self._gse_paused or self._plug_connected() is False:
+            self._attesa_dal = None
+        if not ((self._gse_paused or attesa) and self._gse_active()
+                and self._plug_connected() is not False
+                and self._gse_resume_ok(data.get("battery", 100.0))):
+            return
+        if not self._gse_paused:
+            if not self._car_at_home():
+                return
+            if self._gse_no_margin():  # spina e posizione ci sono: ora è una pausa
+                _, budget_w, _, house_w = self._gse_budget()
+                await self._gse_pause(budget_w, house_w)
+                return
+            # spina appena confermata: una wallbox che riparte da sola ha il tempo di
+            # dirlo (il pulsante è un toggle: la spegnerebbe)
+            self._attesa_dal = self._attesa_dal or time.time()
+            if time.time() - self._attesa_dal < GSE_SETTLE_S:
+                return
+        if not self._gse_calm():
+            return
+        counters.pop("gse_attesa", None)
+        self._set_gse_paused(False)
+        self.persist(force=True)
+        self._use_sched_start()
+        # ripartita da sola: niente comando (il button è un toggle)
+        if self._wb_eroga() or (not self._wb_status() and data.get("charging")):
+            return
+        await self._press_start()
+        await self._send_notify(self._tr("gse_go_title"), self._tr("gse_go_msg"))
+
+    async def _apply_gse(self, charging: bool, battery: float = 100.0) -> None:
+        """Sperimentazione GSE: limita la CASA al budget, fermando l'auto se serve.
+
+        Fascia a potenza piena: da `gse_start` a `gse_end` nei feriali, tutta la domenica
+        (e i festivi se mappati). Fuori fascia: potenza ridotta. Se nemmeno il minimo
+        della wallbox (6 A) sta sotto il budget, la ricarica in corso viene FERMATA.
+        La pausa (`_gse_paused`) esiste solo se la GSE ha fermato o impedito una carica;
+        la ripresa è in `_gse_resume`, a ogni poll.
+        """
+        if not self.gse_enabled or not self._switch_on("gse"):
+            # GSE spenta: la pausa non vale più (se lo switch non c'è ancora, si aspetta)
+            if not self.gse_enabled or "switch.gse" in self.setting_ids:
+                self._set_gse_paused(False)
+            return
+        ent = self.opts.get(CONF_WB_MAX_CURRENT)
+        if not ent:
+            return
+        kw, budget_w, avail_w, house_w = self._gse_budget()
+        min_w = MIN_SAFE_AMPS * self.gse_wpa               # minimo fisico wallbox (6 A)
+        # corrente appena scritta: la potenza wallbox può essere ancora quella di prima e
+        # falsare il conto. Finché la casa sta nel budget non si ferma né si alza
+        scritta, quando = self._amps_scritti
+        if (house_w is not None and house_w <= budget_w and time.time() - quando < GSE_SETTLE_S
+                and (charging or self._wb_eroga())):
+            tetto = min(scritta, _num(self.hass, ent, scritta))
+            if "solare" in self._amps:  # il solare ha i suoi tempi
+                tetto = max(tetto, int(avail_w / self.gse_wpa))
+            self._amps["gse"] = {"a": tetto, "kw": kw}
+            return
         if avail_w < min_w:
-            # nemmeno il minimo sta sotto il budget: FERMA la ricarica (una volta sola)
-            if not getattr(self, "_gse_paused", False):
-                self._gse_paused = True
-                self._gse_ok_since = None
-                await self._wb_charge(False, battery)
-                await self._send_notify(
-                    self._tr("gse_stop_title"),
-                    self._tr("gse_stop_msg", casa=round(house_w or 0), budget=round(budget_w)))
-            return
-        # margine sufficiente: gestisci la ripresa dopo 30 min sotto soglia
-        if getattr(self, "_gse_paused", False):
-            now_t = time.time()
-            if not self._gse_resume_ok(battery):
-                self._gse_ok_since = None
-            elif getattr(self, "_gse_ok_since", None) is None:
-                self._gse_ok_since = now_t
-            elif now_t - self._gse_ok_since >= 1800:
-                self._gse_ok_since = None
-                self._gse_paused = False
-                if wb_state not in WALLBOX_CHARGING_STATES:
-                    await self._press_start()
+            # la flag auto vale solo a casa: una carica alla colonnina non è della GSE
+            eroga = (charging and self._car_at_home()) or self._wb_eroga()
+            if not self._stop_entity():
+                # non si può fermare: niente "sospesa", corrente al minimo e avviso (uno al dì)
+                self._amps["gse"] = {"fermo": True, "minimo": eroga}
+                counters = self.store.data["counters"]
+                today_key = dt_util.now().strftime("%Y-%m-%d")
+                if eroga and counters.get("last_gse_nostop") != today_key:
+                    counters["last_gse_nostop"] = today_key
+                    self.persist(force=True)
                     await self._send_notify(
-                        self._tr("gse_go_title"), self._tr("gse_go_msg"))
-        if wb_state not in WALLBOX_CHARGING_STATES and not charging:
+                        self._tr("gse_nostop_title"),
+                        self._tr("gse_nostop_msg", casa=round(house_w or 0), budget=round(budget_w)))
+                return
+            # nemmeno il minimo sta sotto il budget: FERMA la ricarica, se c'è
+            now_s = dt_util.now().timestamp()
+            nuova = not self._gse_fermata  # anche se la pausa l'ha creata il programma
+            # nessuno alza la corrente; se lo stop non ha avuto effetto si scende al minimo
+            self._amps["gse"] = {"fermo": True, "minimo": eroga and not nuova}
+            if not eroga:
+                return  # auto ferma: niente da fermare, niente pausa
+            if self._sched_stop and not self._gse_resume_ok(battery):
+                # il programma la vuole ferma (fine finestra, obiettivo raggiunto): si ferma
+                # senza pausa, o ripartirebbe la sera dopo anche in un giorno escluso
+                if now_s - max(self._gse_stop_ts, self._stop_ts) >= STOP_RETRY_S:
+                    self._gse_stop_ts = now_s
+                    await self._wb_charge(False, battery)
+                return
+            # ripetuto solo se l'auto carica ancora (comando perso, spina ricollegata)
+            if nuova or (charging and now_s - self._gse_stop_ts >= STOP_RETRY_S):
+                self._gse_stop_ts = now_s
+                await self._wb_charge(False, battery)
+            await self._gse_pause(budget_w, house_w)
+            self._gse_fermata = True
             return
-        amps = max(int(round(avail_w / self.gse_wpa)), 6)
-        cur = _num(self.hass, str(ent), None)
-        if cur is not None and abs(cur - amps) < 0.5:
-            return                                        # già corretto: nessuna chiamata
-        try:
-            await self.hass.services.async_call(
-                "number", "set_value", {"entity_id": ent, "value": amps}, blocking=False)
-            _LOGGER.info("Sperimentazione GSE: %.1f kW → %s A", kw, amps)
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("GSE: impostazione corrente fallita: %s", err)
+        if not charging and not self._wb_eroga():
+            return
+        # int() arrotonda per DIFETTO: mai oltre il budget
+        self._amps["gse"] = {"a": int(avail_w / self.gse_wpa), "kw": kw}
+
+    def _use_sched_start(self) -> None:
+        """La ripresa GSE vale come avvio di oggi: il programma non ripreme (il button è un toggle)."""
+        if not self._switch_on("charge_sched"):
+            return
+        now = dt_util.now()
+        sc = (self.store.data.get("schedule", {}) or {}).get("ricarica") or {}
+        avvio = str(sc.get("inizio") or "") or self._setting_time(
+            "charge_start_time", self.charge_start_time)
+        if now.strftime("%H:%M") >= avvio[:5]:
+            self.store.data["counters"][f"sched_start_{now.strftime('%Y-%m-%d')}_{avvio}"] = "1"
+            self.persist(force=True)
+
+    def _finestra_key(self) -> str | None:
+        """Chiave dell'avvio della finestra di ricarica in corso; None fuori finestra."""
+        if self._smart_vuole is not None:
+            return None                      # niente finestra fissa: decide il piano
+        sc = (self.store.data.get("schedule", {}) or {}).get("ricarica") or {}
+        avvio = str(sc.get("inizio") or "") or self._setting_time(
+            "charge_start_time", self.charge_start_time)
+        fine = str(sc.get("fine") or "") or self._setting_time(
+            "charge_stop_time", self.charge_stop_time)
+        now = dt_util.now()
+        hhmm = now.strftime("%H:%M")
+        if not _in_window(hhmm, avvio, fine):
+            return None
+        giorno = now if hhmm >= avvio[:5] else now - timedelta(days=1)  # dopo mezzanotte
+        return f"sched_start_{giorno.strftime('%Y-%m-%d')}_{avvio}"
 
     def _gse_resume_ok(self, battery: float) -> bool:
         """La ricarica puo' riprendere: in fascia impostata e sotto il SoC obiettivo."""
+        if self._smart_vuole is not None:
+            return self._smart_vuole and _f(battery) < self.target_soc
         sc = (self.store.data.get("schedule", {}) or {}).get("ricarica") or {}
         avvio = str(sc.get("inizio") or "") or self._setting_time(
             "charge_start_time", self.charge_start_time)
@@ -4312,12 +5072,17 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             return
         now_t = time.time()
         if now_t - self._balance_last_change < 60:
+            # in pausa fra due correzioni: tiene la corrente attuale (le altre regole
+            # possono solo abbassarla)
+            cur = _num(self.hass, max_entity, None)
+            if cur is not None:
+                self._amps["solare"] = {"a": cur}
             return
 
         st_grid = self.hass.states.get(self.balance_grid_sensor)
         if st_grid is None or st_grid.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
             return
-        grid_w = _f(st_grid.state)
+        grid_w = _power_w(st_grid)
         if self.balance_invert_grid:
             grid_w = -grid_w
         surplus = -grid_w  # positivo = stai esportando
@@ -4336,7 +5101,7 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 # "Batteria solo senza sole" (switch): di giorno, col sole, l'auto va a SOLARE PURO.
                 # La scarica batteria entra nel surplus solo quando la rete sta IMPORTANDO.
                 if not self._switch_on("battery_night_only") or grid_w > 0:
-                    surplus += _f(st_bat.state)  # scarica batteria >0 aggiunge al surplus
+                    surplus += _power_w(st_bat)  # scarica batteria >0 aggiunge al surplus
 
         amps_att = _num(self.hass, max_entity, 16.0)
         amps_min = self._setting_num("balance_min_amps", DEFAULT_MIN_AMPS)
@@ -4349,28 +5114,11 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
 
         self.store.data.setdefault("counters", {})["balance_last"] = {
             "surplus_w": round(surplus), "ampere": nuovi,
-            "rete_w": round(grid_w), "ts": datetime.now().strftime("%H:%M:%S"),
+            "rete_w": round(grid_w), "ts": dt_util.now().strftime("%H:%M:%S"),
             "batteria_prima": batteria_prima, "soc_batteria": soc_bat,
         }
-        if nuovi == amps_att:
-            return
-
-        try:
-            await self.hass.services.async_call(
-                "number", "set_value",
-                {"entity_id": max_entity, "value": nuovi}, blocking=False,
-            )
-            self._balance_last_change = now_t
-            _LOGGER.info("Bilanciamento solare: %s A → %s A (surplus %s W)",
-                         amps_att, nuovi, round(surplus))
-            if self._switch_on("notify_start"):
-                await self._send_notify(
-                    self._tr("sol_title"),
-                    self._tr("sol_msg", rete=round(grid_w), surplus=round(surplus),
-                             a0=amps_att, a1=nuovi),
-                )
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Bilanciamento: impostazione ampere fallita: %s", err)
+        self._amps["solare"] = {
+            "a": nuovi, "rete": round(grid_w), "surplus": round(surplus), "a0": amps_att}
 
     async def _home_balance(self, wb_state: str) -> None:
         """Bilanciamento casalingo: abbassa la wallbox se il consumo casa sale troppo.
@@ -4380,71 +5128,187 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
         15 min sotto → ampere ripristinati. Adattato dalle automazioni utente.
         """
         if not self._switch_on("home_balance") or not self.home_power_sensor:
+            self._wpa_since = None
+            if "switch.home_balance" in self.setting_ids:
+                self._set_home_reduced(False)
             return
-        # con la GSE attiva il tetto lo calcola _apply_gse (casa+wallbox, budget e
-        # tolleranza): il bilanciamento casa non deve rialzare gli ampere oltre quel
-        # limite (prima riportava a "max_amps" 25 A mentre la GSE era a 3 kW).
-        if self.gse_enabled and self._switch_on("gse"):
-            return
+        # con la GSE attiva questa regola può solo ABBASSARE: il ripristino a
+        # "max_amps" non deve superare il budget GSE
+        gse = self.gse_enabled and self._switch_on("gse")
         if wb_state not in WALLBOX_CHARGING_STATES:
-            self._home_hi_since = self._home_lo_since = None
+            self._home_hi_since = self._home_lo_since = self._wpa_since = None
             return
         max_entity = self.opts.get(CONF_WB_MAX_CURRENT)
         if not max_entity:
             return
+        hi = self.home_meter_kw * 1000.0
+        cur = _num(self.hass, max_entity, None)
+        self._detect_three_phase(cur, max_entity)
+        wpa = max(self.gse_wpa, DEFAULT_WPA_LEGACY if self._trifase else 0.0)
+        # valore salvato incoerente col contatore: si taglia qui
+        tetto = min(self.home_reduce_amps, max(int(hi / wpa), MIN_SAFE_AMPS))
         st = self.hass.states.get(self.home_power_sensor)
         if st is None or st.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
+            if self._home_reduced:  # senza lettura la riduzione resta
+                self._amps["casa"] = {"tetto": tetto}
             return
         w = _f(st.state)
         unit = str(st.attributes.get("unit_of_measurement") or "").lower()
         if unit.startswith("kw"):  # sensore in kW → W
             w *= 1000.0
-        hi = self.home_meter_kw * 1000.0
         lo = hi * 0.8
         now_t = time.time()
         self._home_last = {"w": round(w), "hi": round(hi), "lo": round(lo)}
+        evento: dict[str, Any] = {}
         if w > hi:
             self._home_lo_since = None
             if self._home_hi_since is None:
                 self._home_hi_since = now_t
             elif now_t - self._home_hi_since >= 600:
                 self._home_hi_since = None
-                await self._set_wb_amps(
-                    max_entity, self.home_reduce_amps,
-                    f"consumo casa {round(w)} W > {round(hi)} W per 10 min")
+                self._set_home_reduced(True)
+                evento = {"motivo": f"consumo casa {round(w)} W > {round(hi)} W per 10 min"}
         elif w < lo:
             self._home_hi_since = None
             if self._home_lo_since is None:
                 self._home_lo_since = now_t
             elif now_t - self._home_lo_since >= 900:
                 self._home_lo_since = None
-                await self._set_wb_amps(
-                    max_entity, self.home_max_amps,
-                    f"consumo casa {round(w)} W < {round(lo)} W per 15 min")
+                self._set_home_reduced(False)
+                if not gse:
+                    evento = {"ripristina": self.home_max_amps,
+                              "motivo": f"consumo casa {round(w)} W < {round(lo)} W per 15 min"}
         else:
             self._home_hi_since = self._home_lo_since = None
+        if self._home_reduced:
+            evento["tetto"] = tetto
+        self._amps["casa"] = evento
 
-    async def _set_wb_amps(self, entity: str, amps: float, motivo: str) -> None:
-        """Imposta la corrente wallbox solo se diversa (tolleranza 0.5 A)."""
-        cur = _num(self.hass, entity, None)
-        if cur is not None and abs(cur - amps) < 0.5:
+    def _detect_three_phase(self, cur: float | None, max_entity: str) -> None:
+        """Trifase dalla misura (le voci vecchie hanno 690 di default anche in monofase).
+
+        Sopra 300 W per ampere la monofase non arriva. Ma un sensore lento (wallbox in
+        cloud) mostra ancora la potenza di prima quando la corrente si abbassa, anche
+        ripubblicandola: vale solo un valore cambiato dopo l'ultimo cambio di corrente,
+        e per 5 minuti.
+        Poi resta: a fine carica l'auto assorbe poco anche in trifase.
+        """
+        power = self.hass.states.get(self.opts.get(CONF_WB_POWER) or "")
+        amps = self.hass.states.get(max_entity)
+        if not (cur and cur == self._wpa_amps and power and amps
+                and power.last_changed >= amps.last_changed
+                and self._wb_power_kw() * 1000.0 / cur > 300):
+            self._wpa_since = None
+        elif self._wpa_since is None:
+            self._wpa_since = time.time()
+        elif time.time() - self._wpa_since >= 300:
+            self._trifase = True
+        self._wpa_amps = cur
+
+    def _set_home_reduced(self, value: bool) -> None:
+        if self._home_reduced != value:
+            self._home_reduced = value
+            self.store.data["counters"]["home_reduced"] = value
+            self.persist(force=True)
+
+    async def _apply_amps(self) -> None:
+        """Unico punto che scrive la corrente della wallbox, una volta per ciclo.
+
+        Il valore voluto (solare, altrimenti GSE, altrimenti ripristino casa) non
+        supera mai il più basso dei tetti attivi (GSE, casa, massimo dell'utente,
+        massimo dell'entità) e non scende sotto i 6 A.
+        """
+        ent = self.opts.get(CONF_WB_MAX_CURRENT)
+        sole = self._amps.get("solare")
+        casa = self._amps.get("casa")
+        gse = self._amps.get("gse")
+        if not ent:
             return
-        try:
-            await self.hass.services.async_call(
-                "number", "set_value", {"entity_id": entity, "value": amps},
-                blocking=False,
-            )
-            _LOGGER.info("Bilanciamento casa: wallbox a %s A (%s)", amps, motivo)
+        cur = _num(self.hass, ent, None)
+        avvio = self._amps.get("avvio")
+        if avvio:  # l'attesa per i sensori lenti vale anche se la corrente è già a 6 A
+            self._amps_scritti = (int(MIN_SAFE_AMPS), time.time())
+        if avvio or (gse and gse.get("fermo")):
+            if (avvio or gse.get("minimo")) and cur is not None and cur > MIN_SAFE_AMPS:
+                await self._scrivi_amps(ent, int(MIN_SAFE_AMPS))
+            return
+        casa = casa or {}
+        if sole:
+            voluto = sole["a"]
+        elif gse:
+            voluto = gse["a"]
+        elif "ripristina" in casa:
+            voluto = casa["ripristina"]
+        elif "tetto" in casa and cur is not None:
+            voluto = cur
+        else:
+            return
+        tetti = [voluto]
+        if gse:
+            tetti.append(gse["a"])
+        if "tetto" in casa:
+            tetti.append(casa["tetto"])
+        if gse or "casa" in self._amps:
+            tetti.append(self.home_max_amps)
+        if self._switch_on("balance"):
+            tetti.append(self._setting_num("balance_max_amps", DEFAULT_MAX_AMPS))
+        st = self.hass.states.get(ent)
+        if st is not None:
+            tetti.append(_f(st.attributes.get("max"), 32.0))
+        amps = max(int(min(tetti)), int(MIN_SAFE_AMPS))
+        # una regola di sicurezza fallita in questo ciclo: mai alzare
+        if cur is not None and ("casa" in self._logged_errors or "gse" in self._logged_errors):
+            amps = min(amps, cur)
+        corretto = sole and "surplus" in sole
+        if corretto:
+            self.store.data["counters"]["balance_last"]["ampere"] = float(amps)
+        if cur is not None and abs(cur - amps) < 0.5:
+            return                                        # già corretto: nessuna chiamata
+        if not await self._scrivi_amps(ent, amps):
+            return
+        if corretto:
+            self._balance_last_change = time.time()
+        _LOGGER.info("Corrente wallbox: %s A → %s A", cur, amps)
+        da_casa = casa.get("motivo") and (
+            amps == casa.get("tetto") or ("ripristina" in casa and not sole and not gse))
+        if da_casa:
             await self._send_notify(
                 self._tr("bal_title"),
-                self._tr("bal_msg", cur=cur, amps=amps, motivo=motivo),
+                self._tr("bal_msg", cur=cur, amps=amps, motivo=casa["motivo"]),
             )
+        elif corretto and sole["a"] != sole["a0"] and self._switch_on("notify_start"):
+            await self._send_notify(
+                self._tr("sol_title"),
+                self._tr("sol_msg", rete=sole["rete"], surplus=sole["surplus"],
+                         a0=sole["a0"], a1=float(amps)),
+            )
+
+    async def _scrivi_amps(self, ent: str, amps: int) -> bool:
+        """Scrive la corrente sulla wallbox e ricorda quando (vedi _apply_gse)."""
+        try:
+            await self.hass.services.async_call(
+                "number", "set_value", {"entity_id": ent, "value": amps}, blocking=False)
         except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Bilanciamento casa: impostazione fallita: %s", err)
+            _LOGGER.warning("Impostazione corrente wallbox fallita: %s", err)
+            return False
+        self._amps_scritti = (amps, time.time())
+        return True
 
     async def _handle_charge_events(self, events: dict[str, Any], data: dict[str, Any],
                                     now) -> None:
-        """Notifiche avvio/fine ricarica + promemoria + carica programmata."""
+        """Carica programmata + notifiche avvio/fine ricarica e promemoria."""
+        # prima i comandi alla wallbox: un errore nelle notifiche non deve saltarli
+        self._try_step("gse_timer", self._gse_timer)
+        await self._run_step("intelligente", self._smart_tick(data, now))
+        await self._run_step("programma_carica", self._charge_schedule(data, now))
+        await self._run_step("target", self._check_target_restore())
+        await self._run_step("gse_ripresa", self._gse_resume(data))
+        await self._run_step("clima", self._run_clima(now))
+        await self._run_step("notifiche_carica", self._charge_notices(events, data, now))
+
+    async def _charge_notices(self, events: dict[str, Any], data: dict[str, Any],
+                              now) -> None:
+        """Notifiche avvio/fine ricarica, batteria bassa e gomme."""
         # --- avvio / fine ricarica ------------------------------------------------
         if events.get("charge_started") and self._switch_on("notify_start"):
             zona = data.get("tipo_ricarica", "")
@@ -4478,11 +5342,12 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             if (dentro and WEEKDAYS[now.weekday()] in self.low_soc_days
                     and (data.get("location") or "") == "home"
                     and self._plug_connected() is not True
-                    and data.get("battery", 100) <= soglia
+                    and 0 < data.get("battery", 100) <= soglia  # 0 = mai letta
                     and counters.get("last_low_notify") != today_key):
                 await self._send_notify(
                     self._tr("lb_title"),
                     self._tr("lb_msg", soc=data.get('battery'), rng=data.get('range')),
+                    ("ora", "pieno"),
                 )
                 counters["last_low_notify"] = today_key
                 self.persist(force=True)
@@ -4506,6 +5371,8 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                 counters["last_tyre_notify"] = today_key
                 self.persist(force=True)
 
+    async def _charge_schedule(self, data: dict[str, Any], now) -> None:
+        """Carica programmata (orario o percentuale)."""
         # --- carica programmata (orario o percentuale) ------------------------------
         # gate SOLO sullo switch: l'opzione charge_sched_enabled non compare in
         # nessuno schema del config flow (resta sempre False), quindi il fermo a
@@ -4522,7 +5389,19 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
                     await self.hass.services.async_call(
                         "switch", "turn_on", {"entity_id": gate}, blocking=False)
                     _LOGGER.info("Carica programmata: gate acceso dal programma salvato")
+        # carica intelligente attiva, o "carica ora"/"salta stanotte": decidono loro
+        self._smart_vuole, motivo = self._smart_want(data, now)
+        if self._smart_vuole is not None:
+            await self._smart_drive(data, now, self._smart_vuole, motivo)
+            return
+        if motivo == "attesa":
+            return                           # avvio di HA: le impostazioni non ci sono ancora
+        self._sched_stop = False
         if not self._switch_on("charge_sched"):
+            # programma spento: nessun avvio resta dovuto (all'avvio di HA lo switch può mancare)
+            if ("switch.charge_sched" in self.setting_ids
+                    and self.store.data["counters"].pop("gse_attesa", None)):
+                self.persist(force=True)
             return
         if not (self.wb_stop_switch or self.charge_start_button):
             return
@@ -4552,45 +5431,117 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             # avvio il primo ciclo dopo le 00:00 rientrava nella finestra,
             # consumava la chiave del giorno e la carica partiva a mezzanotte
             # invece che all'ora scelta (23:05 -> partenza alle 00:01)
-            if (in_window and oggi_ok and not charging and hhmm >= avvio
-                    and counters.get(key) != "1" and self.charge_start_button):
+            # rimandato dalla GSE: la chiave resta e si riprova a ogni poll
+            dovuto = (in_window and oggi_ok and not charging and hhmm >= avvio
+                      and counters.get(key) != "1" and self.charge_start_button)
+            # un avvio rimandato non si spreca su una wallbox vuota: aspetta la spina. Appena
+            # collegata lo gestisce _gse_resume, che lascia alla wallbox il tempo di
+            # partire da sola (il pulsante è un toggle: la spegnerebbe)
+            a_vuoto = counters.get("gse_attesa") == key
+            if a_vuoto and self._plug_connected() is False:
+                self._attesa_vuota = True
+            elif not a_vuoto or not self._gse_active():
+                self._attesa_vuota = False
+            a_vuoto = self._attesa_vuota
+            if dovuto and not a_vuoto and not self._gse_no_start():
                 counters[key] = "1"
+                counters.pop("gse_attesa", None)
                 self.persist(force=True)
-                await self._press_start()
+                self._set_gse_paused(False)  # l'avvio vale come ripresa
+                # il pulsante è un toggle: su una carica già in corso la spegnerebbe
+                if self.charge_start_button.startswith("switch.") or not self._wb_eroga():
+                    await self._press_start()
+            elif (dovuto and self._gse_active() and self._gse_no_margin()
+                    and not self._wb_eroga()):  # se eroga la ferma _apply_gse
+                # con spina o posizione in ritardo l'avvio resta dovuto oltre mezzanotte
+                if counters.get("gse_attesa") != key:
+                    counters["gse_attesa"] = key
+                    self.persist(force=True)
+                if (self._plug_connected() is not False and self._car_at_home()
+                        and battery < target):
+                    _, budget_w, _, house_w = self._gse_budget()
+                    await self._gse_pause(budget_w, house_w)
             elif hhmm >= avvio and counters.get(key) != "1":
                 _LOGGER.info(
                     "Carica programmata non avviata: finestra=%s giorno=%s carica=%s pulsante=%s orario=%s/%s",
                     in_window, oggi_ok, charging, bool(self.charge_start_button), hhmm, avvio)
             # stop: fuori dalla finestra OPPURE SoC obiettivo raggiunto
             # (prima il SoC veniva ignorato: la carica proseguiva oltre il 70%)
-            if charging and (not in_window or battery >= target):
-                await self._wb_charge(False, battery)
+            da_fermare = charging and (not in_window or battery >= target)
+            fuori = not in_window
         else:  # percentuale
-            if charging and battery >= target:
-                await self._wb_charge(False, battery)
+            da_fermare = charging and battery >= target
+            fuori = False
+        # il motivo dello stop non dipende da "charging": fermata l'auto resta valido
+        # (1% di margine: un SoC che oscilla non deve far ripartire la carica)
+        self._sched_stop = fuori or battery <= 0 or battery >= target - 1
+        if not da_fermare:
+            self._stop_ts = 0.0
+        elif self._car_at_home() and now.timestamp() - self._stop_ts >= STOP_RETRY_S:
+            self._stop_ts = now.timestamp()  # si ripete solo se la carica non si ferma
+            await self._wb_charge(False, battery)
+
+    @property
+    def clima_command(self) -> str:
+        """Comando del programma clima: pulsante/switch A/C, altrimenti il climate."""
+        return str(self.opts.get(CONF_AC_BUTTON) or self.opts.get(CONF_CLIMATE_ENTITY) or "")
+
+    async def _run_clima(self, now: datetime) -> None:
+        """Programma clima: un solo avvio al giorno, entro 15 minuti dall'orario."""
+        prog = (self.store.data.get("schedule") or {}).get("clima")
+        ent = self.clima_command
+        if not ent or not isinstance(prog, dict) or not prog.get("attivo"):
+            return  # senza comando mappato il giorno non si consuma
+        try:
+            ora = datetime.strptime(str(prog.get("inizio"))[:5], "%H:%M")
+        except ValueError:
+            return
+        start = now.replace(hour=ora.hour, minute=ora.minute, second=0, microsecond=0)
+        # confronti in UTC: la notte dell'ora legale un orario nel buco slitta di un'ora
+        utc = dt_util.as_utc
+        if utc(start) > utc(now):
+            start -= timedelta(days=1)  # finestra a cavallo di mezzanotte
+        if utc(now) - utc(start) >= timedelta(minutes=CLIMA_WINDOW_MIN):
+            return
+        giorni = [d for d in (prog.get("giorni") or []) if d in WEEKDAYS]
+        if giorni and WEEKDAYS[start.weekday()] not in giorni:
+            return
+        counters = self.store.data["counters"]
+        key = start.strftime("%Y-%m-%d")
+        if counters.get("last_clima") == key:
+            return
+        st = self.hass.states.get(ent)
+        if st is None or st.state == STATE_UNAVAILABLE:
+            return  # si riprova finché dura la finestra
+        domain = ent.split(".", 1)[0]
+        service = "press" if domain in ("button", "input_button") else "turn_on"
+        counters["last_clima"] = key
+        self.persist(force=True)
+        await self.store.save_now()  # su disco PRIMA: un riavvio non deve ripremere
+        await self.hass.services.async_call(domain, service, {"entity_id": ent}, blocking=False)
+        _LOGGER.info("Programma clima: avvio inviato a %s", ent)
 
     async def _press_start(self) -> None:
+        await self._restore_target()  # prima di ripartire, il target dell'utente
+        # si riparte da 6 A: la potenza wallbox arriva in ritardo, e con la corrente
+        # rimasta alta la GSE la conterebbe come consumo di casa e fermerebbe subito
+        if self._gse_active():
+            self._amps["avvio"] = True
+        ent = self.charge_start_button
+        if not ent:
+            _LOGGER.warning("Avvio carica: nessun comando di avvio configurato")
+            return
+        # anche la ripresa GSE passa da qui: il piano non deve ripetere il comando subito
+        self._smart_try["ts"] = dt_util.now().timestamp()
+        domain = ent.split(".", 1)[0]
+        service = "turn_on" if domain == "switch" else "press"
         try:
             await self.hass.services.async_call(
-                "button", "press", {"entity_id": self.charge_start_button}, blocking=False,
+                domain, service, {"entity_id": ent}, blocking=False,
             )
             _LOGGER.info("Carica programmata: avvio inviato")
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Avvio carica programmata fallito: %s", err)
-
-    async def _set_target_stop(self, battery: float) -> None:
-        """Ferma la carica portando il target al SoC attuale."""
-        if not self.charge_target_number:
-            return
-        try:
-            await self.hass.services.async_call(
-                "number", "set_value",
-                {"entity_id": self.charge_target_number, "value": max(int(battery), 0)},
-                blocking=False,
-            )
-            _LOGGER.info("Carica programmata: target impostato a %s%%", int(battery))
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Stop carica programmata fallito: %s", err)
 
     async def service_refresh_car(self) -> list[str]:
         """Forza la rilettura dal cloud Renault (posizione, odometro, batteria, autonomia…).
@@ -4614,53 +5565,147 @@ class RenaultMateCoordinator(DataUpdateCoordinator):
             _LOGGER.warning("Aggiornamento auto forzato fallito: %s", err)
         return ents
 
-    async def service_export_csv(self) -> str:
-        """Esporta viaggi e ricariche in CSV dentro config/renault_ev_center_export."""
-        base = self.hass.config.path("renault_ev_center_export")
-        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    async def service_export_csv(self) -> list[str]:
+        """Esporta viaggi e ricariche in due CSV dentro config/renault_ev_center_export."""
+        base = self.hass.config.path(EXPORT_DIR)
+        stamp = dt_util.now().strftime("%Y%m%d_%H%M%S")
+        files = []
+        for kind, name, fields in (
+            ("trips", "trips",
+             ["id", "data", "ora_inizio", "ora_fine", "durata_min", "km",
+              "mileage_inizio", "mileage_fine", "batteria_inizio", "batteria_fine",
+              "batteria_delta", "kwh_consumati", "kwh_per_100km",
+              "zona_partenza", "zona_arrivo"]),
+            ("charges", "charges",
+             ["id", "data", "ora_inizio", "ora_fine", "durata_min", "kwh", "costo", "km",
+              "tipo", "zona", "soc_start", "soc_end", "potenza_media_kw", "potenza_max_kw",
+              "ac_dc", "note", "luogo", "paese"]),
+        ):
+            path = os.path.join(base, f"{self.entry.entry_id[:8]}_{name}_{stamp}.csv")
+            files.append((path, fields, [_csv_safe(r) for r in self.store.data[kind]]))
 
-        trips_path = os.path.join(base, f"{self.entry.entry_id[:8]}_trips_{stamp}.csv")
-
-        def _write() -> str:
+        def _write() -> list[str]:
             os.makedirs(base, exist_ok=True)
-            fields = ["id", "data", "ora_inizio", "ora_fine", "durata_min", "km",
-                      "mileage_inizio", "mileage_fine", "batteria_inizio", "batteria_fine",
-                      "batteria_delta", "kwh_consumati", "kwh_per_100km",
-                      "zona_partenza", "zona_arrivo"]
-            with open(trips_path, "w", newline="", encoding="utf-8") as fh:
-                writer = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
-                writer.writeheader()
-                for row in self.store.data["trips"]:
-                    writer.writerow(row)
-            return trips_path
+            for path, fields, rows in files:
+                with open(path, "w", newline="", encoding="utf-8") as fh:
+                    writer = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
+                    writer.writeheader()
+                    writer.writerows(rows)
+            return [path for path, _, _ in files]
 
         return await self.hass.async_add_executor_job(_write)
 
-    async def service_export_data(self) -> dict[str, Any]:
-        """Tutto lo store (viaggi, ricariche, storico, contatori) in un solo JSON."""
-        base = self.hass.config.path("renault_ev_center_export")
-        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        path = os.path.join(base, f"renault_ev_center_data_{stamp}.json")
+    async def _write_export(self, kind: str) -> tuple[str, dict[str, Any]]:
+        """Scrive tutto lo store in un JSON nella cartella di export, senza sovrascrivere."""
+        # i contatori in memoria possono essere più avanti di quelli salvati
+        self.store.data.setdefault("counters", {}).update(self._counters_snapshot())
+        base = self.hass.config.path(EXPORT_DIR)
+        stamp = dt_util.now().strftime("%Y%m%d_%H%M%S")
+        stem = f"renault_ev_center_{kind}_{self.entry.entry_id[:8]}_{stamp}"
         payload = {"version": 1, "domain": "renault_ev_center",
+                   # di quale auto sono i contachilometri (vedi _rebase_km_meters)
+                   "source": {"odometer": self.opts.get(CONF_ODOMETER),
+                              "odometer_uid": self._odometer_uid()},
                    "data": copy.deepcopy(self.store.data)}
 
-        def _write() -> None:
+        def _write() -> str:
             os.makedirs(base, exist_ok=True)
+            path, n = os.path.join(base, f"{stem}.json"), 1
+            while os.path.exists(path):
+                n += 1
+                path = os.path.join(base, f"{stem}_{n}.json")
             with open(path, "w", encoding="utf-8") as fh:
                 json.dump(payload, fh, ensure_ascii=False, indent=1, default=str)
+            return path
 
-        await self.hass.async_add_executor_job(_write)
+        return await self.hass.async_add_executor_job(_write), payload
+
+    async def service_export_data(self) -> dict[str, Any]:
+        """Tutto lo store (viaggi, ricariche, storico, contatori) in un solo JSON."""
+        path, payload = await self._write_export("data")
         _LOGGER.info("Export dati scritto in %s", path)
         return {"path": path, "json": payload,
                 "trips": len(self.store.data["trips"]),
                 "charges": len(self.store.data["charges"]),
                 "daily": len(self.store.data["daily"])}
 
-    def service_import_data(self, raw: Any) -> dict[str, int]:
-        """Sostituisce i dati dell'entry con quelli di un export (JSON)."""
-        counts = self.store.apply_data(raw)
-        self.cost_total = round(
-            sum(_f(c.get("costo")) for c in self.store.data["charges"]), 2)
+    async def service_import_data(self, raw: Any) -> dict[str, Any]:
+        """Sostituisce i dati dell'entry con quelli di un export (JSON), dopo un backup."""
+        data = self.store.export_payload(raw)  # file sbagliato: nessun backup inutile
+        try:
+            backup, _ = await self._write_export("backup")
+        except Exception as err:  # noqa: BLE001
+            raise ServiceValidationError(
+                f"Import annullato, backup dei dati attuali non riuscito: {err}") from err
+        counts = self.store.apply_data(data)
+        self._fix_types()
+        # export di una versione precedente: stesse regole dell'aggiornamento
+        migr = data.get("migrations")
+        if not (isinstance(migr, dict) and migr.get("scadenze_anno")):
+            self._convert_deadlines(self.store.data["scadenze"])
+        source = raw.get("source") if isinstance(raw, dict) else None
+        self._reload_after_import(source if isinstance(source, dict) else None)
         self.persist(force=True)
-        _LOGGER.warning("Import dati: %s", counts)
-        return counts
+        await self.store.save_now()
+        _LOGGER.warning("Import dati: %s (backup: %s)", counts, backup)
+        return {**counts, "backup": backup}
+
+    def _odometer_uid(self) -> str | None:
+        """Identità del sensore contachilometri nel registro: resta se cambia entity_id.
+
+        L'unique_id dell'integrazione Renault contiene il VIN (vale anche reinstallando):
+        nel file di export ne va solo l'impronta.
+        """
+        reg = er.async_get(self.hass).async_get(self.opts.get(CONF_ODOMETER) or "")
+        if not reg:
+            return None
+        return f"{reg.platform}:{hashlib.sha256(str(reg.unique_id).encode()).hexdigest()}"
+
+    def _reload_after_import(self, source: dict[str, Any] | None = None) -> None:
+        """Riporta in memoria i contatori importati: altrimenti persist() li sovrascrive."""
+        self.trip = self._new_trip_engine()
+        self.trip.capacity_kwh = self._eff_capacity()
+        self._load_counters()
+        # riferimenti "ultimo valore letto": quelli del file sono vecchi
+        for meter in (*self.wb_meters.values(), *self.pct_daily.values(),
+                      *(m for d in self.kwh_meters.values() for m in d.values())):
+            meter.ref_last = None
+        self._vamp_ref_batt = self._vamp_ref_ts = self._vamp_ref_odo = None
+        self._km_floor = {}
+        self._kwh_floor = {}
+        self._floor_off = {}
+        self._kwh_floor_off = {}
+        self._rebase_km_meters(source)
+        self._dep_stats = None
+        self._dep_ts = 0.0
+        self._geocode_lang_done = None
+        self._last_pos_loc = ""
+        self._last_inputs = None
+
+    def _rebase_km_meters(self, source: dict[str, Any] | None = None) -> None:
+        """Export di un'altra auto: il contachilometri di partenza dei meter non vale qui."""
+        odometer = self._last_valid("odometer", self.opts.get(CONF_ODOMETER))
+        saved = [m.baseline + m.value for m in self.km_meters.values() if m.baseline is not None]
+        if odometer <= 0 or not saved:
+            return
+        # stessa auto: km avanti quanto consente l'età dei dati. Un export che dice di
+        # venire da un altro sensore contachilometri è di un'altra auto (un sensore
+        # solo rinominato ha la stessa identità nel registro). Le identità di due
+        # integrazioni diverse non si confrontano: vale l'entity_id.
+        giorni = [str(d.get("data")) for d in [*self.store.data["daily"], self.today_rec]
+                  if d.get("data")]
+        try:
+            eta = max((dt_util.now().date() - date.fromisoformat(max(giorni))).days, 0)
+        except ValueError:
+            eta = 0
+        limite = SAME_CAR_MAX_KM + eta * SAME_CAR_KM_DAY
+        source = source or {}
+        uid, mio = source.get("odometer_uid"), self._odometer_uid()
+        if uid and mio and str(uid).split(":")[0] == mio.split(":")[0]:
+            altra = uid != mio
+        else:
+            altra = bool(source.get("odometer")) and source["odometer"] != self.opts.get(CONF_ODOMETER)
+        if not altra and -1 <= odometer - max(saved) <= limite:
+            return
+        for m in self.km_meters.values():
+            m.baseline = odometer - m.value

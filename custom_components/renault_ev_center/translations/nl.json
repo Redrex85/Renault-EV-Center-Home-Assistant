@@ -1,6 +1,9 @@
 {
   "title": "Renault EV Center",
   "config": {
+    "error": {
+      "home_reduce_over_meter": "Stroom bij hoge belasting te hoog: vermenigvuldigd met de watt per ampère overschrijdt dit het vermogen van de meter. Controleer bij eenfasig of ‘watt per ampère’ op 230 staat."
+    },
     "step": {
       "user": {
         "title": "🧩 Installatieprofiel",
@@ -65,11 +68,14 @@
               "balance_battery_sensor": "Vermogenssensor thuisbatterij (W, optioneel)",
               "balance_invert_grid": "Teken van netsensor omkeren",
               "balance_include_battery": "Ontlading van thuisbatterij meerekenen in overschot",
-              "balance_watts_per_amp": "Watt per ampère (230V enkelfasig ≈ 690)",
+              "balance_watts_per_amp": "Watt per ampère (230 eenfasig, 690 driefasig)",
               "balance_battery_soc_sensor": "Laadstatus-sensor (SoC) thuisbatterij (%) — voor prioriteit",
               "battery_priority_min": "Min. SoC thuisbatterij voordat overschot naar de auto gaat (%)"
             }
           }
+        },
+        "data_description": {
+          "geocode_enabled": "Stuurt de begin- en eindcoördinaten van ritten en laadbeurten naar nominatim.openstreetmap.org (OpenStreetMap), met een nauwkeurigheid van ongeveer 11 m. De thuiszone wordt nooit verzonden. Standaard uit."
         }
       },
       "settings": {
@@ -91,7 +97,8 @@
               "charging_entity": "Laadsensor / binaire sensor",
               "plug_entity": "Stekkerstatus (optioneel)",
               "location_entity": "GPS-tracker van auto (optioneel)",
-              "install_odo": "Kilometerstand bij installatie: 0 = vanaf eerste dag van de auto (alle km), 1 = vanaf installatiedag, >100 = kilometerstand op die datum"
+              "install_odo": "Kilometerstand bij installatie: 0 = vanaf eerste dag van de auto (alle km), 1 = vanaf installatiedag, >100 = kilometerstand op die datum",
+              "model": "Automodel — 1e keuze: bepaalt de afbeelding"
             }
           },
           "commands": {
@@ -152,7 +159,7 @@
               "balance_battery_sensor": "Vermogenssensor thuisbatterij (W, optioneel)",
               "balance_invert_grid": "Teken van netsensor omkeren",
               "balance_include_battery": "Ontlading van thuisbatterij meerekenen in overschot",
-              "balance_watts_per_amp": "Watt per ampère (230V enkelfasig ≈ 690)",
+              "balance_watts_per_amp": "Watt per ampère (230 eenfasig, 690 driefasig)",
               "balance_battery_soc_sensor": "Laadstatus-sensor (SoC) thuisbatterij (%) — voor prioriteit",
               "battery_priority_min": "Min. SoC thuisbatterij voordat overschot naar de auto gaat (%)"
             }
@@ -190,7 +197,11 @@
               "price_8": "Prijs zone 8 (€/kWh)",
               "pre_kwh": "Geladen kWh VÓÓR gebruik van de integratie (voor besparingen)",
               "pre_eur": "€ al uitgegeven aan laden vóór de integratie (heeft voorrang op kWh)",
-              "price_home_entity": "Energieprijs thuis sensor (optioneel)"
+              "price_home_entity": "Energieprijs thuis sensor (optioneel)",
+              "price_forecast_entities": "Prijzen voor de komende uren (een of meer entiteiten, optioneel)",
+              "price_f1": "Prijs Italiaans tijdvak F1 (0 = geen tijdvakken gebruiken)",
+              "price_f2": "Prijs Italiaans tijdvak F2",
+              "price_f3": "Prijs Italiaans tijdvak F3 (twee tijdvakken: gelijk aan F2)"
             }
           },
           "fuel": {
@@ -221,7 +232,7 @@
           "notify": {
             "name": "🔔 Meldingen",
             "data": {
-              "notify_service": "Meldingsservice (bijv. notify.michele)",
+              "notify_service": "Meldingsservice (bijv. notify.mobile_app_phone)",
               "notify_days": "Aantal dagen vooraf waarschuwen bij vervaldatum",
               "notify_summary_time": "Tijdstip dagelijks overzicht",
               "notify_scadenze_time": "Tijdstip melding vervaldata",
@@ -254,6 +265,9 @@
               "scadenza_assicurazione": "Vervaldatum verzekering (JJJJ-MM-DD)",
               "tagliando_mode": "Onderhoudsbeurt: op basis van km of datum",
               "tagliando_data": "Datum onderhoudsbeurt (indien datummodus)"
+            },
+            "data_description": {
+              "geocode_enabled": "Stuurt de begin- en eindcoördinaten van ritten en laadbeurten naar nominatim.openstreetmap.org (OpenStreetMap), met een nauwkeurigheid van ongeveer 11 m. De thuiszone wordt nooit verzonden. Standaard uit."
             }
           }
         }
@@ -293,6 +307,9 @@
     }
   },
   "options": {
+    "error": {
+      "home_reduce_over_meter": "Stroom bij hoge belasting te hoog: vermenigvuldigd met de watt per ampère overschrijdt dit het vermogen van de meter. Controleer bij eenfasig of ‘watt per ampère’ op 230 staat."
+    },
     "step": {
       "init": {
         "title": "Renault EV Center — Opties",
@@ -374,7 +391,7 @@
               "balance_battery_sensor": "Vermogenssensor thuisbatterij (W, optioneel)",
               "balance_invert_grid": "Teken van netsensor omkeren",
               "balance_include_battery": "Ontlading van thuisbatterij meerekenen in overschot",
-              "balance_watts_per_amp": "Watt per ampère (230V enkelfasig ≈ 690)",
+              "balance_watts_per_amp": "Watt per ampère (230 eenfasig, 690 driefasig)",
               "balance_battery_soc_sensor": "Laadstatus-sensor (SoC) thuisbatterij (%) — voor prioriteit",
               "battery_priority_min": "Min. SoC thuisbatterij voordat overschot naar de auto gaat (%)"
             }
@@ -412,7 +429,11 @@
               "price_8": "Prijs zone 8 (€/kWh)",
               "pre_kwh": "Geladen kWh VÓÓR gebruik van de integratie (voor besparingen)",
               "pre_eur": "€ al uitgegeven aan laden vóór de integratie (heeft voorrang op kWh)",
-              "price_home_entity": "Energieprijs thuis sensor (optioneel)"
+              "price_home_entity": "Energieprijs thuis sensor (optioneel)",
+              "price_forecast_entities": "Prijzen voor de komende uren (een of meer entiteiten, optioneel)",
+              "price_f1": "Prijs Italiaans tijdvak F1 (0 = geen tijdvakken gebruiken)",
+              "price_f2": "Prijs Italiaans tijdvak F2",
+              "price_f3": "Prijs Italiaans tijdvak F3 (twee tijdvakken: gelijk aan F2)"
             }
           },
           "fuel": {
@@ -443,7 +464,7 @@
           "notify": {
             "name": "🔔 Meldingen",
             "data": {
-              "notify_service": "Meldingsservice (bijv. notify.michele)",
+              "notify_service": "Meldingsservice (bijv. notify.mobile_app_phone)",
               "notify_days": "Aantal dagen vooraf waarschuwen bij vervaldatum",
               "notify_summary_time": "Tijdstip dagelijks overzicht",
               "notify_scadenze_time": "Tijdstip melding vervaldata",
@@ -476,6 +497,9 @@
               "scadenza_assicurazione": "Vervaldatum verzekering (JJJJ-MM-DD)",
               "tagliando_mode": "Onderhoudsbeurt: op basis van km of datum",
               "tagliando_data": "Datum onderhoudsbeurt (indien datummodus)"
+            },
+            "data_description": {
+              "geocode_enabled": "Stuurt de begin- en eindcoördinaten van ritten en laadbeurten naar nominatim.openstreetmap.org (OpenStreetMap), met een nauwkeurigheid van ongeveer 11 m. De thuiszone wordt nooit verzonden. Standaard uit."
             }
           }
         }
@@ -485,7 +509,13 @@
   "services": {
     "close_trip": {
       "name": "Rit nu afsluiten",
-      "description": "Sluit de lopende rit geforceerd af."
+      "description": "Sluit de lopende rit geforceerd af.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        }
+      }
     },
     "reset_counters": {
       "name": "Tellers resetten",
@@ -494,12 +524,22 @@
         "scope": {
           "name": "Bereik",
           "description": "km, energia, costi, viaggi, ricariche of all"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
         }
       }
     },
     "export_trips_csv": {
-      "name": "Ritten exporteren naar CSV",
-      "description": "Schrijft rit-CSV's naar config/renault_ev_center_export."
+      "name": "Ritten en laadbeurten exporteren naar CSV",
+      "description": "Schrijft de CSV-bestanden van ritten en laadbeurten naar de map config/renault_ev_center_export.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        }
+      }
     },
     "add_manual_charge": {
       "name": "Handmatige laadsessie toevoegen",
@@ -516,6 +556,19 @@
         },
         "quando": {
           "name": "Datum/tijd (ISO, optioneel)"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        },
+        "descrizione": {
+          "name": "Beschrijving"
+        },
+        "durata_min": {
+          "name": "Duur (min)"
+        },
+        "km": {
+          "name": "Gereden km"
         }
       }
     },
@@ -525,6 +578,10 @@
       "fields": {
         "trip_id": {
           "name": "Rit-ID"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
         }
       }
     },
@@ -546,6 +603,10 @@
         },
         "note": {
           "name": "Notities"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
         }
       }
     },
@@ -555,30 +616,42 @@
       "fields": {
         "maintenance_id": {
           "name": "Registratie-ID"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
         }
       }
     },
     "renew_insurance": {
       "name": "Verzekering verlengen",
-      "description": "Stel de nieuwe vervaldatum van de verzekering in (6/12 maanden vanaf vandaag of een exacte datum).",
+      "description": "Stel de nieuwe vervaldatum van de verzekering in (+6/12 maanden vanaf de huidige vervaldatum als die in de toekomst ligt, anders vanaf vandaag; of een exacte datum).",
       "fields": {
         "mesi": {
           "name": "Maanden"
         },
         "data": {
           "name": "Datum"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
         }
       }
     },
     "set_scadenza": {
       "name": "Vervaldatum instellen",
-      "description": "Stel handmatig een vervaldatum in (assicurazione, bollo, revisione, tagliando_data).",
+      "description": "Stelt handmatig een vervaldatum in (assicurazione, bollo, revisione, tagliando_data). Datum JJJJ-MM-DD; MM-DD voor een jaarlijkse herhaling (niet voor tagliando_data); leeg om te wissen.",
       "fields": {
         "nome": {
           "name": "Naam"
         },
         "data": {
           "name": "Datum"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
         }
       }
     },
@@ -591,12 +664,22 @@
         },
         "valore": {
           "name": "Waarde"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
         }
       }
     },
     "create_dashboard": {
       "name": "Dashboard aanmaken",
-      "description": "Maak het zijbalk-dashboard aan of werk het bij met alle meegeleverde weergaven."
+      "description": "Maakt of werkt de weergave van het zijbalkdashboard bij; zelf toegevoegde weergaven blijven behouden.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        }
+      }
     },
     "set_maintenance": {
       "name": "Onderhoudsdeadline instellen",
@@ -610,6 +693,10 @@
         },
         "data": {
           "name": "Datum"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
         }
       }
     },
@@ -640,12 +727,25 @@
         },
         "giorni": {
           "name": "Dagen"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
         }
       }
     },
     "set_notify_texts": {
       "name": "Meldingsteksten",
-      "description": "Pas de meldingsteksten aan (start laden, laden voltooid, lage batterij)."
+      "description": "Pas de meldingsteksten aan (start laden, laden voltooid, lage batterij).",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        },
+        "texts": {
+          "name": "Teksten"
+        }
+      }
     },
     "test_notification": {
       "name": "Testmelding verzenden",
@@ -654,6 +754,167 @@
         "tipo": {
           "name": "Type melding",
           "description": "cs=laden gestart, cc=laden voltooid, lb=lage batterij, sum=dagelijks overzicht, dead=vervaldata, bal/sol=load balancing, gse_stop/gse_go=GSE, auto_start=geplande start"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        }
+      }
+    },
+    "delete_charge": {
+      "name": "Laadsessie verwijderen",
+      "description": "Verwijdert een laadsessie op ID uit de geschiedenis.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        },
+        "charge_id": {
+          "name": "Laadsessie-ID"
+        }
+      }
+    },
+    "split_charge": {
+      "name": "Laadsessie splitsen",
+      "description": "Splitst een automatisch samengevoegde laadsessie weer in de echte sessies.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        },
+        "charge_id": {
+          "name": "Laadsessie-ID"
+        }
+      }
+    },
+    "update_charge": {
+      "name": "Laadsessie bewerken",
+      "description": "Werkt kWh, kosten, type, notitie of datum van een laadsessie bij.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        },
+        "charge_id": {
+          "name": "Laadsessie-ID"
+        },
+        "kwh": {
+          "name": "Geladen kWh"
+        },
+        "costo": {
+          "name": "Kosten €"
+        },
+        "tipo": {
+          "name": "Type"
+        },
+        "descrizione": {
+          "name": "Beschrijving"
+        },
+        "quando": {
+          "name": "Datum/tijd (ISO, optioneel)"
+        },
+        "durata_min": {
+          "name": "Duur (min)"
+        },
+        "km": {
+          "name": "Gereden km"
+        },
+        "soc_start": {
+          "name": "Accu bij start %"
+        },
+        "soc_end": {
+          "name": "Accu aan het eind %"
+        }
+      }
+    },
+    "export_data": {
+      "name": "Alle gegevens exporteren",
+      "description": "Schrijft ritten, laadsessies, historie en tellers naar een JSON in config/renault_ev_center_export.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        }
+      }
+    },
+    "import_data": {
+      "name": "Alle gegevens importeren",
+      "description": "Vervangt de gegevens door een export_data-bestand; eerst wordt een back-up gemaakt.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        },
+        "path": {
+          "name": "JSON-bestand"
+        },
+        "data": {
+          "name": "Gegevens (in plaats van bestand)"
+        }
+      }
+    },
+    "set_charge_zones": {
+      "name": "Laadzones met tarief",
+      "description": "HA-zones (niet thuis) met een eigen tarief voor de laadkosten.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        },
+        "zones": {
+          "name": "Zones"
+        }
+      }
+    },
+    "refresh_car": {
+      "name": "Autogegevens vernieuwen",
+      "description": "Vraagt Home Assistant de auto-entiteiten meteen opnieuw uit de Renault-cloud te lezen.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        }
+      }
+    },
+    "set_auto_state": {
+      "name": "Automatisering in- of uitschakelen",
+      "description": "Zet een automatisering aan of uit en onthoudt de keuze. Alleen voor beheerders.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        },
+        "entity_id": {
+          "name": "Automatisering"
+        },
+        "state": {
+          "name": "Status"
+        }
+      }
+    },
+    "set_low_soc_days": {
+      "name": "Dagen voor lage-accumelding",
+      "description": "Stelt in op welke weekdagen de lage-accumelding wordt verstuurd.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        },
+        "giorni": {
+          "name": "Dagen"
+        }
+      }
+    },
+    "smart_action": {
+      "name": "Laden forceren",
+      "description": "Nu laden, vannacht overslaan, alleen deze keer tot 100% laden, of de keuze ongedaan maken. Dezelfde acties als de knoppen in de meldingen.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Doelauto. Verplicht als er meerdere auto's zijn geconfigureerd."
+        },
+        "azione": {
+          "name": "Actie"
         }
       }
     }
@@ -664,6 +925,14 @@
         "base": "Base — alleen auto",
         "pro": "Pro — auto + laadpaal",
         "enterprise": "Enterprise — auto + laadpaal + zonnepanelen"
+      }
+    },
+    "azione": {
+      "options": {
+        "ora": "Nu laden",
+        "salta": "Vannacht overslaan",
+        "pieno": "Laden tot 100%",
+        "annulla": "Ongedaan maken"
       }
     }
   },
@@ -872,6 +1141,21 @@
       },
       "ricariche_mese": {
         "name": "Laadsessies deze maand"
+      },
+      "smart_charge": {
+        "name": "Slim laden",
+        "state": {
+          "spenta": "Uit",
+          "impara": "Leert je tijden",
+          "soc_ignoto": "Accu niet leesbaar",
+          "basta": "Accu voldoende",
+          "programmata": "Gepland",
+          "in_corso": "Bezig",
+          "da_collegare": "Moet worden aangesloten",
+          "fuori_casa": "Niet thuis",
+          "saltata": "Overgeslagen",
+          "subito": "Laadt meteen"
+        }
       }
     },
     "binary_sensor": {
@@ -880,6 +1164,9 @@
       },
       "wb_in_carica": {
         "name": "Laadpaal aan het laden"
+      },
+      "problema_aggiornamento": {
+        "name": "Updateprobleem"
       }
     },
     "button": {
@@ -949,6 +1236,9 @@
       },
       "tyre_min_bar": {
         "name": "Minimale bandenspanning"
+      },
+      "smart_min": {
+        "name": "Minimum slim laden"
       }
     },
     "select": {
@@ -963,6 +1253,14 @@
       },
       "filtro_anno": {
         "name": "Filter laadjaar"
+      },
+      "smart_charge": {
+        "name": "Modus slim laden",
+        "state": {
+          "spenta": "Uit",
+          "prova": "Proef",
+          "attiva": "Actief"
+        }
       }
     },
     "switch": {

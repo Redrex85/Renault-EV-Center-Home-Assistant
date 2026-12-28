@@ -24,8 +24,8 @@ views:
 
               ✅ **Doppia verifica all'arrivo**:
               1. Se colleghi la carica, il viaggio si **chiude subito** (spina = arrivo certo);
-              2. A chiusura vengono salvate le **coordinate GPS reali** del tracker
-              (`gps_arrivo`) — utili perché la posizione si aggiorna nel punto esatto
+              2. A chiusura vengono salvate nei dati (export) le **coordinate GPS reali** del
+              tracker — utili perché la posizione si aggiorna nel punto esatto
               anche se non corrisponde a una zona di Home Assistant.
 
               Ogni viaggio mostra il campo `verifica`: "ok" se il GPS si è aggiornato,

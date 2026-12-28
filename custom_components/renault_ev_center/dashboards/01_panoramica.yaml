@@ -1,10 +1,10 @@
 # ============================================================
 #  RENAULT EV CENTER — PANORAMICA
 # ============================================================
-# Richiede la CARD DEDICATA (copiata automaticamente dall'integrazione
-# in /config/www/renault-ev-center/): registra la risorsa una volta sola:
+# Richiede la CARD DEDICATA, servita e registrata dall'integrazione.
+# Solo se manca fra le risorse, aggiungila a mano:
 #   Impostazioni → Dashboard → ⋮ → Risorse → +
-#   URL: /local/renault-ev-center/renault-ev-center-card.js   (Javascript)
+#   URL: /renault_ev_center/www/renault-ev-center-card.js   (Javascript)
 # Card opzionali per i grafici (HACS → Frontend):
 #   - apexcharts-card   (grafico km + consumi)
 #   - mini-graph-card   (potenza wallbox)

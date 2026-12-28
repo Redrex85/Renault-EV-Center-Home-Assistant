@@ -1,99 +1,211 @@
 close_trip:
   name: Chiudi viaggio ora
   description: Forza la chiusura del viaggio in corso e lo salva nello storico.
+  fields:
+    entry_id: &entry_id
+      name: Auto
+      description: Auto di destinazione. Obbligatorio se sono configurate più auto.
+      selector:
+        config_entry:
+          integration: renault_ev_center
 reset_counters:
   name: Reset contatori
   description: Azzera i contatori scelti (km, energia, costi, viaggi, ricariche o tutto).
   fields:
+    entry_id: *entry_id
     scope:
       name: Ambito
       description: Quale contatore azzerare.
       example: km
+      selector:
+        select:
+          options: ["km", "energia", "costi", "viaggi", "ricariche", "all"]
 export_trips_csv:
-  name: Esporta viaggi CSV
-  description: Scrive i CSV dei viaggi in config/renault_ev_center_export/.
+  name: Esporta viaggi e ricariche CSV
+  description: Scrive i CSV di viaggi e ricariche (due file) in config/renault_ev_center_export/.
+  fields:
+    entry_id: *entry_id
 add_manual_charge:
   name: Aggiungi ricarica manuale
   description: Registra a mano una ricarica (utile per colonnine DC).
   fields:
+    entry_id: *entry_id
     kwh:
       name: kWh caricati
       example: 22.5
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 1000
+          step: any
+          mode: box
     costo:
       name: Costo €
       example: 11.25
+      selector:
+        number:
+          min: -10000
+          max: 100000
+          step: any
+          mode: box
     tipo:
       name: Tipo
       example: Pubblica
+      selector:
+        text:
     descrizione:
       name: Descrizione
       description: Nota libera (es. "Colonnina DC autostrada").
       example: Colonnina DC autostrada
+      selector:
+        text:
     quando:
       name: Data/ora
       description: Formato ISO opzionale (2026-08-22T14:30:00).
+      selector:
+        text:
     durata_min:
       name: Durata (min)
       description: Durata opzionale in minuti; calcola la potenza media.
       example: 45
+      selector:
+        number:
+          min: 0
+          max: 44640
+          step: 1
+          mode: box
     km:
       name: km percorsi
       description: km percorsi con questa ricarica; senza, il confronto risparmi usa solo i km tracciati.
       example: 315
+      selector:
+        number:
+          min: 0
+          max: 2000000
+          step: any
+          mode: box
 delete_charge:
   name: Elimina ricarica
   description: Cancella una ricarica dallo storico per ID.
   fields:
+    entry_id: *entry_id
     charge_id:
       name: ID ricarica
       example: 1755864000
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 9999999999
+          step: 1
+          mode: box
 split_charge:
   name: Separa ricarica
   description: Separa una ricarica fusa automaticamente, ripristinando le sessioni reali.
   fields:
+    entry_id: *entry_id
     charge_id:
       name: ID ricarica
       example: 1755864000
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 9999999999
+          step: 1
+          mode: box
 update_charge:
   name: Modifica ricarica
   description: Aggiorna kWh, costo, tipo, nota o data di una ricarica esistente.
   fields:
+    entry_id: *entry_id
     charge_id:
       name: ID ricarica
       example: 1755864000
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 9999999999
+          step: 1
+          mode: box
     kwh:
       name: kWh caricati
       example: 22.5
+      selector:
+        number:
+          min: 0
+          max: 1000
+          step: any
+          mode: box
     costo:
       name: Costo €
       example: 11.25
+      selector:
+        number:
+          min: -10000
+          max: 100000
+          step: any
+          mode: box
     tipo:
       name: Tipo
       example: Pubblica
+      selector:
+        text:
     descrizione:
       name: Descrizione
       example: Colonnina DC autostrada
+      selector:
+        text:
     quando:
       name: Data/ora
       description: Formato ISO opzionale (2026-08-22T14:30:00).
+      selector:
+        text:
     durata_min:
       name: Durata (min)
       description: Durata opzionale in minuti; calcola la potenza media.
       example: 45
+      selector:
+        number:
+          min: 0
+          max: 44640
+          step: 1
+          mode: box
     km:
       name: km percorsi
       description: km percorsi con questa ricarica (usati nel confronto risparmi).
       example: 315
+      selector:
+        number:
+          min: 0
+          max: 2000000
+          step: any
+          mode: box
     soc_start:
       name: Batteria inizio %
       example: 23
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: any
+          mode: box
     soc_end:
       name: Batteria fine %
       example: 80
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: any
+          mode: box
 set_notify_texts:
   name: Testi delle notifiche
   description: Personalizza i testi delle notifiche inviate dall'integrazione (avvio ricarica, fine ricarica, batteria bassa). Chiavi usate come titolo/messaggio predefinito.
   fields:
+    entry_id: *entry_id
     texts:
       name: Testi
       description: 'Mappa chiave → testo. Chiavi: cs_title, cs_msg, cc_title, cc_body, lb_title, lb_msg. Il messaggio di fine ricarica accetta {zona}, {kwh}, {durata}, {soc0}, {soc1}, {costo}.'
@@ -102,16 +214,18 @@ set_notify_texts:
         object:
 export_data:
   name: Esporta tutti i dati
-  description: Scrive viaggi, ricariche, storico giornaliero e contatori in un unico JSON in config/renault_ev_center_export. Restituisce il percorso del file.
-  fields: {}
+  description: Scrive viaggi, ricariche, storico giornaliero e contatori in un unico JSON in config/renault_ev_center_export (nome con le prime 8 lettere dell'entry_id). Restituisce il percorso del file.
+  fields:
+    entry_id: *entry_id
 import_data:
   name: Importa tutti i dati
-  description: Sostituisce i dati dell'integrazione con quelli di un file esportato con export_data. Operazione irreversibile, nessuna fusione con i dati esistenti.
+  description: Sostituisce i dati dell'integrazione con quelli di un file esportato con export_data. Nessuna fusione con i dati esistenti; prima della sostituzione scrive un backup dei dati attuali nella stessa cartella e ne restituisce il percorso.
   fields:
+    entry_id: *entry_id
     path:
       name: File JSON
       description: 'Percorso del file esportato. Ammessi solo file .json dentro config/renault_ev_center_export/. Servizio riservato agli amministratori.'
-      example: /config/renault_ev_center_export/renault_ev_center_data_20260101_120000.json
+      example: /config/renault_ev_center_export/renault_ev_center_data_01ABCDEF_20260101_120000.json
       selector:
         text:
     data:
@@ -123,131 +237,286 @@ set_charge_zones:
   name: Zone ricariche con tariffa
   description: Zone HA (diverse da home) con tariffa propria, usate per calcolare il costo delle ricariche.
   fields:
+    entry_id: *entry_id
     zones:
       name: Zone
       description: Elenco di zone con il prezzo da applicare (es. box 0.30).
       example: '[{"zone": "box", "price": 0.3}]'
+      required: true
       selector:
         object:
 delete_trip:
   name: Elimina viaggio
   description: Cancella un viaggio dallo storico per ID.
   fields:
+    entry_id: *entry_id
     trip_id:
       name: ID viaggio
       example: 1755864000
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 9999999999
+          step: 1
+          mode: box
 add_maintenance:
   name: Aggiungi tagliando
   description: Registra un tagliando o una manutenzione effettuata sull'auto.
   fields:
+    entry_id: *entry_id
     data:
       name: Data
       example: "2026-08-20"
+      selector:
+        text:
     km:
       name: Km all'auto
       example: 68718
+      selector:
+        number:
+          min: 0
+          max: 2000000
+          step: any
+          mode: box
     costo:
       name: Costo €
       example: 85.0
+      selector:
+        number:
+          min: 0
+          max: 1000000
+          step: any
+          mode: box
     tipo:
       name: Tipo
       example: Tagliando annuale
+      selector:
+        text:
     note:
       name: Note
       example: Gomme incluse
+      selector:
+        text:
 delete_maintenance:
   name: Elimina tagliando
   description: Cancella una manutenzione dal registro per ID.
   fields:
+    entry_id: *entry_id
     maintenance_id:
       name: ID manutenzione
       example: 1755864000
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 9999999999
+          step: 1
+          mode: box
 set_maintenance:
   name: Imposta scadenza manutenzione
   description: Imposta la prossima scadenza (tagliando o gomme) per km e/o data.
   fields:
+    entry_id: *entry_id
     tipo:
       name: Tipo
       description: "tagliando oppure gomme"
       example: gomme
+      required: true
+      selector:
+        select:
+          options: ["tagliando", "gomme"]
     km:
       name: Km
       example: 75000
+      selector:
+        number:
+          min: 0
+          max: 2000000
+          step: any
+          mode: box
     data:
       name: Data
       example: "2027-03-01"
+      selector:
+        text:
 renew_insurance:
   name: Rinnova assicurazione
-  description: Imposta la nuova scadenza dell'assicurazione (6 o 12 mesi da oggi, oppure data precisa).
+  description: Imposta la nuova scadenza dell'assicurazione (+6 o +12 mesi dalla scadenza se è futura, altrimenti da oggi; oppure data precisa).
   fields:
+    entry_id: *entry_id
     mesi:
       name: Mesi
-      description: 6 o 12 mesi da oggi (ignorato se compili "data").
+      description: 6 o 12 mesi dalla scadenza se è futura, altrimenti da oggi (ignorato se compili "data").
       example: 12
+      selector:
+        select:
+          options: ["6", "12"]
     data:
       name: Data
-      description: Scadenza precisa in formato YYYY-MM-DD (opzionale).
+      description: Scadenza precisa in formato AAAA-MM-GG (opzionale).
       example: "2027-08-24"
+      selector:
+        text:
 set_scadenza:
   name: Imposta scadenza
-  description: Imposta manualmente una scadenza (assicurazione, bollo, revisione o tagliando_data).
+  description: Imposta manualmente una scadenza (assicurazione, bollo, revisione o tagliando_data). Data AAAA-MM-GG; MM-GG per una ricorrenza annuale (non per tagliando_data); vuota per cancellare.
   fields:
+    entry_id: *entry_id
     nome:
       name: Nome
       example: bollo
+      required: true
+      selector:
+        select:
+          options: ["assicurazione", "bollo", "revisione", "tagliando_data"]
     data:
       name: Data
       example: "2026-10-12"
+      required: true
+      selector:
+        text:
 set_tagliando:
   name: Imposta tagliando
   description: Scegli se il prossimo tagliando scade per km (valore = km assoluti) o per data.
   fields:
+    entry_id: *entry_id
     mode:
       name: Modalità
       example: km
+      required: true
+      selector:
+        select:
+          options: ["km", "data"]
     valore:
       name: Valore
       description: km assoluti (mode=km) oppure data YYYY-MM-DD (mode=data).
       example: "71218"
-
+      required: true
+      selector:
+        text:
 create_dashboard:
   name: Crea dashboard
-  description: (Ri)crea la dashboard laterale "«Nome» EV Center" con tutte le viste.
+  description: (Ri)crea o aggiorna la vista della dashboard laterale "«Nome» EV Center"; le viste aggiunte a mano restano.
+  fields:
+    entry_id: *entry_id
+refresh_car:
+  name: Aggiorna dati auto
+  description: Chiede a Home Assistant di rileggere subito le entità dell'auto dal cloud Renault.
+  fields:
+    entry_id: *entry_id
+smart_action:
+  name: Forza la ricarica
+  description: "Carica ora, salta stanotte, porta al 100% solo questa volta, oppure annulla la scelta. Le stesse azioni dei pulsanti nelle notifiche."
+  fields:
+    entry_id: *entry_id
+    azione:
+      name: Azione
+      example: ora
+      required: true
+      selector:
+        select:
+          options: ["ora", "salta", "pieno", "annulla"]
+          translation_key: azione
+test_notification:
+  name: Invia notifica di prova
+  description: Invia una notifica di prova con dati di esempio al servizio notify configurato.
+  fields:
+    entry_id: *entry_id
+    tipo:
+      name: Tipo di notifica
+      description: "cs=avvio ricarica, cc=fine ricarica, lb=batteria bassa, sum=riepilogo giornaliero, dead=scadenze, bal/sol=bilanciamenti, gse_stop/gse_go=GSE, auto_start=avvio programmato"
+      example: cs
+      selector:
+        text:
+set_auto_state:
+  name: Attiva o disattiva un'automazione
+  description: Accende o spegne un'automazione e memorizza la scelta. Riservato agli amministratori.
+  fields:
+    entry_id: *entry_id
+    entity_id:
+      name: Automazione
+      example: automation.renault_ev_center_clima
+      required: true
+      selector:
+        entity:
+          domain: automation
+    state:
+      name: Stato
+      example: "off"
+      required: true
+      selector:
+        select:
+          options: ["on", "off"]
 set_low_soc_days:
   name: Giorni avviso batteria bassa
   description: Imposta in quali giorni della settimana inviare l'avviso di batteria bassa.
   fields:
+    entry_id: *entry_id
     giorni:
       name: Giorni
       description: "Elenco: mon, tue, wed, thu, fri, sat, sun"
       example: '["mon", "tue", "wed", "thu", "fri"]'
+      selector:
+        select:
+          options: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+          multiple: true
 set_schedule:
   name: Imposta schedulazione
   description: Crea/aggiorna l'automazione di ricarica o clima programmato (orario + giorni).
   fields:
+    entry_id: *entry_id
     tipo:
       name: Tipo
       description: "ricarica oppure clima"
       example: ricarica
+      required: true
+      selector:
+        select:
+          options: ["ricarica", "clima"]
     attivo:
       name: Attivo
       example: true
+      selector:
+        boolean:
     inizio:
       name: Orario
       example: "23:30"
+      selector:
+        text:
     fine:
       name: Fine (ricarica)
       example: "07:00"
+      selector:
+        text:
     soc:
       name: SoC obiettivo %
       example: 80
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 1
+          mode: box
     modo:
       name: Modo clima
       example: cool
+      selector:
+        text:
     temperatura:
       name: Temperatura °C
       example: 21
+      selector:
+        number:
+          min: -50
+          max: 60
+          step: 1
+          mode: box
     giorni:
       name: Giorni
       description: "Lista mon,tue,wed,thu,fri,sat,sun (vuoto = tutti i giorni)"
       example: "['mon','tue','wed','thu','fri']"
+      selector:
+        select:
+          options: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+          multiple: true

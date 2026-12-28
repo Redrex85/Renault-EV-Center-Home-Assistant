@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from datetime import datetime
 from typing import Any
 
@@ -101,6 +102,10 @@ from .const import (
     CONF_POLL_INTERVAL,
     CONF_PRICE_HOME,
     CONF_PRICE_HOME_ENTITY,
+    CONF_PRICE_FORECAST,
+    CONF_PRICE_F1,
+    CONF_PRICE_F2,
+    CONF_PRICE_F3,
     CONF_PRICE_PUBLIC,
     CONF_PRICE_SOLAR,
     CONF_ZONE_PRICES,
@@ -167,6 +172,7 @@ from .const import (
     DEFAULT_MIN_AMPS,
     DEFAULT_BATTERY_PRIORITY,
     DEFAULT_WPA,
+    DEFAULT_WPA_LEGACY,
     DEFAULT_LOW_SOC_START,
     DEFAULT_LOW_SOC_END,
     DEFAULT_NOTIFY_DAYS,
@@ -329,6 +335,11 @@ def _meter_opt(v: Any) -> str:
     return str(int(f)) if f == int(f) else str(f)
 
 
+def _finite(data: dict[str, Any]) -> dict[str, Any]:
+    """NumberSelector accetta "nan" (i confronti con min/max sono falsi): si scarta."""
+    return {k: v for k, v in data.items() if not (isinstance(v, float) and not math.isfinite(v))}
+
+
 def _norm_date(v: Any) -> str:
     """Riporta al formato ISO YYYY-MM-DD, l'unico che il DateSelector di HA accetta.
 
@@ -378,8 +389,8 @@ def _car_schema(defaults: dict[str, Any], lang: str = "it") -> vol.Schema:
             vol.Optional(
                 CONF_LOCATION_ENTITY, description={"suggested_value": defaults.get(CONF_LOCATION_ENTITY)}
             ): EntitySelector(EntitySelectorConfig(domain=["device_tracker", "sensor"])),
-            # baseline del confronto: 0 = dal giorno dell'installazione, 1 = dall'inizio
-            # vita dell'auto, oppure i km alla data d'acquisto (auto usata)
+            # baseline del confronto: 0 = dall'inizio vita dell'auto, 1 = dal giorno
+            # dell'installazione, da 100 in su = i km alla data d'acquisto (auto usata)
             vol.Optional(CONF_INSTALL_ODO, default=defaults.get(CONF_INSTALL_ODO, 1.0)): NumberSelector(
                 NumberSelectorConfig(min=0, max=1000000, step=1, unit_of_measurement="km",
                                      mode=NumberSelectorMode.BOX)),
@@ -510,6 +521,27 @@ def _wallbox_schema(defaults: dict[str, Any], profile: str = DEFAULT_PROFILE) ->
     return vol.Schema(schema)
 
 
+def _home_values(data: dict[str, Any]) -> tuple[str, float, float, float] | None:
+    """(sensore casa, ampere ridotti, contatore kW, watt per ampere); None se non in uso."""
+    if not data.get(CONF_HOME_POWER_SENSOR):
+        return None
+    try:
+        return (str(data[CONF_HOME_POWER_SENSOR]),
+                float(data.get(CONF_HOME_REDUCE_AMPS) or DEFAULT_HOME_REDUCE_AMPS),
+                float(data.get(CONF_HOME_METER_KW) or DEFAULT_HOME_METER_KW),
+                # il più alto dichiarato: in trifase basta che lo dica uno dei due
+                max(float(data.get(CONF_GSE_WPA) or DEFAULT_GSE_WPA),
+                    float(data.get(CONF_BALANCE_WPA) or 0)))
+    except (TypeError, ValueError):
+        return None
+
+
+def _reduce_over_meter(data: dict[str, Any]) -> bool:
+    """La corrente "ridotta" da sola supera la potenza del contatore."""
+    v = _home_values(data)
+    return v is not None and v[1] * v[3] > v[2] * 1000.0
+
+
 def _slug_name(v: Any) -> str:
     """Prefisso come lo genererebbe HA per gli entity_id.
 
@@ -552,6 +584,11 @@ def _settings_schema(defaults: dict[str, Any], lang: str = "it") -> vol.Schema:
                 NumberSelectorConfig(min=0, max=10, step=0.001, unit_of_measurement="€/kWh", mode=NumberSelectorMode.BOX)),
             vol.Optional(CONF_PRICE_HOME_ENTITY, description={"suggested_value": defaults.get(CONF_PRICE_HOME_ENTITY)}): EntitySelector(
                 EntitySelectorConfig(domain=["sensor", "number", "input_number"])),
+            vol.Optional(CONF_PRICE_FORECAST, default=defaults.get(CONF_PRICE_FORECAST) or []): EntitySelector(
+                EntitySelectorConfig(domain=["sensor", "event"], multiple=True)),
+            **{vol.Optional(k, default=defaults.get(k, 0.0)): NumberSelector(
+                NumberSelectorConfig(min=0, max=10, step=0.001, unit_of_measurement="€/kWh", mode=NumberSelectorMode.BOX))
+               for k in (CONF_PRICE_F1, CONF_PRICE_F2, CONF_PRICE_F3)},
             vol.Required(CONF_PRICE_PUBLIC, default=defaults.get(CONF_PRICE_PUBLIC, DEFAULT_PRICE_PUBLIC)): NumberSelector(
                 NumberSelectorConfig(min=0, max=10, step=0.001, unit_of_measurement="€/kWh", mode=NumberSelectorMode.BOX)),
             vol.Required(CONF_PRICE_SOLAR, default=defaults.get(CONF_PRICE_SOLAR, DEFAULT_PRICE_SOLAR)): NumberSelector(
@@ -632,7 +669,7 @@ def _settings_schema(defaults: dict[str, Any], lang: str = "it") -> vol.Schema:
                 NumberSelectorConfig(min=50, max=300, step=5, unit_of_measurement="g/km", mode=NumberSelectorMode.BOX)),
             vol.Optional(CONF_CO2_GRID_GKWH, default=defaults.get(CONF_CO2_GRID_GKWH, DEFAULT_CO2_GRID_GKWH)): NumberSelector(
                 NumberSelectorConfig(min=0, max=800, step=10, unit_of_measurement="g/kWh", mode=NumberSelectorMode.BOX)),
-            vol.Required(CONF_GEOCODE_ENABLED, default=defaults.get(CONF_GEOCODE_ENABLED, True)): BooleanSelector(),
+            vol.Required(CONF_GEOCODE_ENABLED, default=defaults.get(CONF_GEOCODE_ENABLED, False)): BooleanSelector(),
             vol.Required(CONF_CHARGE_MERGE, default=defaults.get(CONF_CHARGE_MERGE, True)): BooleanSelector(),
             vol.Required(CONF_AVG_KMH, default=defaults.get(CONF_AVG_KMH, 30.0)): NumberSelector(
                 NumberSelectorConfig(min=10, max=120, step=1, unit_of_measurement="km/h", mode=NumberSelectorMode.BOX)),
@@ -670,9 +707,15 @@ class RenaultMateConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None):
         """Schermata UNICA di configurazione: tutte le sezioni (come le Opzioni)."""
+        errors: dict[str, str] = {}
+        inseriti: dict[str, Any] = {}
         if user_input is not None:
-            user_input = _flat(user_input)
+            user_input = _finite(_flat(user_input))
             _collect_zone_prices(user_input)
+            if _reduce_over_meter(user_input):
+                errors["base"] = "home_reduce_over_meter"
+                inseriti, user_input = user_input, None  # ripresenta il modulo compilato
+        if user_input is not None:
             # rifiuta la seconda entry che produrrebbe lo STESSO prefisso
             # (→ entità col suffisso `_2`, dashboard che punta a quelle vecchie)
             nuovo = _slug_name(user_input.get(CONF_NAME))
@@ -716,17 +759,20 @@ class RenaultMateConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             CONF_LOW_SOC_END, CONF_LOW_SOC_DAYS))
             # notify_* NON dipendono dalla manutenzione: mai rimossi (erano nel blocco
             # sbagliato per un copia-incolla)
+            user_input.setdefault(CONF_BALANCE_WPA, DEFAULT_WPA)  # voci nuove: monofase
             self._data.update(user_input)
             return self.async_create_entry(title=self._data[CONF_NAME], data=self._data)
         # schermata unica: auto + comandi + wallbox (dal profilo) + tutte le impostazioni
         prof = self._profile()
         schema: dict[Any, Any] = {
-            **_car_schema({}).schema,
-            **_wallbox_schema({}, prof).schema,
-            **_settings_schema({}, _flow_lang(self.hass)).schema,
-            vol.Required(CONF_CREATE_DASHBOARD, default=True): BooleanSelector(),
+            **_car_schema(inseriti).schema,
+            **_wallbox_schema(inseriti, prof).schema,
+            **_settings_schema(inseriti, _flow_lang(self.hass)).schema,
+            vol.Required(CONF_CREATE_DASHBOARD,
+                         default=inseriti.get(CONF_CREATE_DASHBOARD, True)): BooleanSelector(),
         }
-        return self.async_show_form(step_id="settings", data_schema=vol.Schema(schema))
+        return self.async_show_form(step_id="settings", data_schema=vol.Schema(schema),
+                                    errors=errors)
 
     @staticmethod
     @callback
@@ -746,9 +792,23 @@ class RenaultMateOptionsFlow(config_entries.OptionsFlow):
                    CONF_SCAD_BOLLO, CONF_SCAD_REVISIONE, CONF_SCAD_ASSICURAZIONE):
             if _k in base:
                 base[_k] = _norm_date(base[_k])
+        errors: dict[str, str] = {}
         if user_input is not None:
-            data = _flat(user_input)
+            data = _finite(_flat(user_input))
             _collect_zone_prices(data)
+            # solo se si cambiano questi valori: una voce già salvata così non
+            # blocca le altre modifiche (in esecuzione la corrente viene limitata)
+            nuovi = {**base, **data}
+            prova, prima = dict(nuovi), dict(base)
+            # voce senza il valore: il 690 mostrato era il default di prima, non vuol
+            # dire trifase. Se invece è salvato nella voce vale come dichiarato
+            if CONF_BALANCE_WPA not in base and data.get(CONF_BALANCE_WPA) in (None, DEFAULT_WPA_LEGACY):
+                prova.pop(CONF_BALANCE_WPA, None)
+                prima.pop(CONF_BALANCE_WPA, None)
+            if _reduce_over_meter(prova) and _home_values(prova) != _home_values(prima):
+                errors["base"] = "home_reduce_over_meter"
+                base, user_input = nuovi, None
+        if user_input is not None:
             _capacity_for_model(data)
             # I campi dentro una sezione collapsed possono NON essere riusati dal
             # form: async_create_entry(data=...) SOSTITUISCE entry.options, quindi
@@ -762,7 +822,10 @@ class RenaultMateOptionsFlow(config_entries.OptionsFlow):
             step_id="init",
             data_schema=vol.Schema({
                 **_car_schema(base, _flow_lang(self.hass)).schema,
-                **_wallbox_schema(base, str(base.get(CONF_PROFILE) or DEFAULT_PROFILE)).schema,
+                # voce senza il valore: mostra quello in uso (690), non il 230 dei nuovi
+                **_wallbox_schema({CONF_BALANCE_WPA: DEFAULT_WPA_LEGACY, **base},
+                                  str(base.get(CONF_PROFILE) or DEFAULT_PROFILE)).schema,
                 **_settings_schema(base, _flow_lang(self.hass)).schema,
             }),
+            errors=errors,
         )

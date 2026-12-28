@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 from datetime import datetime as dt
 
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
@@ -23,6 +25,7 @@ from .const import (
     WEEKDAYS,
 )
 from .coordinator import RenaultMateCoordinator
+from .smart import AZIONI
 from .dashboard import (
     async_register_static,
     async_remove_dashboard,
@@ -102,6 +105,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # reattività: refresh immediato al cambio delle entità sorgente
     entry.async_on_unload(coordinator.start_source_listeners())
+    # pulsanti premuti sulle notifiche dell'app
+    entry.async_on_unload(coordinator.smart_listen())
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -123,26 +128,30 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # ---------------------------------------------------------------- servizi
     # Handlers (definiti una sola volta, usano _all_coordinators per multi-entry)
     async def handle_close_trip(call: ServiceCall) -> None:
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             rec = coord.service_close_trip()
             if rec:
                 _LOGGER.info("Viaggio chiuso manualmente: %s km", rec.get("km"))
 
+    async def handle_smart_action(call: ServiceCall) -> None:
+        for coord in _targets(hass, call):
+            await coord.smart_action(call.data["azione"])
+
     async def handle_reset_counters(call: ServiceCall) -> None:
         scope = call.data.get("scope", "all")
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             coord.service_reset_counters(scope)
 
     async def handle_export_csv(call: ServiceCall) -> dict | None:
         paths = []
-        for coord in _all_coordinators(hass):
-            paths.append(await coord.service_export_csv())
+        for coord in _targets(hass, call):
+            paths.extend(await coord.service_export_csv())
         _LOGGER.info("Export CSV completato: %s", ", ".join(paths))
         return {"paths": paths} if call.return_response else None
 
     async def handle_export_data(call: ServiceCall) -> dict | None:
         out: dict = {}
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             out = await coord.service_export_data()
         return out if call.return_response else None
 
@@ -150,26 +159,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         path = str(call.data.get("path") or "")
         raw = call.data.get("data")
         if not raw and not path:
-            raise vol.Invalid("Serve 'path' (file JSON) oppure 'data' (oggetto)")
+            raise ServiceValidationError("Serve 'path' (file JSON) oppure 'data' (oggetto)")
         if path and not raw:
             # solo file prodotti da export_data: nessuna apertura arbitraria di percorsi
-            base = os.path.realpath(hass.config.path(EXPORT_DIR))
-            try:
-                inside = os.path.commonpath([base, os.path.realpath(path)]) == base
-            except ValueError:
-                inside = False
-            if not inside or not path.endswith(".json"):
-                raise vol.Invalid(
-                    "Percorso non consentito: usa la cartella " + EXPORT_DIR)
-
             def _read() -> object:
+                base = os.path.realpath(hass.config.path(EXPORT_DIR))
+                try:
+                    inside = os.path.commonpath([base, os.path.realpath(path)]) == base
+                except ValueError:
+                    inside = False
+                if not inside or not path.endswith(".json"):
+                    raise ServiceValidationError(
+                        "Percorso non consentito: usa la cartella " + EXPORT_DIR)
                 with open(path, "r", encoding="utf-8") as fh:
                     return json.load(fh)
 
-            raw = await hass.async_add_executor_job(_read)
+            try:
+                raw = await hass.async_add_executor_job(_read)
+            except (OSError, ValueError) as err:
+                raise ServiceValidationError(f"File non leggibile: {err}") from err
         out: dict = {}
-        for coord in _all_coordinators(hass):
-            out = coord.service_import_data(raw)
+        for coord in _targets(hass, call):
+            out = await coord.service_import_data(raw)
             try:
                 await coord.async_request_refresh()
             except Exception:  # noqa: BLE001 - l'entry può ricaricarsi
@@ -181,11 +192,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         costo = float(call.data.get("costo", 0))
         tipo = call.data.get("tipo", "Pubblica")
         quando_raw = call.data.get("quando")
-        quando = dt_util.parse_datetime(quando_raw) if quando_raw else dt_util.now()
+        quando = _parse_quando(quando_raw) if quando_raw else dt_util.now()
         if isinstance(quando, dt) and quando.tzinfo is None:
-            quando = quando.replace(tzinfo=dt_util.UTC)
+            quando = quando.replace(tzinfo=dt_util.DEFAULT_TIME_ZONE)
         durata_min = int(float(call.data.get("durata_min", 0) or 0))
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             rec = coord.service_add_manual_charge(kwh, costo, tipo, quando,
                                                  str(call.data.get("descrizione", "") or ""),
                                                  durata_min,
@@ -195,7 +206,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async def handle_delete_charge(call: ServiceCall) -> None:
         charge_id = int(call.data["charge_id"])
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             if coord.service_delete_charge(charge_id):
                 _LOGGER.info("Ricarica %s eliminata", charge_id)
             await coord.async_request_refresh()
@@ -205,20 +216,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         fields = {k: call.data[k] for k in
                   ("kwh", "costo", "tipo", "descrizione", "quando", "durata_min", "km",
                    "soc_start", "soc_end") if k in call.data}
-        for coord in _all_coordinators(hass):
+        if fields.get("quando"):
+            _parse_quando(fields["quando"])
+        for coord in _targets(hass, call):
             if coord.service_update_charge(charge_id, fields):
                 _LOGGER.info("Ricarica %s modificata", charge_id)
             await coord.async_request_refresh()
 
     async def handle_set_notify_texts(call: ServiceCall) -> None:
         texts = call.data.get("texts") or {}
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             saved = coord.service_set_notify_texts(texts)
             _LOGGER.info("Testi notifiche aggiornati: %s", list(saved))
 
     async def handle_test_notification(call: ServiceCall) -> None:
         tipo = str(call.data.get("tipo") or "cs")
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             ok = await coord.service_test_notification(tipo)
             if ok:
                 _LOGGER.info("Notifica di prova '%s' inviata via %s", tipo, coord.notify_service)
@@ -229,7 +242,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async def handle_set_charge_zones(call: ServiceCall) -> None:
         pairs = call.data.get("zones") or []
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             saved = coord.service_set_charge_zones(pairs)
             _LOGGER.info("Zone ricariche aggiornate: %s", saved)
             try:
@@ -239,28 +252,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async def handle_split_charge(call: ServiceCall) -> None:
         charge_id = int(call.data["charge_id"])
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             if coord.service_split_charge(charge_id):
                 _LOGGER.info("Ricarica %s separata", charge_id)
             await coord.async_request_refresh()
 
     async def handle_delete_trip(call: ServiceCall) -> None:
         trip_id = int(call.data["trip_id"])
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             coord.service_delete_trip(trip_id)
 
     async def handle_refresh_car(call: ServiceCall) -> None:
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             await coord.service_refresh_car()
 
     async def handle_set_auto_state(call: ServiceCall) -> None:
         entity_id = str(call.data["entity_id"])
         state = str(call.data.get("state", "on"))
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             await coord.service_set_auto_state(entity_id, state)
 
     async def handle_add_maintenance(call: ServiceCall) -> None:
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             rec = coord.service_add_maintenance(
                 str(call.data.get("data", "") or ""),
                 call.data.get("km"),
@@ -273,7 +286,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             _LOGGER.info("Manutenzione registrata: %s (%s km)", rec["data"], rec["km"])
 
     async def handle_set_maintenance(call: ServiceCall) -> None:
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             coord.service_set_maintenance(
                 str(call.data.get("tipo", "tagliando")),
                 call.data.get("km"),
@@ -283,40 +296,40 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async def handle_delete_maintenance(call: ServiceCall) -> None:
         mid = int(call.data["maintenance_id"])
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             coord.service_delete_maintenance(mid)
             await coord.async_request_refresh()
 
     async def handle_renew_insurance(call: ServiceCall) -> None:
         mesi = int(call.data.get("mesi", 12))
         data = str(call.data.get("data", "") or "")
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             nuova = coord.service_renew_insurance(mesi, data)
             await coord.async_request_refresh()
             _LOGGER.info("Assicurazione rinnovata fino al %s", nuova)
 
     async def handle_set_scadenza(call: ServiceCall) -> None:
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             coord.service_set_scadenza(call.data["nome"], call.data["data"])
             await coord.async_request_refresh()
 
     async def handle_set_tagliando(call: ServiceCall) -> None:
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             coord.service_set_tagliando(call.data["mode"], str(call.data["valore"]))
             await coord.async_request_refresh()
 
     async def handle_create_dashboard(call: ServiceCall) -> None:
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             await async_setup_dashboard(hass, coord.entry, entry_name(coord.entry),
                                         getattr(coord, "version", ""))
 
     async def handle_set_low_soc_days(call: ServiceCall) -> None:
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             giorni = coord.service_set_low_soc_days(list(call.data.get("giorni", []) or []))
             _LOGGER.info("Avviso batteria bassa — giorni: %s", giorni)
 
     async def handle_set_schedule(call: ServiceCall) -> None:
-        for coord in _all_coordinators(hass):
+        for coord in _targets(hass, call):
             made = await coord.service_set_schedule(
                 str(call.data.get("tipo", "ricarica")),
                 bool(call.data.get("attivo", True)),
@@ -333,14 +346,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if hass.services.has_service(DOMAIN, name):
             return
         kwargs: dict = {}
-        if schema is not None:
-            kwargs["schema"] = schema
+        if schema is None:
+            schema = vol.Schema({})
+        # ogni servizio accetta l'auto di destinazione
+        schema = schema.extend({vol.Optional("entry_id"): cv.string})
+        kwargs["schema"] = schema
         if supports_response is not None:
             kwargs["supports_response"] = supports_response
-        if admin:
-            # async_register_admin_service non accetta supports_response
-            async_register_admin_service(hass, DOMAIN, name, handler,
-                                         schema=kwargs.get("schema"))
+        if admin or name in ADMIN_SERVICES:
+            async_register_admin_service(hass, DOMAIN, name, handler, **kwargs)
         else:
             hass.services.async_register(DOMAIN, name, handler, **kwargs)
 
@@ -354,56 +368,57 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _register(SERVICE_EXPORT_DATA, handle_export_data,
               supports_response=SupportsResponse.OPTIONAL)
     _register(SERVICE_IMPORT_DATA, handle_import_data, admin=True,
+              supports_response=SupportsResponse.OPTIONAL,
               schema=vol.Schema({
                   vol.Optional("path"): cv.string,
                   vol.Optional("data"): dict,
               }))
     _register(SERVICE_ADD_CHARGE, handle_add_charge,
               schema=vol.Schema({
-                  vol.Required("kwh"): cv.positive_float,
-                  vol.Optional("costo", default=0.0): vol.Coerce(float),
+                  vol.Required("kwh"): _KWH,
+                  vol.Optional("costo", default=0.0): _COSTO,
                   vol.Optional("tipo", default="Pubblica"): str,
                   vol.Optional("descrizione", default=""): str,
                   vol.Optional("quando"): str,
-                  vol.Optional("durata_min", default=0): vol.Coerce(float),
-        vol.Optional("km", default=0.0): vol.Coerce(float),
+                  vol.Optional("durata_min", default=0): _MINUTI,
+                  vol.Optional("km", default=0.0): _KM,
               }))
     _register(SERVICE_DELETE_CHARGE, handle_delete_charge,
               schema=vol.Schema({vol.Required("charge_id"): cv.positive_int}))
     _register(SERVICE_UPDATE_CHARGE, handle_update_charge,
               schema=vol.Schema({
                   vol.Required("charge_id"): cv.positive_int,
-                  vol.Optional("kwh"): vol.Coerce(float),
-                  vol.Optional("costo"): vol.Coerce(float),
+                  vol.Optional("kwh"): _KWH,
+                  vol.Optional("costo"): _COSTO,
                   vol.Optional("tipo"): str,
                   vol.Optional("descrizione"): str,
                   vol.Optional("quando"): str,
-                  vol.Optional("durata_min"): vol.Coerce(float),
-        vol.Optional("km"): vol.Coerce(float),
-                  vol.Optional("soc_start"): vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
-                  vol.Optional("soc_end"): vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
+                  vol.Optional("durata_min"): _MINUTI,
+                  vol.Optional("km"): _KM,
+                  vol.Optional("soc_start"): _number(0, 100),
+                  vol.Optional("soc_end"): _number(0, 100),
               }))
     _register(SERVICE_SPLIT_CHARGE, handle_split_charge,
               schema=vol.Schema({vol.Required("charge_id"): cv.positive_int}))
     _register(SERVICE_SET_CHARGE_ZONES, handle_set_charge_zones,
               schema=vol.Schema({vol.Required("zones"): vol.All(cv.ensure_list, [vol.Schema({
                   vol.Required("zone"): cv.string,
-                  vol.Required("price"): vol.Coerce(float),
+                  vol.Required("price"): _number(-10, 100),
               })])}))
     _register(SERVICE_DELETE_TRIP, handle_delete_trip,
               schema=vol.Schema({vol.Required("trip_id"): cv.positive_int}))
     _register(SERVICE_ADD_MAINTENANCE, handle_add_maintenance,
               schema=vol.Schema({
                   vol.Optional("data", default=""): str,
-                  vol.Optional("km"): vol.Coerce(float),
-                  vol.Optional("costo", default=0.0): vol.Coerce(float),
+                  vol.Optional("km"): _KM,
+                  vol.Optional("costo", default=0.0): _number(0, 1_000_000),
                   vol.Optional("tipo", default="Tagliando"): str,
                   vol.Optional("note", default=""): str,
               }))
     _register("set_maintenance", handle_set_maintenance,
               schema=vol.Schema({
                   vol.Required("tipo"): vol.In(["tagliando", "gomme"]),
-                  vol.Optional("km"): vol.Coerce(float),
+                  vol.Optional("km"): _KM,
                   vol.Optional("data", default=""): str,
               }))
     _register(SERVICE_DELETE_MAINTENANCE, handle_delete_maintenance,
@@ -425,6 +440,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
               }))
     _register(SERVICE_CREATE_DASHBOARD, handle_create_dashboard)
     _register("refresh_car", handle_refresh_car)
+    _register("smart_action", handle_smart_action,
+              schema=vol.Schema({vol.Required("azione"): vol.In(AZIONI)}))
     _register("test_notification", handle_test_notification,
               schema=vol.Schema({vol.Optional("tipo", default="cs"): str}))
     _register("set_auto_state", handle_set_auto_state, schema=vol.Schema({
@@ -434,21 +451,71 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _register(SERVICE_SET_LOW_SOC_DAYS, handle_set_low_soc_days,
               vol.Schema({vol.Optional("giorni"): vol.All(list, [vol.In(WEEKDAYS)])}))
     _register("set_schedule", handle_set_schedule, schema=vol.Schema({
-        vol.Required("tipo"): vol.In(["ricarica", "clima", "promemoria"]),
+        vol.Required("tipo"): vol.In(["ricarica", "clima"]),
         vol.Optional("attivo", default=True): cv.boolean,
         vol.Optional("inizio", default="23:30"): str,
         vol.Optional("fine", default="07:00"): str,
-        vol.Optional("soc", default=80): vol.Coerce(int),
+        vol.Optional("soc", default=80): _number(0, 100, int),
         vol.Optional("modo", default="cool"): str,
-        vol.Optional("temperatura", default=21): vol.Coerce(int),
+        vol.Optional("temperatura", default=21): _number(-50, 60, int),
         vol.Optional("giorni", default=[]): [str],
     }))
 
     return True
 
 
+# servizi che cancellano, sovrascrivono o esportano dati (posizioni GPS comprese)
+ADMIN_SERVICES = {
+    SERVICE_RESET_COUNTERS, SERVICE_DELETE_CHARGE, SERVICE_DELETE_TRIP,
+    SERVICE_DELETE_MAINTENANCE, SERVICE_EXPORT_DATA, SERVICE_EXPORT_CSV,
+    SERVICE_IMPORT_DATA, SERVICE_SET_NOTIFY_TEXTS, SERVICE_CREATE_DASHBOARD,
+    "set_auto_state",
+}
+
+
+def _parse_quando(value: str) -> dt:
+    """Data/ora di una ricarica: un testo non valido è un errore, non "adesso"."""
+    try:
+        q = dt_util.parse_datetime(str(value))
+    except ValueError:
+        q = None
+    if q is None:
+        raise ServiceValidationError(f"Data/ora non valida: {value}")
+    return q
+
+
+def _number(min_value: float, max_value: float, cast=float):
+    """Numero finito dentro un intervallo sensato (vol.Coerce da solo accetta nan e inf)."""
+    def _finite(value):
+        number = float(value)
+        if not math.isfinite(number):
+            raise vol.Invalid(f"numero non valido: {value}")
+        return cast(number)
+
+    return vol.All(vol.Coerce(float), _finite, vol.Range(min=min_value, max=max_value))
+
+
+_KWH = _number(0, 1000)
+_COSTO = _number(-10_000, 100_000)
+_MINUTI = _number(0, 44_640)          # un mese
+_KM = _number(0, 2_000_000)
+
+
 def _all_coordinators(hass: HomeAssistant) -> list[RenaultMateCoordinator]:
     return list(hass.data.get(DOMAIN, {}).values())
+
+
+def _targets(hass: HomeAssistant, call: ServiceCall) -> list[RenaultMateCoordinator]:
+    """Coordinator a cui è diretta la chiamata: mai "tutte le auto" in silenzio."""
+    coords = hass.data.get(DOMAIN, {})
+    entry_id = call.data.get("entry_id")
+    if entry_id:
+        if entry_id not in coords:
+            raise ServiceValidationError(f"Auto non trovata: {entry_id}")
+        return [coords[entry_id]]
+    if len(coords) > 1:
+        raise ServiceValidationError("Più auto configurate: indica entry_id")
+    return list(coords.values())
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -463,6 +530,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if coord is not None:
         try:
             coord.persist(force=True)
+            await coord.store.save_now()   # scrive SUBITO e annulla il save differito
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Persist all'unload fallito: %s", err)
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
@@ -470,16 +538,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.data[DOMAIN].pop(entry.entry_id, None)
         # nessun altro entry → rimuovi i servizi
         if not hass.data[DOMAIN]:
-            for name in (
-                SERVICE_CLOSE_TRIP, SERVICE_RESET_COUNTERS, SERVICE_EXPORT_CSV,
-                SERVICE_ADD_CHARGE, SERVICE_DELETE_CHARGE, SERVICE_UPDATE_CHARGE,
-                SERVICE_SPLIT_CHARGE, SERVICE_SET_CHARGE_ZONES,
-                SERVICE_EXPORT_DATA, SERVICE_IMPORT_DATA, SERVICE_SET_NOTIFY_TEXTS,
-                SERVICE_DELETE_TRIP, SERVICE_ADD_MAINTENANCE,
-                SERVICE_DELETE_MAINTENANCE, SERVICE_RENEW_INSURANCE,
-                SERVICE_SET_SCADENZA, SERVICE_SET_TAGLIANDO, SERVICE_CREATE_DASHBOARD,
-                SERVICE_SET_LOW_SOC_DAYS,
-            ):
+            for name in list(hass.services.async_services_for_domain(DOMAIN)):
                 hass.services.async_remove(DOMAIN, name)
     return unload_ok
 

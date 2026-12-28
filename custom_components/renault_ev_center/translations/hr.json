@@ -1,6 +1,9 @@
 {
   "title": "Renault EV Center",
   "config": {
+    "error": {
+      "home_reduce_over_meter": "Prevelika struja pri visokom opterećenju: pomnožena s vatima po amperu premašuje snagu brojila. Kod jednofaznog priključka provjerite da su „vati po amperu“ 230."
+    },
     "step": {
       "user": {
         "title": "🧩 Instalacijski profil",
@@ -65,11 +68,14 @@
               "balance_battery_sensor": "Senzor snage kućne baterije (W, opcionalno)",
               "balance_invert_grid": "Obrni predznak senzora mreže",
               "balance_include_battery": "Uključi pražnjenje baterije u višak",
-              "balance_watts_per_amp": "Vata po amperu (230 V jednofazno ≈ 690)",
+              "balance_watts_per_amp": "Vata po amperu (230 jednofazno, 690 trofazno)",
               "balance_battery_soc_sensor": "Senzor SoC kućne baterije (%) — za prioritet",
               "battery_priority_min": "Min. SoC kućne baterije prije davanja viška autu (%)"
             }
           }
+        },
+        "data_description": {
+          "geocode_enabled": "Šalje koordinate polaska i dolaska vožnji i punjenja na nominatim.openstreetmap.org (OpenStreetMap), s preciznošću od oko 11 m. Kućna zona nikada se ne šalje. Isključeno prema zadanim postavkama."
         }
       },
       "settings": {
@@ -91,7 +97,8 @@
               "charging_entity": "Senzor/binarni senzor punjenja",
               "plug_entity": "Stanje utikača (opcionalno)",
               "location_entity": "GPS tracker auta (opcionalno)",
-              "install_odo": "Km pri aktivaciji: 0 = od rođenja auta (svi km), 1 = od dana instalacije, ≥100 = km na brojaču na taj datum"
+              "install_odo": "Km pri aktivaciji: 0 = od rođenja auta (svi km), 1 = od dana instalacije, ≥100 = km na brojaču na taj datum",
+              "model": "Model auta — prvi odabir: određuje sliku"
             }
           },
           "commands": {
@@ -152,7 +159,7 @@
               "balance_battery_sensor": "Senzor snage kućne baterije (W, opcionalno)",
               "balance_invert_grid": "Obrni predznak senzora mreže",
               "balance_include_battery": "Uključi pražnjenje baterije u višak",
-              "balance_watts_per_amp": "Vata po amperu (230 V jednofazno ≈ 690)",
+              "balance_watts_per_amp": "Vata po amperu (230 jednofazno, 690 trofazno)",
               "balance_battery_soc_sensor": "Senzor SoC kućne baterije (%) — za prioritet",
               "battery_priority_min": "Min. SoC kućne baterije prije davanja viška autu (%)"
             }
@@ -190,7 +197,11 @@
               "price_8": "Cijena zone 8 (€/kWh)",
               "pre_kwh": "kWh napunjeno PRIJE korištenja integracije (za uštede)",
               "pre_eur": "€ već potrošeno na punjenje prije integracije (ima prednost pred kWh)",
-              "price_home_entity": "Senzor cijene kućne energije (neobavezno)"
+              "price_home_entity": "Senzor cijene kućne energije (neobavezno)",
+              "price_forecast_entities": "Cijene sljedećih sati (jedan ili više entiteta, neobavezno)",
+              "price_f1": "Cijena talijanske tarife F1 (0 = ne koristi tarife)",
+              "price_f2": "Cijena talijanske tarife F2",
+              "price_f3": "Cijena talijanske tarife F3 (dvije tarife: isto kao F2)"
             }
           },
           "fuel": {
@@ -254,6 +265,9 @@
               "scadenza_assicurazione": "Datum isteka osiguranja (GGGG-MM-DD)",
               "tagliando_mode": "Servis: rok po km ili datumu",
               "tagliando_data": "Datum servisa (ako je po datumu)"
+            },
+            "data_description": {
+              "geocode_enabled": "Šalje koordinate polaska i dolaska vožnji i punjenja na nominatim.openstreetmap.org (OpenStreetMap), s preciznošću od oko 11 m. Kućna zona nikada se ne šalje. Isključeno prema zadanim postavkama."
             }
           }
         }
@@ -293,6 +307,9 @@
     }
   },
   "options": {
+    "error": {
+      "home_reduce_over_meter": "Prevelika struja pri visokom opterećenju: pomnožena s vatima po amperu premašuje snagu brojila. Kod jednofaznog priključka provjerite da su „vati po amperu“ 230."
+    },
     "step": {
       "init": {
         "title": "Renault EV Center — Opcije",
@@ -374,7 +391,7 @@
               "balance_battery_sensor": "Senzor snage kućne baterije (W, opcionalno)",
               "balance_invert_grid": "Obrni predznak senzora mreže",
               "balance_include_battery": "Uključi pražnjenje baterije u višak",
-              "balance_watts_per_amp": "Vata po amperu (230 V jednofazno ≈ 690)",
+              "balance_watts_per_amp": "Vata po amperu (230 jednofazno, 690 trofazno)",
               "balance_battery_soc_sensor": "Senzor SoC kućne baterije (%) — za prioritet",
               "battery_priority_min": "Min. SoC kućne baterije prije davanja viška autu (%)"
             }
@@ -412,7 +429,11 @@
               "price_8": "Cijena zone 8 (€/kWh)",
               "pre_kwh": "kWh napunjeno PRIJE korištenja integracije (za uštede)",
               "pre_eur": "€ već potrošeno na punjenje prije integracije (ima prednost pred kWh)",
-              "price_home_entity": "Senzor cijene kućne energije (neobavezno)"
+              "price_home_entity": "Senzor cijene kućne energije (neobavezno)",
+              "price_forecast_entities": "Cijene sljedećih sati (jedan ili više entiteta, neobavezno)",
+              "price_f1": "Cijena talijanske tarife F1 (0 = ne koristi tarife)",
+              "price_f2": "Cijena talijanske tarife F2",
+              "price_f3": "Cijena talijanske tarife F3 (dvije tarife: isto kao F2)"
             }
           },
           "fuel": {
@@ -476,6 +497,9 @@
               "scadenza_assicurazione": "Datum isteka osiguranja (GGGG-MM-DD)",
               "tagliando_mode": "Servis: rok po km ili datumu",
               "tagliando_data": "Datum servisa (ako je po datumu)"
+            },
+            "data_description": {
+              "geocode_enabled": "Šalje koordinate polaska i dolaska vožnji i punjenja na nominatim.openstreetmap.org (OpenStreetMap), s preciznošću od oko 11 m. Kućna zona nikada se ne šalje. Isključeno prema zadanim postavkama."
             }
           }
         }
@@ -485,7 +509,13 @@
   "services": {
     "close_trip": {
       "name": "Zatvori vožnju sada",
-      "description": "Prisilno zatvori vožnju u tijeku."
+      "description": "Prisilno zatvori vožnju u tijeku.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        }
+      }
     },
     "reset_counters": {
       "name": "Resetiraj brojače",
@@ -494,12 +524,22 @@
         "scope": {
           "name": "Opseg",
           "description": "km, energia, costi, viaggi, ricariche ili all"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
         }
       }
     },
     "export_trips_csv": {
-      "name": "Izvezi vožnje u CSV",
-      "description": "Zapisuje CSV vožnji u config/renault_ev_center_export."
+      "name": "Izvoz vožnji i punjenja u CSV",
+      "description": "Zapisuje CSV datoteke vožnji i punjenja u mapu config/renault_ev_center_export.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        }
+      }
     },
     "add_manual_charge": {
       "name": "Dodaj ručno punjenje",
@@ -516,6 +556,19 @@
         },
         "quando": {
           "name": "Datum/vrijeme (ISO, opcionalno)"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        },
+        "descrizione": {
+          "name": "Opis"
+        },
+        "durata_min": {
+          "name": "Trajanje (min)"
+        },
+        "km": {
+          "name": "Prijeđeni km"
         }
       }
     },
@@ -525,6 +578,10 @@
       "fields": {
         "trip_id": {
           "name": "ID vožnje"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
         }
       }
     },
@@ -546,6 +603,10 @@
         },
         "note": {
           "name": "Napomene"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
         }
       }
     },
@@ -555,30 +616,42 @@
       "fields": {
         "maintenance_id": {
           "name": "ID zapisa"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
         }
       }
     },
     "renew_insurance": {
       "name": "Obnovi osiguranje",
-      "description": "Postavi novi istek osiguranja (6/12 mjeseci od danas ili točan datum).",
+      "description": "Postavi novi istek osiguranja (+6/12 mjeseci od trenutnog isteka ako je u budućnosti, inače od danas; ili točan datum).",
       "fields": {
         "mesi": {
           "name": "Mjeseci"
         },
         "data": {
           "name": "Datum"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
         }
       }
     },
     "set_scadenza": {
       "name": "Postavi rok",
-      "description": "Ručno postavi rok (assicurazione, bollo, revisione, tagliando_data).",
+      "description": "Ručno postavlja rok (assicurazione, bollo, revisione, tagliando_data). Datum GGGG-MM-DD; MM-DD za godišnje ponavljanje (ne za tagliando_data); prazno za brisanje.",
       "fields": {
         "nome": {
           "name": "Naziv"
         },
         "data": {
           "name": "Datum"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
         }
       }
     },
@@ -591,12 +664,22 @@
         },
         "valore": {
           "name": "Vrijednost"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
         }
       }
     },
     "create_dashboard": {
       "name": "Stvori dashboard",
-      "description": "Stvori/ažuriraj dashboard u bočnoj traci sa svim pogledima."
+      "description": "Stvara ili ažurira prikaz bočne nadzorne ploče; ručno dodani prikazi ostaju.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        }
+      }
     },
     "set_maintenance": {
       "name": "Postavi rok održavanja",
@@ -610,6 +693,10 @@
         },
         "data": {
           "name": "Datum"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
         }
       }
     },
@@ -640,12 +727,25 @@
         },
         "giorni": {
           "name": "Dani"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
         }
       }
     },
     "set_notify_texts": {
       "name": "Tekstovi obavijesti",
-      "description": "Prilagodi tekstove obavijesti (početak, kraj punjenja, prazna baterija)."
+      "description": "Prilagodi tekstove obavijesti (početak, kraj punjenja, prazna baterija).",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        },
+        "texts": {
+          "name": "Tekstovi"
+        }
+      }
     },
     "test_notification": {
       "name": "Pošalji probnu obavijest",
@@ -654,6 +754,167 @@
         "tipo": {
           "name": "Vrsta obavijesti",
           "description": "cs=početak punjenja, cc=kraj punjenja, lb=prazna baterija, sum=dnevni sažetak, dead=rokovi, bal/sol=balansiranje, gse_stop/gse_go=GSE, auto_start=zakazani početak"
+        },
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        }
+      }
+    },
+    "delete_charge": {
+      "name": "Izbriši punjenje",
+      "description": "Briše punjenje iz povijesti prema ID-u.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        },
+        "charge_id": {
+          "name": "ID punjenja"
+        }
+      }
+    },
+    "split_charge": {
+      "name": "Razdvoji punjenje",
+      "description": "Razdvaja automatski spojeno punjenje na stvarne sesije.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        },
+        "charge_id": {
+          "name": "ID punjenja"
+        }
+      }
+    },
+    "update_charge": {
+      "name": "Uredi punjenje",
+      "description": "Ažurira kWh, trošak, vrstu, bilješku ili datum punjenja.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        },
+        "charge_id": {
+          "name": "ID punjenja"
+        },
+        "kwh": {
+          "name": "Napunjeno kWh"
+        },
+        "costo": {
+          "name": "Trošak €"
+        },
+        "tipo": {
+          "name": "Vrsta"
+        },
+        "descrizione": {
+          "name": "Opis"
+        },
+        "quando": {
+          "name": "Datum/vrijeme (ISO, neobavezno)"
+        },
+        "durata_min": {
+          "name": "Trajanje (min)"
+        },
+        "km": {
+          "name": "Prijeđeni km"
+        },
+        "soc_start": {
+          "name": "Baterija na početku %"
+        },
+        "soc_end": {
+          "name": "Baterija na kraju %"
+        }
+      }
+    },
+    "export_data": {
+      "name": "Izvezi sve podatke",
+      "description": "Zapisuje vožnje, punjenja, povijest i brojače u JSON u config/renault_ev_center_export.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        }
+      }
+    },
+    "import_data": {
+      "name": "Uvezi sve podatke",
+      "description": "Zamjenjuje podatke datotekom iz export_data; prije toga sprema sigurnosnu kopiju.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        },
+        "path": {
+          "name": "JSON datoteka"
+        },
+        "data": {
+          "name": "Podaci (umjesto datoteke)"
+        }
+      }
+    },
+    "set_charge_zones": {
+      "name": "Zone punjenja s tarifom",
+      "description": "HA zone (osim doma) s vlastitom tarifom za izračun troška punjenja.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        },
+        "zones": {
+          "name": "Zone"
+        }
+      }
+    },
+    "refresh_car": {
+      "name": "Osvježi podatke auta",
+      "description": "Traži od Home Assistanta da odmah ponovno pročita entitete auta iz Renault clouda.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        }
+      }
+    },
+    "set_auto_state": {
+      "name": "Uključi ili isključi automatizaciju",
+      "description": "Uključuje ili isključuje automatizaciju i pamti odabir. Samo za administratore.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        },
+        "entity_id": {
+          "name": "Automatizacija"
+        },
+        "state": {
+          "name": "Stanje"
+        }
+      }
+    },
+    "set_low_soc_days": {
+      "name": "Dani upozorenja za slabu bateriju",
+      "description": "Određuje dane u tjednu za upozorenje o slaboj bateriji.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        },
+        "giorni": {
+          "name": "Dani"
+        }
+      }
+    },
+    "smart_action": {
+      "name": "Prisilno punjenje",
+      "description": "Puni sada, preskoči noćas, napuni do 100% samo ovaj put ili poništi odabir. Iste radnje kao tipke u obavijestima.",
+      "fields": {
+        "entry_id": {
+          "name": "Auto",
+          "description": "Odredišni auto. Obavezno ako je konfigurirano više auta."
+        },
+        "azione": {
+          "name": "Radnja"
         }
       }
     }
@@ -664,6 +925,14 @@
         "base": "Base — samo auto",
         "pro": "Pro — auto + wallbox",
         "enterprise": "Enterprise — auto + wallbox + solar"
+      }
+    },
+    "azione": {
+      "options": {
+        "ora": "Puni sada",
+        "salta": "Preskoči noćas",
+        "pieno": "Napuni do 100%",
+        "annulla": "Poništi"
       }
     }
   },
@@ -872,6 +1141,21 @@
       },
       "ricariche_mese": {
         "name": "Punjenja ovaj mjesec"
+      },
+      "smart_charge": {
+        "name": "Pametno punjenje",
+        "state": {
+          "spenta": "Isključeno",
+          "impara": "Uči tvoj raspored",
+          "soc_ignoto": "Baterija nije čitljiva",
+          "basta": "Baterija je dovoljna",
+          "programmata": "Planirano",
+          "in_corso": "U tijeku",
+          "da_collegare": "Treba priključiti",
+          "fuori_casa": "Izvan kuće",
+          "saltata": "Preskočeno",
+          "subito": "Puni odmah"
+        }
       }
     },
     "binary_sensor": {
@@ -880,6 +1164,9 @@
       },
       "wb_in_carica": {
         "name": "Wallbox puni"
+      },
+      "problema_aggiornamento": {
+        "name": "Problem s ažuriranjem"
       }
     },
     "button": {
@@ -949,6 +1236,9 @@
       },
       "tyre_min_bar": {
         "name": "Najmanji tlak u gumama"
+      },
+      "smart_min": {
+        "name": "Minimum pametnog punjenja"
       }
     },
     "select": {
@@ -963,6 +1253,14 @@
       },
       "filtro_anno": {
         "name": "Filtar godine punjenja"
+      },
+      "smart_charge": {
+        "name": "Način pametnog punjenja",
+        "state": {
+          "spenta": "Isključeno",
+          "prova": "Proba",
+          "attiva": "Aktivno"
+        }
       }
     },
     "switch": {
