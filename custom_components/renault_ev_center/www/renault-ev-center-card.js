@@ -21,11 +21,25 @@
  *     action: navigate       # more-info (predefinito) | navigate | none
  *     navigation_path: /renault-ev-center
  *
- * Colori dal tema di Home Assistant. Lingua, miglia, sterline e separatore
+ * Testi e fondo dal tema di Home Assistant; il palco segue i colori scelti nel pannello. Lingua, miglia, sterline e separatore
  * decimale sono quelli scelti nel pannello.
  */
-const CARD_VER = "1.4.0-beta";
+const CARD_VER = "1.5.0-beta";
 let _cardVerChecked = false;
+/** stesso carattere del pannello, da un file locale: si registra una volta sola nel documento */
+(function () {
+  if (typeof document === "undefined" || !document.fonts || typeof FontFace === "undefined" || window.__recFont) return;
+  window.__recFont = true;
+  const base = "/renault_ev_center/www/ev-center-sans";
+  const latino = "U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212";
+  // "EV Center Cifre" è lo stesso file col riquadro stretto: i numeri grandi non invadono le righe vicine
+  for (const [nome, file, unicodeRange, metrica] of [
+    ["EV Center Sans", "", latino], ["EV Center Sans", "-ext", "U+0100-0130,U+0132-0151,U+0154-017F"],
+    ["EV Center Cifre", "", latino, { ascentOverride: "80%", descentOverride: "10%", lineGapOverride: "0%" }]]) {
+    try { document.fonts.add(new FontFace(nome, `url(${base}${file}.woff2?v=${CARD_VER}) format("woff2")`, { weight: "400 700", stretch: "100% 125%", display: "swap", unicodeRange, ...metrica })); }
+    catch (e) { /* resta il carattere di Home Assistant */ }
+  }
+})();
 
 /** testo non fidato dentro innerHTML */
 /** il numero e la sua unità non si spezzano a capo (come nel pannello) */
@@ -124,34 +138,60 @@ ha-card{position:relative;display:block;overflow:hidden;color:var(--primary-text
   --male:color-mix(in srgb,var(--error-color,#db4437) 75%,var(--primary-text-color));
   --avviso:color-mix(in srgb,var(--warning-color,#ffa600) 60%,var(--primary-text-color));
   --bene:color-mix(in srgb,var(--success-color,#43a047) 80%,var(--primary-text-color))}
-.c{padding:16px;font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums}
-.testa{display:flex;align-items:center;justify-content:space-between;gap:8px}
-h2{min-width:0;margin:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
-/* il bottone è la freccia in alto; il suo ::after copre tutta la card (tocco ovunque) */
-.tocco{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:24px;margin:0 -8px 0 0;padding:0;border:0;background:none;color:var(--secondary-text-color);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.c{padding:0 16px 16px;font:400 14px/1.4 "EV Center Sans",var(--ha-font-family-body,Roboto),"Segoe UI",system-ui,sans-serif}
+/* il palco del pannello in piccolo: l'auto sul pavimento LED che è la batteria. Il tema è quello scelto
+   nel pannello, chiaro e scuro li dice Home Assistant */
+.palco{--curva:cubic-bezier(.16,1,.3,1);position:relative;isolation:isolate;overflow:hidden;height:276px;margin:0 -16px;color:var(--w-txt);background:radial-gradient(46% 60% at 66% 42%,var(--w1),transparent),linear-gradient(180deg,var(--w2),var(--w3) 78%)}
+.c[data-theme="ev"]{--w1:#474c5d;--w2:#20232d;--w3:#13151b;--w-txt:#f7f8fa;--w-muted:#c2c8d4;--led:#ffd23f}
+.c[data-theme="ev"][data-mode="light"]{--w1:#ffe88f;--w2:#ffd23f;--w3:#fcc81f;--w-txt:#16130a;--w-muted:#4a3c05;--led:#ffd23f}
+.c[data-theme="blu"]{--w1:#3463c4;--w2:#152c62;--w3:#0c1734;--w-txt:#f4f7ff;--w-muted:#c3d2f2;--led:#7fb0ff}
+.c[data-theme="blu"][data-mode="light"]{--w1:#4a86f5;--w2:#1f5fd6;--w3:#1a51bd;--w-txt:#ffffff;--w-muted:#e6eeff;--led:#8fb9ff}
+.c[data-theme="giallo"]{--w1:#6d611f;--w2:#2d2810;--w3:#171509;--w-txt:#fbf8ec;--w-muted:#d3cbb0;--led:#ffe34d}
+.c[data-theme="giallo"][data-mode="light"]{--w1:#fff4a3;--w2:#ffe34d;--w3:#f8d62f;--w-txt:#171505;--w-muted:#4a4204;--led:#ffe34d}
+.c[data-theme="verde"]{--w1:#2a7355;--w2:#13382a;--w3:#0b1d15;--w-txt:#f1faf5;--w-muted:#bcd8ca;--led:#6fe3ac}
+.c[data-theme="verde"][data-mode="light"]{--w1:#2f9a6d;--w2:#17734c;--w3:#115c3c;--w-txt:#ffffff;--w-muted:#dcf3e8;--led:#7ceab6}
+.c[data-theme="aviation"]{--w1:#667287;--w2:#2d333e;--w3:#171a20;--w-txt:#f6f8fb;--w-muted:#c8cfda;--led:#dfe9f6}
+.c[data-theme="aviation"][data-mode="light"]{--w1:#f3f7fc;--w2:#cfdae8;--w3:#bccadb;--w-txt:#12161c;--w-muted:#3b4554;--led:#dfe9f6}
+.testa{padding:16px 48px 0 16px}
+h2{min-width:0;margin:0;font-size:17px;font-weight:650;font-stretch:112%;overflow-wrap:anywhere}
+/* il bottone è la freccia in alto; il suo ::after copre tutta la card (tocco ovunque): per questo
+   non è "position", o coprirebbe solo se stesso; sta sul palco con un margine negativo */
+.tocco{isolation:isolate;display:flex;align-items:center;justify-content:center;width:32px;height:28px;margin:-262px -6px 252px auto;padding:0;border:0;background:none;color:var(--w-txt);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tocco svg{transition:transform .35s var(--curva)}
+.tocco:hover svg{transform:translateX(4px)}
 .tocco::after{content:"";position:absolute;inset:0;z-index:1;border-radius:var(--ha-card-border-radius,12px)}
 .tocco:hover::after{background:color-mix(in srgb,var(--primary-text-color) 3%,transparent)}
 .tocco:active::after{background:color-mix(in srgb,var(--primary-text-color) 7%,transparent)}
 .tocco:focus-visible{outline:none}
-.tocco:focus-visible::after{outline:2px solid var(--segno);outline-offset:-3px}
+.tocco:focus-visible::after{outline:3px solid var(--segno);outline-offset:-4px}
+.cima{padding:0 16px}
+.cifre{position:relative;z-index:-1;min-width:0;margin-top:10px}
+.pct{font-family:"EV Center Cifre","EV Center Sans",var(--ha-font-family-body,Roboto),"Segoe UI",system-ui,sans-serif;display:flex;align-items:flex-start;font-size:clamp(64px,23cqi,112px);font-weight:700;font-stretch:125%;line-height:.86;letter-spacing:-.05em}
+.pct small{margin:.02em 0 0 .08em;font-size:.36em;font-weight:700;line-height:1;letter-spacing:0;color:var(--w-muted)}
+.aut{margin-top:10px;line-height:1.25;font-size:18px;font-weight:700;font-stretch:125%;letter-spacing:-.02em}
+.aut span+span{font-size:13px;font-weight:450;font-stretch:100%;letter-spacing:0;color:var(--w-muted)}
+@container (max-width:519px){.aut span+span{display:block}}
+.foto{position:absolute;right:3%;bottom:22px;width:62%;height:158px;object-fit:contain;object-position:100% 100%;filter:drop-shadow(0 8px 7px rgba(0,0,0,.45));animation:entra .9s var(--curva) backwards}
+.foto.quadro{right:16px;bottom:44px;width:auto;max-width:46%;height:128px;border-radius:16px;object-fit:cover}
+/* pavimento */
+.suolo{position:absolute;z-index:-1;right:0;bottom:0;left:0;height:72px;perspective:300px;perspective-origin:50% -24px;background:linear-gradient(180deg,#1b1d24,#0a0b0e 55%)}
+.barra{position:absolute;right:3%;bottom:10px;left:3%;height:130px;border-radius:5px;background:rgba(255,255,255,.1);transform:rotateX(66deg);transform-origin:50% 100%}
+.barra i{position:relative;display:block;height:100%;overflow:hidden;border-radius:5px 0 0 5px;background:var(--led);box-shadow:0 0 30px -4px var(--led);transition:width .9s var(--curva)}
+.barra.bassa i{background:#ff9186;box-shadow:0 0 30px -4px #ff9186}
+.barra i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 40%,rgba(255,255,255,.8) 50%,transparent 60%);opacity:0;transform:translateX(-60%)}
+.c[data-stato="carica"] .barra i::after{opacity:1;animation:corri 2.6s linear infinite}
+.barra::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(100% - 3px),#0a0b0e 0) 0 0/2.5% 100%,linear-gradient(0deg,transparent calc(100% - 6px),#0a0b0e 0) 0 0/100% 25%}
+.barra s{position:absolute;z-index:1;top:-5%;bottom:-5%;width:5px;margin-left:-2.5px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #0a0b0e}
+@keyframes corri{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
+@keyframes entra{from{opacity:0;transform:translateX(48px)}}
+.c[data-moto="no"] *,.c[data-moto="no"] *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 h3{margin:0 0 8px;font-size:13px;font-weight:600}
-.cima{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
-.cima>div{min-width:0}
-.pct{font-size:56px;font-weight:600;line-height:1;letter-spacing:-.02em}
-.pct small{margin-left:4px;font-size:20px;font-weight:500;color:var(--secondary-text-color)}
-.aut{margin-top:4px;font-size:16px;font-weight:600}
-.aut span+span{font-size:13px;font-weight:400;color:var(--secondary-text-color)}
-@container (max-width:319px){.aut span+span{display:block}}
-.foto{flex:0 1 auto;width:52%;max-width:260px;max-height:136px;min-width:0;object-fit:contain;object-position:right center}
-.barra{position:relative;height:8px;margin-top:12px;border-radius:999px;background:color-mix(in srgb,var(--primary-text-color) 14%,transparent)}
-.barra i{display:block;height:100%;border-radius:inherit;background:var(--segno)}
-.barra.bassa i{background:var(--male)}
-.barra s{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--primary-text-color)}
-.frase{display:flex;align-items:baseline;gap:8px;margin:16px 0 0;font-size:16px;font-weight:600}
-.frase i{flex:none;width:8px;height:8px;border-radius:999px;background:var(--secondary-text-color)}
+.frase{display:flex;align-items:baseline;gap:10px;margin:18px 0 0;font-size:17px;font-weight:650;font-stretch:106%;line-height:1.3}
+.frase i{flex:none;width:10px;height:10px;border-radius:999px;background:var(--secondary-text-color)}
 .frase.carica i{background:var(--bene)}
 .frase.viaggio i{background:var(--segno)}
-.sotto{margin:4px 0 0 16px;font-size:13px;color:var(--secondary-text-color)}
+.sotto{margin:4px 0 0 20px;font-size:13px;color:var(--secondary-text-color)}
 .avvisi{list-style:none;margin:12px 0 0;padding:0}
 .avvisi li{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-top:1px solid var(--divider-color);font-size:13px}
 .avvisi svg{flex:none;width:16px;height:16px;margin-top:1px;fill:none;stroke:var(--avviso);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -165,18 +205,18 @@ h3{margin:0 0 8px;font-size:13px;font-weight:600}
 .avvisi summary:focus-visible{outline:2px solid var(--segno);outline-offset:-2px}
 .avvisi details div{padding-top:8px;color:var(--secondary-text-color)}
 .sez{margin-top:16px;padding-top:12px;border-top:1px solid var(--divider-color)}
-dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 12px;margin:0}
 dl.tre{grid-template-columns:repeat(3,minmax(0,1fr))}
 dl.due{grid-template-columns:repeat(2,minmax(0,1fr))}
 dl>div{display:flex;flex-direction:column;min-width:0}
 dt{order:2;font-size:12px;color:var(--secondary-text-color);overflow-wrap:anywhere}
-dd{order:1;margin:0;font-size:16px;font-weight:600;white-space:nowrap}
+dd{order:1;margin:0;font-size:17px;font-weight:700;font-stretch:112%;letter-spacing:-.015em;white-space:nowrap}
 .agg{margin:12px 0 0;font-size:12px;color:var(--secondary-text-color)}
 .agg svg{display:none}
 .agg.vecchio{display:flex;align-items:flex-start;gap:8px;color:var(--primary-text-color);font-weight:600}
 .agg.vecchio svg{display:block;flex:none;width:16px;height:16px;fill:none;stroke:var(--avviso);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-@container (max-width:379px){dl.quattro{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (forced-colors:active){.barra{border:1px solid CanvasText}.barra i,.barra s,.frase i{forced-color-adjust:none;background:CanvasText}.avvisi svg,.agg svg{stroke:CanvasText}}
+@container (max-width:479px){dl.quattro{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (forced-colors:active){.barra{border:1px solid CanvasText}.barra::after{display:none}.barra i,.barra s,.frase i{forced-color-adjust:none;background:CanvasText}.avvisi svg,.agg svg{stroke:CanvasText}}
 `;
 
 const _CARD_TRIANGOLO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 21 19.5H3Z"/><path d="M12 10v4M12 17v.01"/></svg>';
@@ -276,9 +316,9 @@ class RenaultEvCenterCard extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>${_CARD_STILE}</style>
 <ha-card>
   <div class="c">
+    <div class="palco">
     <div class="testa">
       <h2 data-k="nome"></h2>
-      <button type="button" class="tocco"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
     </div>
     <div class="cima">
       <div class="cifre">
@@ -287,7 +327,9 @@ class RenaultEvCenterCard extends HTMLElement {
       </div>
       <img class="foto" alt="" hidden>
     </div>
-    <div class="barra" role="img"><i></i><s hidden></s></div>
+    <div class="suolo"><div class="barra" role="img"><i></i><s hidden></s></div></div>
+    </div>
+    <button type="button" class="tocco"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
     <p class="frase"><i aria-hidden="true"></i><span data-k="frase"></span></p>
     <p class="sotto" data-k="sotto" hidden></p>
     <ul class="avvisi" hidden></ul>
@@ -302,8 +344,22 @@ class RenaultEvCenterCard extends HTMLElement {
 </ha-card>`;
     const img = this.shadowRoot.querySelector(".foto");
     img.addEventListener("error", () => { img.hidden = true; });
-    img.addEventListener("load", () => { img.hidden = false; });
+    img.addEventListener("load", () => { img.hidden = false; this._quadro(img); });
     this.shadowRoot.querySelector(".tocco").addEventListener("click", () => this._tocca());
+  }
+
+  /** una foto senza trasparenza (con il suo sfondo) si incornicia invece di appoggiarla sul pavimento */
+  _quadro(foto) {
+    let pieno = false;
+    try {
+      const c = document.createElement("canvas");
+      c.width = c.height = 8;
+      const x = c.getContext("2d");
+      x.drawImage(foto, 0, 0, 8, 8);
+      const d = x.getImageData(0, 0, 8, 8).data;
+      pieno = [0, 7, 56, 63].every((i) => d[i * 4 + 3] > 250);
+    } catch (e) { /* immagine di un altro sito: non si può leggere, resta com'è */ }
+    foto.classList.toggle("quadro", pieno);
   }
 
   /** tocco, Invio o Spazio: il dettaglio dell'entità, oppure il percorso scelto in tap_action */
@@ -455,6 +511,12 @@ class RenaultEvCenterCard extends HTMLElement {
     const mi = this._disp().mi, unita = mi ? "mi" : "km";
 
     attr(q("ha-card"), "lang", this._lang);
+    // colori e animazioni: le scelte fatte nel pannello; chiaro o scuro lo dice Home Assistant
+    const leggi = (v) => { try { return localStorage.getItem(v); } catch (e) { return null; } };
+    const tema = leggi("rec_panel_theme"), corpo = q(".c");
+    attr(corpo, "data-theme", ["ev", "blu", "giallo", "verde", "aviation"].includes(tema) ? tema : "ev");
+    attr(corpo, "data-mode", ((this._hass || {}).themes || {}).darkMode === false ? "light" : "dark");
+    attr(corpo, "data-moto", leggi("rec_moto") === "no" ? "no" : "si");
     // le due voci di oggi dicono di che consumo parlano: dei viaggi, o anche della sosta
     const viaggiOggi = this._rigaOggi(), dai = viaggiOggi ? "_viaggi" : "_sosta";
     // il contachilometri conta anche il tratto in corso, i viaggi no: se differiscono, la voce lo dice
@@ -518,6 +580,7 @@ class RenaultEvCenterCard extends HTMLElement {
       else frase = luogo ? luogo.charAt(0).toUpperCase() + luogo.slice(1) : this._t("ferma");
     }
     val("frase", frase);
+    attr(corpo, "data-stato", inCarica ? "carica" : viaggio ? "viaggio" : "ferma");
     attr(q(".frase"), "class", inCarica ? "frase carica" : viaggio ? "frase viaggio" : "frase");
     val("sotto", sotto.join(" · "));
     nascosto(q(".sotto"), !sotto.length);

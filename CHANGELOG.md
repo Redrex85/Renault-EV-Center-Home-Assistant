@@ -1,3 +1,42 @@
+## 1.5.1-beta - Media per stagione con km e temperatura
+
+Versione beta. Cambia solo il pannello, nella pagina Analisi consumi: dati, comandi, servizi ed entita sono quelli della 1.5.0-beta. Verificata controllando il codice del pannello: non provata su un Home Assistant reale.
+
+### Media per stagione (Analisi consumi)
+
+- La sezione "Media per stagione" diventa un grafico a barre: per ognuna delle quattro stagioni mostra la media dei consumi (kWh/100km) con la barra, e sotto il valore i km totali percorsi in quella stagione.
+- Con i km compare anche il numero di giorni registrati e di viaggi per stagione, e i km medi a viaggio, cosi si vede su quanti dati si basa ogni media.
+- Sotto trovi il costo per 100 km della stagione (dalle ricariche registrate) e la temperatura media quando c'e.
+- In fondo c'e il confronto con la stessa stagione dell'anno prima: verde se consumi in calo, rosso se in aumento. Il confronto compare solo quando ci sono entrambi gli anni con dati; l'inverno viene contato con dicembre, gennaio e febbraio insieme.
+- La barra della stagione piu efficiente e verde, quella dei consumi piu alti e rossa.
+- Km, efficienza, viaggi e costo arrivano dallo storico giornaliero; la temperatura media arriva dai viaggi recenti con temperatura registrata (gli ultimi 500), quindi per le stagioni piu vecchie puo non esserci: in quel caso la temperatura non viene scritta.
+- La nota sotto il grafico spiega da dove arriva ogni numero, in tutte le lingue del pannello.
+
+## 1.5.0-beta - Nuovo aspetto del pannello e della card
+
+Versione beta. Cambia solo l'aspetto: dati, comandi, servizi ed entità sono quelli della 1.4.0-beta. Provata con test automatici e aprendo pannello e card in un browser Chromium con un Home Assistant simulato: **non** su un Home Assistant, un'auto o un telefono veri
+
+### Panoramica
+
+- In apertura c'è l'auto su un pavimento di LED che è la batteria: la parte accesa è la carica, il segno bianco è l'obiettivo. Durante la ricarica la luce scorre, più svelta quando la potenza è più alta. Sotto il 45% i LED diventano arancioni, sotto il 20% rossi.
+- Percentuale, autonomia e stato si leggono a colpo d'occhio; i comandi e i dati dell'auto sono subito sotto.
+- Il resto della pagina è a riquadri: la giornata, oggi e questo mese, pronto per partire, efficienza, ultima ricarica, posizione, gomme, scadenze, automazioni, risparmio e ultimi 7 giorni.
+- Lampeggia, Clacson, Clima e Aggiorna hanno una risposta visiva sull'auto.
+
+### Tutte le pagine
+
+- Nuovo carattere, incluso nell'integrazione: nessuna richiesta a siti esterni. Licenza OFL, nel file `www/ev-center-sans-OFL.txt`.
+- I cinque temi, chiari e scuri, hanno colori nuovi. Il passaggio fra Chiaro e Scuro si apre dal pulsante premuto.
+- La carica resta visibile in ogni pagina: nella barra laterale e, sul telefono, in alto.
+- Le foto delle auto sono state riscontornate; alcune sono disegni nuovi. Le tue foto in `/config/www/renault-ev-center/` continuano ad avere la precedenza.
+- La card riprende la stessa scena e lo stesso tema del pannello.
+
+### Accessibilità
+
+- Nuovo interruttore «Animazioni» in Impostazioni → Aspetto, salvato sul dispositivo. Se il sistema chiede meno movimento le animazioni sono spente comunque.
+- La pressione bassa di una gomma è scritta sotto il valore, con icona e testo, non solo con il colore.
+- Con il testo molto ingrandito su telefono viaggi, tabelle e barra in basso cambiano disposizione, così le parole restano intere.
+
 ## 1.4.0-beta - Carica intelligente, ore economiche, notifiche con pulsanti
 
 Versione beta. Provata con test automatici (Home Assistant 2025.11, wallbox e prezzi simulati) e aprendo il pannello in un browser con un Home Assistant simulato: **non** su auto, wallbox, telefoni o servizi di prezzo veri

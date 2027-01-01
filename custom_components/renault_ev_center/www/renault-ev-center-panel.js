@@ -20,8 +20,23 @@
  */
 
 /** Versione compilata: usata per l'auto-refresh quando l'integrazione viene aggiornata. */
-const REC_VER = "1.4.0-beta";
+const REC_VER = "1.5.1-beta";
 let _recVerChecked = false;
+/** il carattere del pannello: file locale, nessuna richiesta fuori casa. Una @font-face dentro
+    lo shadow DOM non vale: si registra nel documento, una volta (la card usa la stessa funzione) */
+(function () {
+  if (typeof document === "undefined" || !document.fonts || typeof FontFace === "undefined" || window.__recFont) return;
+  window.__recFont = true;
+  const base = "/renault_ev_center/www/ev-center-sans";
+  const latino = "U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212";
+  // "EV Center Cifre" è lo stesso file col riquadro stretto: i numeri grandi non invadono le righe vicine
+  for (const [nome, file, unicodeRange, metrica] of [
+    ["EV Center Sans", "", latino], ["EV Center Sans", "-ext", "U+0100-0130,U+0132-0151,U+0154-017F"],
+    ["EV Center Cifre", "", latino, { ascentOverride: "80%", descentOverride: "10%", lineGapOverride: "0%" }]]) {
+    try { document.fonts.add(new FontFace(nome, `url(${base}${file}.woff2?v=${REC_VER}) format("woff2")`, { weight: "400 700", stretch: "100% 125%", display: "swap", unicodeRange, ...metrica })); }
+    catch (e) { /* resta il carattere di Home Assistant */ }
+  }
+})();
 /** timestamp del caricamento pagina: cache-busting della foto utente senza flicker */
 const _REC_PAGE_TS = Date.now();
 
@@ -3712,6 +3727,8 @@ for (const _lg in EXTRA_I18N) Object.assign(I18N[_lg], EXTRA_I18N[_lg]);
 
 // testi del ridisegno: chiave|it|en|fr|es|de|hr|nl
 const NUOVI_TESTI = `
+costi_moto|Animazioni|Animations|Animations|Animaciones|Animationen|Animacije|Animaties
+costi_moto_nota|Vale solo in questo browser. Se il sistema chiede meno movimento, restano spente comunque.|Applies to this browser only. If your system asks for less motion, they stay off anyway.|Valable uniquement dans ce navigateur. Si le système demande moins de mouvement, elles restent désactivées.|Solo vale en este navegador. Si el sistema pide menos movimiento, siguen apagadas.|Gilt nur in diesem Browser. Wenn das System weniger Bewegung verlangt, bleiben sie aus.|Vrijedi samo u ovom pregledniku. Ako sustav traži manje pokreta, ostaju isključene.|Geldt alleen in deze browser. Als het systeem om minder beweging vraagt, blijven ze uit.
 p9_sched_nota|Non serve un'<b>automazione</b> di Home Assistant. All'ora scelta l'integrazione avvia la carica e la ferma a fine orario o all'obiettivo.|No Home Assistant <b>automation</b> is needed. At the chosen time the integration starts charging and stops it at the end time or at the target.|Pas besoin d'une <b>automatisation</b> Home Assistant. À l'heure choisie, l'intégration lance la charge et l'arrête à la fin de la plage ou à l'objectif.|No hace falta una <b>automatización</b> de Home Assistant. A la hora elegida la integración inicia la carga y la detiene al final del horario o al llegar al objetivo.|Eine <b>Automatisierung</b> in Home Assistant ist nicht nötig. Zur gewählten Zeit startet die Integration das Laden und beendet es am Ende des Zeitfensters oder beim Ziel.|Nije potrebna <b>automatizacija</b> u Home Assistantu. U odabrano vrijeme integracija pokreće punjenje i zaustavlja ga na kraju termina ili na cilju.|Er is geen <b>automatisering</b> in Home Assistant nodig. Op de gekozen tijd start de integratie het laden en stopt het aan het einde van het tijdvak of bij het doel.
 grp_adesso|Adesso|Now|Maintenant|Ahora|Jetzt|Sada|Nu
 grp_ricarica|Ricarica|Charging|Recharge|Recarga|Laden|Punjenje|Laden
@@ -4072,7 +4089,8 @@ vg_mesi_nessuno|Lo storico mensile compare dopo il primo viaggio o la prima rica
 h3_consumi_per_fascia|Consumi per temperatura|Consumption by temperature|Consommation par température|Consumo por temperatura|Verbrauch nach Temperatur|Potrošnja po temperaturi|Verbruik per temperatuur
 h3_vampire_drain_7_gg|Consumo da fermo|Battery lost while parked|Perte à l'arrêt|Pérdida en reposo|Verlust im Stand|Gubitak u mirovanju|Verlies bij stilstand
 vg_h_stagioni|Media per stagione|Average by season|Moyenne par saison|Media por estación|Durchschnitt je Jahreszeit|Prosjek po godišnjem dobu|Gemiddelde per seizoen
-vg_stagioni_d|Dai giorni registrati. Il trattino indica una stagione senza viaggi.|From recorded days. A dash means a season with no trips.|D'après les jours enregistrés. Un tiret indique une saison sans trajets.|A partir de los días registrados. Un guion indica una estación sin viajes.|Aus den erfassten Tagen. Ein Strich steht für eine Jahreszeit ohne Fahrten.|Iz zabilježenih dana. Crtica znači godišnje doba bez vožnji.|Uit de vastgelegde dagen. Een streepje is een seizoen zonder ritten.
+vg_stagioni_d|Efficienza, km e costo dai giorni registrati; il confronto è con la stessa stagione dell'anno prima. La temperatura media arriva dai viaggi recenti con temperatura registrata. Il trattino indica una stagione senza viaggi.|Efficiency, km and cost from recorded days; the comparison is with the same season last year. Average temperature comes from recent trips with a recorded temperature. A dash means a season with no trips.|Efficacité, km et coût d'après les jours enregistrés ; la comparaison porte sur la même saison l'année dernière. La température moyenne vient des trajets récents avec température enregistrée. Un tiret indique une saison sans trajets.|Eficiencia, km y coste de los días registrados; la comparación es con la misma estación del año pasado. La temperatura media viene de los viajes recientes con temperatura registrada. Un guion indica una estación sin viajes.|Effizienz, Km und Kosten aus den erfassten Tagen; der Vergleich gilt derselben Jahreszeit im Vorjahr. Die Durchschnittstemperatur stammt aus kürzlichen Fahrten mit erfasster Temperatur. Ein Strich steht für eine Jahreszeit ohne Fahrten.|Učinkovitost, km i trošak iz zabilježenih dana; usporedba je s istim godišnjim dobom prošle godine. Prosječna temperatura dolazi iz nedavnih vožnji s zabilježenom temperaturom. Crtica znači godišnje doba bez vožnji.|Efficiëntie, km en kosten uit de vastgelegde dagen; de vergelijking is met hetzelfde seizoen van vorig jaar. De gemiddelde temperatuur komt uit recente ritten met vastgelegde temperatuur. Een streepje is een seizoen zonder ritten.
+vg_a_viaggio|a viaggio|per trip|par trajet|por viaje|pro Fahrt|po vožnji|per rit
 vg_fascia_d|Consumo medio nei viaggi di almeno 3 km, per temperatura esterna|Average consumption on trips of 3 km or more, by outside temperature|Consommation moyenne des trajets d'au moins 3 km, selon la température extérieure|Consumo medio en viajes de 3 km o más, según la temperatura exterior|Durchschnittsverbrauch bei Fahrten ab 3 km nach Außentemperatur|Prosječna potrošnja na vožnjama od najmanje 3 km, prema vanjskoj temperaturi|Gemiddeld verbruik op ritten vanaf 3 km, per buitentemperatuur
 vg_h_fasce_s|Consumo medio per fascia di temperatura|Average consumption by temperature band|Consommation moyenne par plage de température|Consumo medio por franja de temperatura|Durchschnittsverbrauch je Temperaturbereich|Prosječna potrošnja po rasponu temperature|Gemiddeld verbruik per temperatuurklasse
 vg_zona_d|Per zona di arrivo, sui viaggi recenti; la più efficiente in cima|By arrival zone, from recent trips; most efficient first|Par zone d'arrivée, trajets récents ; la plus sobre en premier|Por zona de llegada, viajes recientes; primero la más eficiente|Nach Zielzone, letzte Fahrten; die sparsamste zuerst|Po zoni dolaska, nedavne vožnje; najštedljivija prva|Per aankomstzone, recente ritten; zuinigste eerst
@@ -4757,14 +4775,14 @@ function _svgAsse(t0, t1, W, y0, y1, tz, loc, soloOre) {
 
 // ------------------------------------------------------------------ grafici (nome, riassunto, dati in tabella)
 function _grafDati(testate, righe) {
-  return `<details class="apri" data-dati><summary>${_t("u_dati")}</summary><table><tr>${testate.map((t) => `<th scope="col">${_esc(t)}</th>`).join("")}</tr>${righe.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${_esc(c)}</td>` : `<th scope="row">${_esc(c)}</th>`)).join("")}</tr>`).join("")}</table></details>`;
+  return `<details class="apri" data-dati><summary>${_t("u_dati")}</summary><div class="scorri"><table><tr>${testate.map((t) => `<th scope="col">${_esc(t)}</th>`).join("")}</tr>${righe.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${_esc(c)}</td>` : `<th scope="row">${_esc(c)}</th>`)).join("")}</tr>`).join("")}</table></div></details>`;
 }
 /** barre verticali: dati [{et, v, testo?, breve?}]; breve = scritta sopra la barra, testo = tabella e voce */
 function _grafBarre(dati, { titolo = "", unita = "", alt = 120, colonne = ["", ""], extra = null } = {}) {
   const max = Math.max(0, ...dati.map((d) => d.v || 0)) || 1;
   const testo = (d) => d.testo ?? String(d.v);
   const riassunto = `${titolo}: ${dati.map((d) => `${d.et} ${testo(d)} ${unita}`.trim()).join(", ")}`;
-  return `<figure class="graf" style="--alt:${alt}px"><div class="barre" role="img" aria-label="${_esc(riassunto)}">${dati.map((d) => `<div class="colonna"><b>${d.v ? _esc(d.breve ?? testo(d)) : ""}</b><i style="height:${Math.round(((d.v || 0) / max) * 80)}%"></i></div>`).join("")}</div><div class="etichette" aria-hidden="true">${dati.map((d) => `<span>${_esc(d.et)}</span>`).join("")}</div>${_grafDati(colonne, dati.map((d, i) => [d.et, `${testo(d)} ${unita}`.trim(), ...(extra ? [extra[i]] : [])]))}</figure>`;
+  return `<figure class="graf" style="--alt:${alt}px"><div class="barre" role="img" aria-label="${_esc(riassunto)}">${dati.map((d, i) => `<div class="colonna" style="--n:${i}"><b>${d.v ? _esc(d.breve ?? testo(d)) : ""}</b><i style="height:${Math.round(((d.v || 0) / max) * 80)}%"></i></div>`).join("")}</div><div class="etichette" aria-hidden="true">${dati.map((d) => `<span>${_esc(d.et)}</span>`).join("")}</div>${_grafDati(colonne, dati.map((d, i) => [d.et, `${testo(d)} ${unita}`.trim(), ...(extra ? [extra[i]] : [])]))}</figure>`;
 }
 /** linee: serie [{nome, colore, punti: [numero|null]}] sulle stesse ascisse \`etichette\` */
 function _grafLinee(serie, etichette, { titolo = "", unita = "", alt = 120 } = {}) {
@@ -5364,8 +5382,8 @@ class RenaultEvCenterPanel extends HTMLElement {
   /** chiamata servizio: toast di conferma solo a chiamata riuscita; risolve true/false */
   _call(domain, service, data, msg) {
     // comando immediato: l'esito si scrive anche accanto al pulsante premuto
-    const esito = this._esito;
-    this._esito = null;
+    const esito = this._esito, fx = this._fx;
+    this._esito = this._fx = null;
     const fallito = () => { if (esito) { esito.classList.add("errore"); esito.setAttribute("aria-live", "off"); this._testo(esito, this.shadowRoot.getElementById("toast").textContent); } };
     const payload = { ...(data || {}) };
     if (domain === "renault_ev_center" && this._entryId) payload.entry_id = this._entryId;
@@ -5378,6 +5396,7 @@ class RenaultEvCenterPanel extends HTMLElement {
     return p.then(() => {
       const testo = msg || `${domain}.${service} inviato`;
       this._toast(testo, false, !!esito);
+      if (fx) this._scenaFx(fx);
       if (esito) { esito.classList.remove("errore"); esito.removeAttribute("aria-live"); this._testo(esito, `${_trText(testo)} · ${_hhmm(Date.now(), this._tz())}`); }
       return true;
     }).catch((err) => {
@@ -5485,7 +5504,7 @@ class RenaultEvCenterPanel extends HTMLElement {
       const bar = this._bar(t[k]);
       const low = bar !== null && bar < soglia;
       const valore = bar === null ? "—" : `${this._fmt(bar, 1)} bar`;
-      return `<div class="row"><span>${_t(lbl, fb)}</span><b>${low ? `<span class="p1-bassa">${_ico("avviso", 16)}${valore} · ${_t("p1_bassa")}</span>` : valore}</b></div>`;
+      return `<div class="row"><span>${_t(lbl, fb)}</span><b>${low ? `<span class="p1-bassa">${valore}<small>${_ico("avviso", 16)}${_t("p1_bassa")}</small></span>` : valore}</b></div>`;
     }).join("") : `<div style="color:var(--muted);font-size:12px">${_t("lrn_nessun_dato", "—")}</div>`;
     if (box.dataset.html !== rows) { box.dataset.html = rows; box.innerHTML = rows; }
   }
@@ -6004,21 +6023,24 @@ class RenaultEvCenterPanel extends HTMLElement {
     const gruppi = GRUPPI.map(([g, ico, pagine]) => [g, ico, pagine.filter((p) => voci.has(p))]).filter(([, , pagine]) => pagine.length);
     const voce = (p) => { const [id, ico, label] = voci.get(p); return `<button type="button" data-p="${id}">${_ico(ico)}<span>${_t("nav_" + id, label)}</span></button>`; };
     const modi = `<div class="modes"><button type="button" data-mode="dark">${_ico("luna")}<span class="et">${_t("mode_dark", "Scuro")}</span></button><button type="button" data-mode="light">${_ico("sole")}<span class="et">${_t("mode_light", "Chiaro")}</span></button></div>`;
+    const mini = `<div class="mini" data-c="mini" hidden><p><span class="sr">${_t("lbl_batteria", "Batteria")}</span><b data-mini="batt"></b><span class="km" data-mini="km"></span></p><div class="bar" aria-hidden="true"><i data-mini="bar"></i></div></div>`;
     const rombo = `<svg class="ph" viewBox="-70 -70 140 140" aria-hidden="true"><path d="M0,-62 L40,0 L0,62 L-40,0 Z" fill="none" stroke="currentColor" stroke-width="10" stroke-linejoin="miter"/><path d="M0,-28 L18,0 L0,28 L-18,0 Z" fill="#FFCB00"/></svg>`;
     this.shadowRoot.innerHTML = `
     <style>${REC_CSS}</style>
-    <div class="app" lang="${_LANG}" data-theme="${_esc(this._theme)}" data-mode="${_esc(this._mode)}">
+    <div class="app" lang="${_LANG}" data-theme="${_esc(this._theme)}" data-mode="${_esc(this._mode)}" data-moto="${this._motoSpento() ? "no" : "si"}">
       <nav class="side" id="nav" aria-label="${_t("nav_sezioni")}">
         <div class="logo">${rombo}<div><b>Renault EV Center</b><small>${_esc(c.name)} · v${REC_VER}</small></div></div>
+        <span class="cursore" aria-hidden="true"></span>
+        ${mini}
         ${gruppi.map(([g, , pagine]) => `<div class="grp"><p class="grp-t">${_t("grp_" + g)}</p>${pagine.map(voce).join("")}</div>`).join("")}
         ${modi}
       </nav>
       <div class="col">
-        <header class="testa"><div class="logo">${rombo}<div><b>${_esc(c.name)}</b></div></div>${modi}</header>
+        <header class="testa"><div class="logo">${rombo}<div><b>${_esc(c.name)}</b></div></div>${mini}${modi}</header>
         <nav class="schede" aria-label="${_t("nav_pagine")}">${gruppi.flatMap(([, , pagine]) => pagine).map(voce).join("")}</nav>
         <main class="main">${this._pages().map(([id, html]) => `<section id="${id}" class="page">${html.replace("<h1>", '<h1 tabindex="-1">')}</section>`).join("")}</main>
         <div class="toastbox"><div id="toast" role="status"></div></div>
-        <nav class="barra" aria-label="${_t("nav_sezioni")}">${gruppi.map(([g, ico]) => `<button type="button" data-grp="${g}">${_ico(ico, 22)}<span>${_t("grp_" + g)}</span></button>`).join("")}</nav>
+        <nav class="barra" aria-label="${_t("nav_sezioni")}"><span class="cursore" aria-hidden="true"></span>${gruppi.map(([g, ico]) => `<button type="button" data-grp="${g}">${_ico(ico, 22)}<span>${_t("grp_" + g)}</span></button>`).join("")}</nav>
       </div>
       <div class="sr" role="alert" id="allarme"></div>
       <div class="sr" role="status" id="annuncio"></div>
@@ -6033,7 +6055,7 @@ class RenaultEvCenterPanel extends HTMLElement {
     dialogo.addEventListener("cancel", (ev) => { if (ev.preventDefault) ev.preventDefault(); chiudi(false); });
     dialogo.addEventListener("close", () => chiudi(false));
     this.shadowRoot.querySelectorAll("[data-palette]").forEach((b) => {
-      b.addEventListener("click", () => this._theme_(b.dataset.palette));
+      b.addEventListener("click", () => this._luci(() => this._theme_(b.dataset.palette), b.dataset.palette === this._theme ? null : b));
     });
     // comandi / bottoni
     this.shadowRoot.querySelectorAll("[data-cmd]").forEach((el) => {
@@ -6087,7 +6109,7 @@ class RenaultEvCenterPanel extends HTMLElement {
         return;
       }
       const modo = su("button[data-mode]");
-      if (modo) { this._mode_(modo.dataset.mode); return; }
+      if (modo) { this._luci(() => this._mode_(modo.dataset.mode), modo.dataset.mode === this._mode ? null : modo); return; }
       const del = su("[data-mdel]");
       if (del) {
         const id = parseInt(del.dataset.mdel, 10);
@@ -6247,6 +6269,15 @@ class RenaultEvCenterPanel extends HTMLElement {
         this._update();
       });
     });
+    const moto = this.shadowRoot.querySelector("input[data-moto-sw]");
+    if (moto) {
+      moto.checked = !this._motoSpento();
+      moto.addEventListener("change", () => {
+        localStorage.setItem("rec_moto", moto.checked ? "si" : "no");
+        this.shadowRoot.querySelector(".app").dataset.moto = moto.checked ? "si" : "no";
+      });
+    }
+    this._puntatore();
     this._ricBind();
     this._mode_(this._mode);
     this._theme_(this._theme);
@@ -6256,15 +6287,168 @@ class RenaultEvCenterPanel extends HTMLElement {
     this._osserva();
   }
   /** il tracciato si ridisegna quando cambia la larghezza del suo posto */
+  /** "Animazioni: spente" nelle impostazioni (si aggiunge alla preferenza del sistema) */
+  _motoSpento() { return localStorage.getItem("rec_moto") === "no"; }
+  _moto() {
+    if (this._motoSpento() || typeof window === "undefined" || !window.matchMedia) return false;
+    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  /** il segno del menu scorre sulla voce scelta; senza misure resta lo sfondo della voce */
+  _segno() {
+    const root = this.shadowRoot, nav = root.querySelector(".side"), b = nav && nav.querySelector("button.active");
+    const c = nav && nav.querySelector(".cursore");
+    if (c && b && b.offsetHeight && c.style.setProperty) {
+      c.style.setProperty("--cy", `${b.offsetTop}px`);
+      c.style.setProperty("--ch", `${b.offsetHeight}px`);
+      nav.classList.add("scorre");
+    }
+    const barra = root.querySelector(".barra"), voci = [...root.querySelectorAll(".barra button")];
+    const posto = voci.findIndex((v) => v.classList.contains("active"));
+    if (barra && barra.style && barra.style.setProperty && posto >= 0) {
+      barra.style.setProperty("--voci", voci.length);
+      barra.style.setProperty("--posto", posto);
+    }
+  }
+
+  /** entrata della pagina: i grafici si disegnano una volta, poi la classe se ne va e i dati si aggiornano fermi */
+  _entra(p) {
+    const el = this.shadowRoot.getElementById(p);
+    if (!el || !this._moto()) return;
+    clearTimeout(this._entraT);
+    this.shadowRoot.querySelectorAll(".page.entra").forEach((x) => x.classList.remove("entra"));
+    void el.offsetWidth;
+    el.classList.add("entra");
+    this._conta = p === "p1";
+    this._contaBatt(this.shadowRoot);
+    clearTimeout(this._contaT);
+    this._contaT = setTimeout(() => {
+      this._conta = false;
+      const n = this.shadowRoot.querySelector(".conta");
+      if (n) n.classList.remove("conta");
+    }, 1080);
+    this._entraT = setTimeout(() => el.classList.remove("entra"), 1500);
+  }
+
+  /** la percentuale sale da zero: il testo vero non cambia, il conto è solo disegnato (--rec-n) */
+  _contaBatt(root) {
+    if (!this._conta) return;
+    const el = root.querySelector('.enorme [data-f="batt"]'), n = el && el.textContent;
+    if (!/^\d+$/.test(n || "") || !el.style.setProperty || typeof CSS === "undefined" || !CSS.registerProperty) return;
+    try { CSS.registerProperty({ name: "--rec-n", syntax: "<integer>", inherits: true, initialValue: "0" }); } catch (e) { /* già registrata */ }
+    el.style.setProperty("--rec-n", n);
+    el.classList.add("conta");
+  }
+
+  /** tema e modalità: la nuova luce si apre dal pulsante premuto; senza View Transition cambia e basta */
+  _luci(cambia, el) {
+    const doc = typeof document === "undefined" ? null : document;
+    if (!doc || !doc.startViewTransition || !el || !el.getBoundingClientRect || !this._moto()) { cambia(); return; }
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const raggio = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const stile = doc.createElement("style");
+    stile.textContent = "::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}";
+    doc.head.appendChild(stile);
+    const via = () => stile.remove();
+    const vt = doc.startViewTransition(cambia);
+    vt.ready.then(() => doc.documentElement.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${raggio}px at ${x}px ${y}px)`] },
+      { duration: 650, easing: "cubic-bezier(.16,1,.3,1)", pseudoElement: "::view-transition-new(root)" },
+    )).catch(() => {});
+    vt.finished.then(via, via);
+  }
+
+  /** il faro e l'auto seguono appena il mouse (mai il dito) */
+  _puntatore() {
+    const sc = this.shadowRoot.querySelector(".scena");
+    if (!sc || !sc.style.setProperty) return;
+    const metti = (x, y) => { sc.style.setProperty("--px", x.toFixed(2)); sc.style.setProperty("--py", y.toFixed(2)); };
+    sc.addEventListener("pointermove", (ev) => {
+      if (ev.pointerType !== "mouse" || this._puntaF || !this._moto()) return;
+      this._puntaF = requestAnimationFrame(() => {
+        this._puntaF = null;
+        const r = sc.getBoundingClientRect();
+        if (r.width) metti(((ev.clientX - r.left) / r.width) * 2 - 1, ((ev.clientY - r.top) / r.height) * 2 - 1);
+      });
+    });
+    sc.addEventListener("pointerleave", () => metti(0, 0));
+  }
+
+  /** il comando accettato si vede sul palco (l'esito a parole resta accanto al pulsante) */
+  _scenaFx(cmd) {
+    const sc = this.shadowRoot.querySelector(".scena");
+    if (!sc || !this._moto()) return;
+    clearTimeout(this._fxT);
+    delete sc.dataset.fx;
+    void sc.offsetWidth;
+    sc.dataset.fx = cmd;
+    this._fxT = setTimeout(() => { delete sc.dataset.fx; }, 1900);
+  }
+
+  /** carica, obiettivo e movimento passano al palco come variabili */
+  _scena(root) {
+    const sc = root.querySelector('[data-c="scena"]');
+    if (!sc || !sc.style.setProperty) return;
+    const b = this._field("batt"), soc = this._num(this._nid("obiettivo_ricarica")), viaggio = this._st(this._sid("trip_attivo"));
+    const inCarica = this._chargeOn() && b !== null, kw = this._kwCarica();
+    sc.style.setProperty("--b", b === null ? 0 : Math.min(100, Math.max(0, b)));
+    // LED, alone e riverbero hanno lo stesso colore: quello del tema, o quello della carica bassa
+    if (b !== null && b < 45) sc.style.setProperty("--led", b < 20 ? "#ff9186" : "#ffb454");
+    else sc.style.removeProperty("--led");
+    sc.style.setProperty("--t", soc === null || soc <= b ? 100 : soc);
+    // più potenza, onda più svelta: da 4 s a 2 kW fino a 1,1 s oltre i 50
+    sc.style.setProperty("--vel", `${(kw ? Math.min(4, Math.max(1.1, 4.6 - Math.log2(kw + 1) * 0.62)) : 3).toFixed(1)}s`);
+    sc.classList.toggle("in-carica", inCarica);
+    sc.classList.toggle("in-viaggio", !!viaggio && viaggio.state === "on");
+  }
+
+  /** la carica nel menu, su ogni pagina */
+  _mini(root) {
+    const b = this._field("batt"), km = String(this._f("range"));
+    root.querySelectorAll('[data-c="mini"]').forEach((el) => { el.hidden = b === null; });
+    if (b === null) return;
+    const metti = (k, v) => root.querySelectorAll(`[data-mini="${k}"]`).forEach((el) => this._testo(el, v));
+    metti("batt", `${Math.round(b)}%`);
+    metti("km", /^[-—]$/.test(km) ? "" : this._kmTesto(this._field("range")));
+    root.querySelectorAll('[data-mini="bar"]').forEach((el) => {
+      el.style.width = `${Math.min(100, Math.max(0, b))}%`;
+      el.style.background = b < 20 ? "#ff9186" : "";
+    });
+  }
+
+  /** una foto senza trasparenza (con il suo sfondo) si incornicia invece di appoggiarla sul pavimento */
+  _quadro(box, foto) {
+    let pieno = false;
+    try {
+      const c = document.createElement("canvas");
+      c.width = c.height = 8;
+      const x = c.getContext("2d");
+      x.drawImage(foto, 0, 0, 8, 8);
+      const d = x.getImageData(0, 0, 8, 8).data;
+      pieno = [0, 7, 56, 63].every((i) => d[i * 4 + 3] > 250);
+    } catch (e) { /* immagine di un altro sito: non si può leggere, resta com'è */ }
+    box.classList.toggle("quadro", pieno);
+  }
+
   _osserva() {
     if (this._ro) this._ro.disconnect();
+    if (this._io) this._io.disconnect();
+    const sc = this.shadowRoot && this.shadowRoot.querySelector(".scena");
+    // il palco fuori vista si ferma
+    if (sc && typeof window !== "undefined" && window.IntersectionObserver) {
+      this._io = new window.IntersectionObserver((v) => sc.classList.toggle("ferma-moto", !v[v.length - 1].isIntersecting));
+      this._io.observe(sc);
+    }
     const el = this.shadowRoot && this.shadowRoot.querySelector('[data-c="tracciato"]');
     if (!el || typeof window === "undefined" || !window.ResizeObserver) return;
     this._ro = new window.ResizeObserver(() => {
       const w = Math.round(el.clientWidth || 0);
       if (w && w !== this._trW) this._drawTracciato();
+      this._segno();
     });
     this._ro.observe(el);
+    const nav = this.shadowRoot.querySelector(".side");
+    if (nav) this._ro.observe(nav);
   }
   /** quanto spazio c'è sopra il pannello (intestazione di HA): la barra laterale si ferma lì */
   _misura() {
@@ -6344,9 +6528,11 @@ class RenaultEvCenterPanel extends HTMLElement {
       b.classList.toggle("active", qui);
       b.setAttribute("aria-current", qui ? "true" : "false");
     });
+    this._segno();
+    this._entra(p);
     this._scopriScheda();
     // al primo disegno le larghezze non ci sono ancora
-    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => this._scopriScheda());
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => { this._scopriScheda(); this._segno(); });
     // la mappa è WebGL: la creo quando la pagina diventa visibile. NON la distruggo
     // uscendo (la 1.0.51.9 lo faceva): al rientro la mappa ripartiva da zero, con tile
     // e contesto da ricaricare, e sembrava lenta / "non caricava". Il riciclo dei
@@ -7196,6 +7382,7 @@ class RenaultEvCenterPanel extends HTMLElement {
     const vicino = el && el.closest && ["ac", "charge", "charge_stop", "wb_start", "wb_stop", "flash", "refresh_car", "smart_ora", "smart_salta", "smart_pieno", "smart_annulla", "smart_modo"].includes(cmd)
       ? el.closest(".comandi") || el.closest(".stato-testo") || el.closest(".sez") : null;
     this._esito = vicino ? vicino.querySelector("[data-esito]") : null;
+    this._fx = el && el.closest && el.closest(".palco") && ["ac", "charge", "charge_stop", "flash", "horn", "refresh_car"].includes(cmd) ? cmd : null;
     switch (cmd) {
       case "ac": {
         // override esistente prima di tutto; poi solo comandi di QUESTA auto
@@ -7716,6 +7903,9 @@ class RenaultEvCenterPanel extends HTMLElement {
     const chiedi = root.querySelector('#p1 [data-cmd="refresh_car"]');
     if (chiedi) { chiedi.classList.toggle("primario", batt === null); chiedi.classList.toggle("testo", batt !== null); }
     if (ferma) ferma.style.display = puoFermare ? "" : "none";
+    this._scena(root);
+    this._mini(root);
+    this._contaBatt(root);
     this._drawP1(root);
   }
   /** p1: valori in miglia e sterline se scelte in Impostazioni (data-conv) */
@@ -7782,6 +7972,17 @@ class RenaultEvCenterPanel extends HTMLElement {
     const r = this._ultimaRic();
     const quando = r && (r.data || r.giorno) ? this._p1Data(r.data ?? r.giorno, r.ora_inizio) : String(this._f("ultima_data"));
     this._testo(root.querySelector('[data-v="p1_ult_data"]'), quando === "-" ? "—" : quando);
+    // da quanto a quanto, sulla stessa striscia LED del palco
+    const da = parseFloat(r && r.soc_start), a = parseFloat(r && r.soc_end), salto = root.querySelector('[data-c="p1-salto"]');
+    const vero = da >= 0 && a > da && a <= 100;
+    if (salto) salto.hidden = !vero;
+    if (vero) this._html(salto, `<div class="bar" style="--da:${da};--a:${a}"><span class="prima"></span><i></i></div>`);
+    // di che cosa è fatto il risparmio: solo se le parti si sommano
+    const parti = ["risp_tot", "risp_tagliandi", "risp_bollo"].map((k) => parseFloat(this._field(k)) || 0), pila = root.querySelector('[data-c="p1-parti"]');
+    const somma = parti.every((v) => v >= 0) && parti.some((v) => v > 0);
+    if (pila) pila.hidden = !somma;
+    root.querySelectorAll(".p1-q").forEach((el) => { el.hidden = !somma; });
+    if (somma) this._html(pila, parti.map((v, i) => (v > 0 ? `<i class="q${i + 1}" style="flex:${v}"></i>` : "")).join(""));
     const uso = this._st(this._sid("uso_tipico"));
     const prevista = String((uso && uso.attributes.partenza_prevista) || "");
     const ms = /(Z|[+-]\d\d:?\d\d)$/.test(prevista) ? Date.parse(prevista) : _epoch(prevista, null, this._tz());
@@ -7821,7 +8022,7 @@ class RenaultEvCenterPanel extends HTMLElement {
     this._html(box, km > 0
       ? `<p class="muted piccolo">${this._kmTesto(km)}${kwh > 0 ? ` · ${this._fmt(kwh, 1)} kWh` : ""}</p>` + _grafBarre(
         g.map((d) => ({ et: d.label, v: this._distV(d.km), testo: this._fmt(this._distV(d.km), 0) })),
-        { titolo: _t("u_km7"), unita: this._distUnit(), colonne: [_t("u_giorno"), this._distUnit(), this._effUnit()],
+        { titolo: _t("u_km7"), alt: 190, unita: this._distUnit(), colonne: [_t("u_giorno"), this._distUnit(), this._effUnit()],
           extra: g.map((d) => this._fmtEff(d.eff > 0 ? d.eff : d.km > 0 && d.kwh > 0 ? (d.kwh / d.km) * 100 : null)) })
       : `<p class="vuoto">${_t("p1_km7_vuoto")}</p>`);
   }
@@ -7839,7 +8040,10 @@ class RenaultEvCenterPanel extends HTMLElement {
         tono = g < 0 ? "bad" : g <= preavviso ? "warn" : "";
       }
       const nome = this._scNome(r, righe);
-      return `<div class="row"><span>${_esc(nome)}</span><b>${tono ? `<span class="p1-stato-${tono}">${_ico("avviso", 16)}${_esc(testo)}</span>` : _esc(testo)}</b></div>`;
+      // un anno, o 30.000 km, è la barra intera
+      const quota = !isNaN(km) ? km / 30000 : !isNaN(g) ? g / 365 : null;
+      const conto = quota === null ? "" : `<i class="conto ${tono}" aria-hidden="true"><i style="--q:${Math.min(1, Math.max(0, quota)).toFixed(3)}"></i></i>`;
+      return `<div class="row"><span>${_esc(nome)}</span>${conto}<b>${tono ? `<span class="p1-stato-${tono}">${_ico("avviso", 16)}${_esc(testo)}</span>` : _esc(testo)}</b></div>`;
     }).join("") || `<p class="vuoto">${_t("u_nessuna_scad")}</p>`;
   }
 
@@ -8272,7 +8476,8 @@ class RenaultEvCenterPanel extends HTMLElement {
     const bar = root.querySelector('[data-b="battbar"]');
     if (bar) {
       bar.style.width = `${b === null ? 0 : Math.min(100, Math.max(0, b))}%`;
-      bar.style.background = b === null ? "" : b < 20 ? "var(--bad)" : b < 45 ? "var(--warn)" : "";
+      // sul pavimento nero: i toni chiari, in ogni tema
+      bar.style.background = b === null ? "" : b < 20 ? "#ff9186" : b < 45 ? "#ffb454" : "";
     }
     // l'auto non ha ancora detto niente: uno zero di oggi non è un dato (stessa regola della card)
     const muta = ["batt", "range", "odo"].every((k) => this._field(k) === null);
@@ -8294,7 +8499,12 @@ class RenaultEvCenterPanel extends HTMLElement {
       // data-giorni: parola intera e al plurale giusto, non "gg"
       if (el.dataset.giorni && v !== "—") v += " " + _pl(v, "giorni");
       // data-proprio: il testo lo scrive il disegno della pagina (qui solo il "tocca per i dettagli")
-      if (el.dataset.proprio === undefined) this._testo(el, v);
+      if (el.dataset.proprio === undefined) {
+        const prima = el._t;
+        this._testo(el, v);
+        // un valore che cambia sotto gli occhi si accende un attimo
+        if (prima && prima !== "—" && prima !== el._t && !this._conta && el.animate && el.offsetWidth && this._moto()) el.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 600, easing: "ease-out" });
+      }
       el.classList.toggle("clk", !!this._ent(el.dataset.f));
     });
     // "Termica teorica (N × X €)": numero e prezzo veri, non un 450 fisso
@@ -8389,6 +8599,7 @@ class RenaultEvCenterPanel extends HTMLElement {
         img.innerHTML = html;
         const el = img.querySelector("img");
         let usedFb = false;
+        if (el) el.addEventListener("load", () => this._quadro(img, el));
         if (el) el.addEventListener("error", () => {
           if (fb && !usedFb) { usedFb = true; el.src = bust(fb); }
           else img.innerHTML = ph;
@@ -9172,8 +9383,8 @@ class RenaultEvCenterPanel extends HTMLElement {
     const scelto = c ? this._vgPunti.findIndex((p) => p.d === c.d && p.t === c.t && p.e === c.e) : -1;
     if (scelto >= 0) box.querySelectorAll(".vg-area i").forEach((el, k) => el.classList.toggle("scelto", k === scelto));
     this._testo(lettura, scelto >= 0 ? this._vgPunto(this._vgPunti[scelto]) : _t("vg_tocca"));
-    this._html(dati, `<details class="apri" data-tk="vg-temp"><summary>${_t("vg_in_tabella")}</summary><table class="vg-mini"><thead><tr><th>${_t("vg_giorno")}</th><th class="dx">°C</th><th class="dx">${this._effUnit()}</th></tr></thead>
-      <tbody>${vis.slice().sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 100).map((p) => `<tr><th scope="row">${_esc(this._vgData(p.d, true))}</th><td class="dx">${this._fmt(p.t, 1)}</td><td class="dx">${this._fmt(p.e, 1)}</td></tr>`).join("")}</tbody></table>
+    this._html(dati, `<details class="apri" data-tk="vg-temp"><summary>${_t("vg_in_tabella")}</summary><div class="scorri"><table class="vg-mini"><thead><tr><th>${_t("vg_giorno")}</th><th class="dx">°C</th><th class="dx">${this._effUnit()}</th></tr></thead>
+      <tbody>${vis.slice().sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 100).map((p) => `<tr><th scope="row">${_esc(this._vgData(p.d, true))}</th><td class="dx">${this._fmt(p.t, 1)}</td><td class="dx">${this._fmt(p.e, 1)}</td></tr>`).join("")}</tbody></table></div>
       ${vis.length > 100 ? `<p class="nota">${this._tx("vg_ultimi_n", { n: 100, tot: vis.length })}</p>` : ""}</details>`);
   }
   /** fasce di temperatura con la media (pesata sul numero di viaggi) */
@@ -9223,8 +9434,8 @@ class RenaultEvCenterPanel extends HTMLElement {
     if (!box) return;
     if (!rows || !rows.length) { this._html(box, `<p class="vuoto">${_t("vg_nessun_dato")}</p>`); return; }
     const max = Math.max(...rows.map((r) => Math.abs(r.v))) || 1;
-    this._html(box, `<table class="vg-barre"><caption class="sr">${_esc(titolo || "")}</caption><tbody>${rows.map((r) =>
-      `<tr><th scope="row">${_esc(r.l)}${r.n !== undefined ? `<small class="vg-s">${r.n} ${_pl(r.n, "viaggi")}</small>` : ""}</th><td class="vg-b" aria-hidden="true"><i style="width:${Math.round(Math.abs(r.v) / max * 100)}%${r.color ? `;background:${r.color}` : ""}"></i></td><td class="dx">${this._fmt(r.v, r.dec !== undefined ? r.dec : 1)} ${unita}</td></tr>`).join("")}</tbody></table>`);
+    this._html(box, `<div class="scorri"><table class="vg-barre"><caption class="sr">${_esc(titolo || "")}</caption><tbody>${rows.map((r) =>
+      `<tr><th scope="row">${_esc(r.l)}${r.n !== undefined ? `<small class="vg-s">${r.n} ${_pl(r.n, "viaggi")}</small>` : ""}</th><td class="vg-b" aria-hidden="true"><i style="width:${Math.round(Math.abs(r.v) / max * 100)}%${r.color ? `;background:${r.color}` : ""}"></i></td><td class="dx">${this._fmt(r.v, r.dec !== undefined ? r.dec : 1)} ${unita}</td></tr>`).join("")}</tbody></table></div>`);
   }
 
   _drawTrendMese(root) {
@@ -9306,8 +9517,8 @@ class RenaultEvCenterPanel extends HTMLElement {
     const cima = prime[0][1];
     const xc = Math.max(12, Math.min(W - 12, W * (cima + .5) / 24));
     this._html(box, `<div class="tracciato"><svg width="${W}" height="${alto + H + 20}" viewBox="0 0 ${W} ${alto + H + 20}" role="img" aria-label="${_esc(sommario)}">${_svgAsse(t0, t0 + 86400000, W, alto, alto + H, tz, _loc(), true)}${barre}<text class="tr-nome" x="${xc.toFixed(1)}" y="12" text-anchor="middle">${max}</text></svg></div>
-      <details class="apri" data-tk="vg-orari"><summary>${_t("vg_in_tabella")}</summary><table class="vg-mini"><thead><tr><th>${_t("vg_ora_partenza")}</th><th class="dx">${_t("vg_t_viaggi")}</th></tr></thead>
-      <tbody>${ore.map((n, h) => (n ? `<tr><th scope="row">${hh(h)}</th><td class="dx">${n}</td></tr>` : "")).join("")}</tbody></table></details>`);
+      <details class="apri" data-tk="vg-orari"><summary>${_t("vg_in_tabella")}</summary><div class="scorri"><table class="vg-mini"><thead><tr><th>${_t("vg_ora_partenza")}</th><th class="dx">${_t("vg_t_viaggi")}</th></tr></thead>
+      <tbody>${ore.map((n, h) => (n ? `<tr><th scope="row">${hh(h)}</th><td class="dx">${n}</td></tr>` : "")).join("")}</tbody></table></div></details>`);
   }
 
 /** trova un sensore dell'integrazione per prefisso (il nome carburante è configurabile) */
@@ -9415,6 +9626,16 @@ class RenaultEvCenterPanel extends HTMLElement {
     set("shadow", Number(sa.giorni || 0) ? this._tx("ric_shadow", { pct: this._fmt(acc, 0), giorni: `${Number(sa.giorni || 0)} ${_pl(Number(sa.giorni || 0), "giorni")}`, quarti: Number(sa.quarti || 0) }) : "—");
     pct("shadowbar", acc);
     set("tile", _t("lrn_st_" + stKey, stKey));
+    const casella = root.querySelector(".p1-pronto");
+    if (casella) {
+      casella.classList.toggle("si", !!s && stKey === "pronto");
+      casella.classList.toggle("no", !!s && stKey === "da_caricare");
+      const serve = Number(a.target_soc || 0), riga = casella.querySelector('[data-c="p1-serve"]');
+      if (riga) riga.hidden = !(s && serve > 0 && ["pronto", "da_caricare"].includes(stKey) && typeof this._field("batt") === "number");
+      const segno = casella.querySelector('[data-c="p1-serve-tacca"]');
+      if (segno) segno.style.left = `${Math.min(100, serve)}%`;
+      this._html(casella.querySelector('[data-c="p1-segno"]'), _ico(s && stKey === "pronto" ? "spunta" : stKey === "da_caricare" ? "ricarica" : "orologio", 34));
+    }
     set("tile2", a.partenza_prevista ? _t("lrn_next", "Prossima partenza") + ": " + String(a.partenza_prevista).slice(5, 16).replace("T", " ") : "");
   }
 
@@ -9610,8 +9831,8 @@ class RenaultEvCenterPanel extends HTMLElement {
       ${colonne("km", _t("vg_km_giorno"), kmT, "")}${colonne("kwh", _t("vg_kwh_giorno"), kwhT, "basso")}
       <div class="vg-asse" aria-hidden="true">${asse}</div>
       <details class="apri" data-tk="vg30"><summary>${_t("vg_in_tabella")}</summary>
-        <table class="vg-mini"><thead><tr><th>${_t("vg_giorno")}</th><th class="dx">${_t("vg_distanza")}</th><th class="dx">${_t("vg_energia")}</th></tr></thead>
-        <tbody>${giorni.slice().reverse().map((g) => `<tr><th scope="row">${_esc(this._vgData(g.k, true))}</th><td class="dx">${_esc(kmT(g.km))}</td><td class="dx">${_esc(kwhT(g.kwh))}</td></tr>`).join("")}</tbody></table></details>`);
+        <div class="scorri"><table class="vg-mini"><thead><tr><th>${_t("vg_giorno")}</th><th class="dx">${_t("vg_distanza")}</th><th class="dx">${_t("vg_energia")}</th></tr></thead>
+        <tbody>${giorni.slice().reverse().map((g) => `<tr><th scope="row">${_esc(this._vgData(g.k, true))}</th><td class="dx">${_esc(kmT(g.km))}</td><td class="dx">${_esc(kwhT(g.kwh))}</td></tr>`).join("")}</tbody></table></div></details>`);
   }
   /** fonti di ricarica: barra in proporzione e, nella tabella per periodo, solo le colonne con dati */
   _vgFonti(root) {
@@ -10371,27 +10592,82 @@ class RenaultEvCenterPanel extends HTMLElement {
   }
 
   _drawSeasons(root) {
-    // media kWh/100km per stagione dallo storico giornaliero (merged)
+    // per stagione: media kWh/100km (barra), km, giorni, viaggi, costo e temperatura;
+    // il confronto in fondo è fra l'ultimo anno con dati e il precedente
     const box = root.querySelector('[data-c="stagioni"]');
     if (!box) return;
     const hist = this._list(this._sid("storico_giornaliero"));
     const seasonOf = (m) => (m === 12 || m <= 2 ? "Inverno" : m <= 5 ? "Primavera" : m <= 8 ? "Estate" : "Autunno");
-    const acc = { Inverno: { km: 0, kwh: 0 }, Primavera: { km: 0, kwh: 0 }, Estate: { km: 0, kwh: 0 }, Autunno: { km: 0, kwh: 0 } };
+    const ord = ["Inverno", "Primavera", "Estate", "Autunno"];
+    const acc = {}, perAnno = {};
+    ord.forEach((s) => { acc[s] = { km: 0, kwh: 0, gg: 0, nv: 0, costo: 0 }; perAnno[s] = {}; });
     hist.forEach((d) => {
-      const m = parseInt(String(d.data || "").slice(5, 7), 10);
-      if (!m) return;
+      const ds = String(d.data || "");
+      const m = parseInt(ds.slice(5, 7), 10), y = parseInt(ds.slice(0, 4), 10);
+      if (!m || !y) return;
+      const s = seasonOf(m);
+      // dic-gen-feb è un inverno solo: gennaio e febbraio appartengono all'inverno dell'anno prima
+      const sy = (s === "Inverno" && m <= 2) ? y - 1 : y;
       const km = parseFloat(d.km || 0) || 0;
       const kwh = parseFloat(d.kwh || 0) || 0;
-      acc[seasonOf(m)].km += km;
-      acc[seasonOf(m)].kwh += kwh;
+      const a = acc[s];
+      a.km += km;
+      a.kwh += kwh;
+      a.gg += 1;
+      a.nv += parseInt(d.n_trip, 10) || 0;
+      a.costo += parseFloat(d.costo) || 0;
+      const b = (perAnno[s][sy] = perAnno[s][sy] || { km: 0, kwh: 0 });
+      b.km += km;
+      b.kwh += kwh;
+    });
+    // temperatura media per stagione: ultimi viaggi con temperatura registrata
+    const vs = this._st(this._sid("viaggi_recenti"));
+    const ct = (vs && Array.isArray(vs.attributes.consumi_temp)) ? vs.attributes.consumi_temp : [];
+    const tSum = { Inverno: 0, Primavera: 0, Estate: 0, Autunno: 0 };
+    const tN = { Inverno: 0, Primavera: 0, Estate: 0, Autunno: 0 };
+    ct.forEach((p) => {
+      const m = parseInt(String(p.d || "").slice(5, 7), 10);
+      const tv = parseFloat(p.t);
+      if (!m || isNaN(tv)) return;
+      tSum[seasonOf(m)] += tv;
+      tN[seasonOf(m)] += 1;
     });
     const niente = Object.values(acc).every((a) => !(a.km > 0));
     this._vgMostra(root.querySelector('[data-vg="stag-nota"]'), !niente);
     if (niente) { this._html(box, `<p class="vuoto">${_t("vg_stag_vuoto")}</p>`); return; }
-    this._html(box, `<dl class="vg-stag">${["Inverno", "Primavera", "Estate", "Autunno"].map((s) => {
-      const eff = acc[s].km > 0 ? acc[s].kwh / acc[s].km * 100 : NaN;
-      return `<div><dt>${_ui(s)}</dt><dd>${isNaN(eff) ? "—" : `${this._fmtEff(eff, 1)} <small>${this._effUnit()}</small>`}</dd></div>`;
-    }).join("")}</dl>`);
+    const eff = (s) => (acc[s].km > 0 ? acc[s].kwh / acc[s].km * 100 : NaN);
+    const max = Math.max(...ord.map((s) => eff(s)).filter((v) => !isNaN(v))) || 1;
+    // confronto anno su anno: ultimo anno con dati vs il precedente (inverno con anno allungato)
+    const delta = (s) => {
+      const anni = Object.keys(perAnno[s]).filter((y) => perAnno[s][y].km > 0).sort();
+      if (anni.length < 2) return null;
+      const y1 = anni[anni.length - 1], y2 = anni[anni.length - 2];
+      const e1 = perAnno[s][y1].kwh / perAnno[s][y1].km * 100;
+      const e2 = perAnno[s][y2].kwh / perAnno[s][y2].km * 100;
+      if (!(e1 > 0) || !(e2 > 0)) return null;
+      return { pct: (e1 - e2) / e2 * 100, anno: y2 };
+    };
+    const valori = ord.map(eff).filter((v) => !isNaN(v));
+    const best = valori.length ? Math.min(...valori) : NaN;
+    const worst = valori.length ? Math.max(...valori) : NaN;
+    this._html(box, `<div class="scorri"><table class="vg-barre"><caption class="sr">${_esc(_t("vg_h_stagioni"))}</caption><tbody>${ord.map((s) => {
+      const a = acc[s], e = eff(s);
+      const tv = tN[s] ? tSum[s] / tN[s] : NaN;
+      const dv = delta(s);
+      const colore = valori.length > 1 && e === best && e !== worst ? "var(--good)"
+        : valori.length > 1 && e === worst && e !== best ? "var(--bad)" : "";
+      const riga1 = [this._kmTesto(a.km)];
+      const riga2 = [];
+      if (a.nv > 0) riga2.push(`${this._kmTesto(a.km / a.nv)} ${_t("vg_a_viaggio")}`);
+      if (!isNaN(tv)) riga2.push(`${this._fmt(tv, 1)} \u00b0C`);
+      if (a.km > 0 && a.costo > 0) riga2.push(`${this._fmtMoney(a.costo / this._distV(a.km) * 100, 1)} ${this._moneyUnit()}/100${this._distUnit()}`);
+      const dCls = dv ? (dv.pct < 0 ? "delta-ok" : dv.pct > 0 ? "delta-ko" : "") : "";
+      const dTxt = dv ? `<br><small class="vg-s ${dCls}">${dv.pct > 0 ? "+" : ""}${this._fmt(dv.pct, 0)}% vs ${dv.anno}</small>` : "";
+      return `<tr><th scope="row">${_ui(s)}${a.gg ? `<small class="vg-s">${a.gg} ${_pl(a.gg, "giorni")}${a.nv ? ` \u00b7 ${a.nv} ${_pl(a.nv, "viaggi")}` : ""}</small>` : ""}</th>`
+        + `<td class="vg-b" aria-hidden="true"><i style="width:${isNaN(e) ? 0 : Math.round(e / max * 100)}%${colore ? `;background:${colore}` : ""}"></i></td>`
+        + `<td class="dx">${isNaN(e) ? "\u2014" : `${this._fmtEff(e, 1)} ${this._effUnit()}`}<br><small class="vg-s">${riga1.join(" \u00b7 ")}</small>`
+        + `${riga2.length ? `<br><small class="vg-s">${riga2.join(" \u00b7 ")}</small>` : ""}${dTxt}</td></tr>`;
+    }).join("")}</tbody></table></div>`);
   }
   _rowsAttr(root) {
     // righe generiche: [data-attr="entityKey|attrKeys"] → testo
@@ -10431,102 +10707,127 @@ const THEMES = [
 
 // NB: nome prefissato per NON ombreggiare window.CSS (romperebbe CSS.escape di altre card)
 const REC_CSS = `
-.app{--bg:#131311;--s1:#1b1b19;--s2:#242421;--line:#33332e;--line-control:#75756c;--txt:#f3f2ec;--muted:#aaa99f;--accent:#ffd23f;--accent-txt:#ffd23f;--accent-soft:#3a3214;--on-accent:#14120a;--good:#74d397;--warn:#ffb257;--bad:#ff8f80;--on-bad:#240703;--on-good:#06210f;--rail:#0b0b0a;--rail-txt:#f3f2ec;--rail-muted:#a5a49b;--focus:#ffd23f;--d-casa:#46b8a2;--d-pubblica:#8aa6ff;--d-sole:#ef9443;--d-viaggio:#e78fc6;--rail-accent:#ffd23f;--on-rail-accent:#14120a;color-scheme:dark}
-.app[data-mode="light"]{--bg:#f1f2f2;--s1:#ffffff;--s2:#e8eaea;--line:#d5d8d9;--line-control:#737779;--txt:#161613;--muted:#505355;--accent:#ffd23f;--accent-txt:#6b5300;--accent-soft:#fdeeb8;--on-accent:#14120a;--good:#146c3a;--warn:#855000;--bad:#b3241b;--on-bad:#ffffff;--on-good:#ffffff;--rail:#0e0e0d;--rail-txt:#ffffff;--rail-muted:#b9b9b3;--focus:#6b5300;--d-casa:#0f7263;--d-pubblica:#2b50c0;--d-sole:#a34f00;--d-viaggio:#a22d76;--rail-accent:#ffd23f;--on-rail-accent:#14120a;color-scheme:light}
-.app[data-theme="blu"]{--bg:#0f1218;--s1:#171b23;--s2:#1f2530;--line:#2d3442;--line-control:#6c7587;--txt:#eef1f7;--muted:#a1abbc;--accent:#4d8dff;--accent-txt:#83b0ff;--accent-soft:#172a4d;--on-accent:#04112a;--good:#70d29a;--warn:#ffb257;--bad:#ff8f80;--on-bad:#240703;--on-good:#06210f;--rail:#090c12;--rail-txt:#eef1f7;--rail-muted:#9ba6b8;--focus:#83b0ff;--d-casa:#46b8a2;--d-pubblica:#a9a0ff;--d-sole:#ef9443;--d-viaggio:#ee84b4;--rail-accent:#83b0ff;--on-rail-accent:#04112a}
-.app[data-theme="blu"][data-mode="light"]{--bg:#eff1f4;--s1:#ffffff;--s2:#e6e9ef;--line:#d2d7e0;--line-control:#6f7685;--txt:#121722;--muted:#4a5263;--accent:#1f5fd0;--accent-txt:#1a52b8;--accent-soft:#dbe7fd;--on-accent:#ffffff;--good:#146c3a;--warn:#855000;--bad:#b3241b;--on-bad:#ffffff;--on-good:#ffffff;--rail:#0c1a33;--rail-txt:#ffffff;--rail-muted:#b1bdd4;--focus:#1a52b8;--d-casa:#0f7263;--d-pubblica:#6a3fc0;--d-sole:#a34f00;--d-viaggio:#a1286a;--rail-accent:#83b0ff;--on-rail-accent:#04112a}
-.app[data-theme="giallo"]{--bg:#14130f;--s1:#1d1b15;--s2:#27241c;--line:#38342a;--line-control:#7a7464;--txt:#f6f2e6;--muted:#b0a993;--accent:#f5cb39;--accent-txt:#f5cb39;--accent-soft:#3a3013;--on-accent:#171305;--good:#76d394;--warn:#ff9f5c;--bad:#ff8f80;--on-bad:#240703;--on-good:#06210f;--rail:#0c0b08;--rail-txt:#f6f2e6;--rail-muted:#a8a18c;--focus:#f5cb39;--d-casa:#4cbaa5;--d-pubblica:#93abff;--d-sole:#ff8a5c;--d-viaggio:#e78fc6;--rail-accent:#f5cb39;--on-rail-accent:#171305}
-.app[data-theme="giallo"][data-mode="light"]{--bg:#f2f2f0;--s1:#ffffff;--s2:#e9e9e5;--line:#d7d7d1;--line-control:#77766e;--txt:#18160f;--muted:#545249;--accent:#f5cb39;--accent-txt:#6e5500;--accent-soft:#fbeeb5;--on-accent:#171305;--good:#146c3a;--warn:#8a4300;--bad:#b3241b;--on-bad:#ffffff;--on-good:#ffffff;--rail:#1c1808;--rail-txt:#ffffff;--rail-muted:#c3bb9f;--focus:#6e5500;--d-casa:#0f7263;--d-pubblica:#2b50c0;--d-sole:#a04800;--d-viaggio:#9b2a6f;--rail-accent:#f5cb39;--on-rail-accent:#171305}
-.app[data-theme="verde"]{--bg:#0f1411;--s1:#161d19;--s2:#1e2722;--line:#2c3832;--line-control:#6d7b73;--txt:#edf3ef;--muted:#9fafa6;--accent:#57b98a;--accent-txt:#6fcb9f;--accent-soft:#15352a;--on-accent:#04150c;--good:#8fdc8a;--warn:#ffb257;--bad:#ff8f80;--on-bad:#240703;--on-good:#06210f;--rail:#090d0b;--rail-txt:#edf3ef;--rail-muted:#98a89f;--focus:#6fcb9f;--d-casa:#4fc0d8;--d-pubblica:#9aa8ff;--d-sole:#ef9443;--d-viaggio:#e78fc6;--rail-accent:#6fcb9f;--on-rail-accent:#04150c}
-.app[data-theme="verde"][data-mode="light"]{--bg:#eef1ef;--s1:#ffffff;--s2:#e5eae7;--line:#d1d9d4;--line-control:#6d766f;--txt:#111a15;--muted:#48544c;--accent:#1b7250;--accent-txt:#16634a;--accent-soft:#d6efe2;--on-accent:#ffffff;--good:#2b6a12;--warn:#855000;--bad:#b3241b;--on-bad:#ffffff;--on-good:#ffffff;--rail:#0b2118;--rail-txt:#ffffff;--rail-muted:#a9c2b5;--focus:#16634a;--d-casa:#0b6b86;--d-pubblica:#3d4cb8;--d-sole:#a34f00;--d-viaggio:#a22d76;--rail-accent:#6fcb9f;--on-rail-accent:#04150c}
-.app[data-theme="aviation"]{--bg:#121316;--s1:#1a1c20;--s2:#23262b;--line:#32363d;--line-control:#727782;--txt:#eff1f4;--muted:#a6abb4;--accent:#c9d4e2;--accent-txt:#c9d4e2;--accent-soft:#2b323d;--on-accent:#10161f;--good:#74d397;--warn:#ffb257;--bad:#ff8f80;--on-bad:#240703;--on-good:#06210f;--rail:#0a0b0d;--rail-txt:#eff1f4;--rail-muted:#9fa4ad;--focus:#c9d4e2;--d-casa:#46b8a2;--d-pubblica:#8aa6ff;--d-sole:#ef9443;--d-viaggio:#e78fc6;--rail-accent:#c9d4e2;--on-rail-accent:#10161f}
-.app[data-theme="aviation"][data-mode="light"]{--bg:#f0f1f3;--s1:#ffffff;--s2:#e7e9ec;--line:#d4d7dc;--line-control:#70747c;--txt:#14161a;--muted:#4c5058;--accent:#3c4b60;--accent-txt:#35435a;--accent-soft:#dfe4ec;--on-accent:#ffffff;--good:#146c3a;--warn:#855000;--bad:#b3241b;--on-bad:#ffffff;--on-good:#ffffff;--rail:#1b2029;--rail-txt:#ffffff;--rail-muted:#b4bac6;--focus:#35435a;--d-casa:#0f7263;--d-pubblica:#2b50c0;--d-sole:#a34f00;--d-viaggio:#a22d76;--rail-accent:#c9d4e2;--on-rail-accent:#10161f}
+.app{--bg:#0d0e12;--s1:#16181e;--s2:#22252e;--line:#2c303b;--line-control:#7e8596;--txt:#f5f6f8;--muted:#abb1bf;--accent:#ffd23f;--accent-txt:#ffd23f;--accent-soft:#3a3216;--on-accent:#16130a;--good:#5fdc9a;--warn:#ffb454;--bad:#ff9186;--on-bad:#2a0805;--on-good:#06210f;--focus:#ffd23f;--d-casa:#35d0b5;--d-pubblica:#8ea5ff;--d-sole:#ff8f4a;--d-viaggio:#ffd23f;--w1:#474c5d;--w2:#20232d;--w3:#13151b;--w-txt:#f7f8fa;--w-muted:#c2c8d4;--led:#ffd23f;color-scheme:dark}
+.app[data-mode="light"]{--bg:#f2f3f5;--s1:#ffffff;--s2:#eaecf0;--line:#dcdfe5;--line-control:#727885;--txt:#15171c;--muted:#4f5562;--accent:#ffd23f;--accent-txt:#6b5300;--accent-soft:#fff0b8;--on-accent:#16130a;--good:#126a3a;--warn:#8a4f00;--bad:#b3241b;--on-bad:#ffffff;--on-good:#ffffff;--focus:#6b5300;--d-casa:#0c7a69;--d-pubblica:#3557d6;--d-sole:#b04a00;--d-viaggio:#262932;--w1:#ffe88f;--w2:#ffd23f;--w3:#fcc81f;--w-txt:#16130a;--w-muted:#4a3c05;--led:#ffd23f;color-scheme:light}
+.app[data-theme="blu"]{--bg:#0a0f1b;--s1:#121a2b;--s2:#1c2740;--line:#28344f;--line-control:#7687aa;--txt:#f1f5ff;--muted:#a6b3ce;--accent:#6a9fff;--accent-txt:#8fb7ff;--accent-soft:#1a2d57;--on-accent:#041129;--good:#5fdc9a;--warn:#ffb454;--bad:#ff9186;--on-bad:#2a0805;--on-good:#06210f;--focus:#8fb7ff;--d-casa:#35d0b5;--d-pubblica:#bcaeff;--d-sole:#ff9a55;--d-viaggio:#7fb0ff;--w1:#3463c4;--w2:#152c62;--w3:#0c1734;--w-txt:#f4f7ff;--w-muted:#c3d2f2;--led:#7fb0ff;color-scheme:dark}
+.app[data-theme="blu"][data-mode="light"]{--bg:#eff2f8;--s1:#ffffff;--s2:#e6ebf5;--line:#d5ddeb;--line-control:#6d7790;--txt:#111827;--muted:#485267;--accent:#1f5fd0;--accent-txt:#1a52b8;--accent-soft:#dbe7fd;--on-accent:#ffffff;--good:#126a3a;--warn:#8a4f00;--bad:#b3241b;--on-bad:#ffffff;--on-good:#ffffff;--focus:#1a52b8;--d-casa:#0c7a69;--d-pubblica:#7340c8;--d-sole:#b04a00;--d-viaggio:#1f5fd0;--w1:#4a86f5;--w2:#1f5fd6;--w3:#1a51bd;--w-txt:#ffffff;--w-muted:#e6eeff;--led:#8fb9ff;color-scheme:light}
+.app[data-theme="giallo"]{--bg:#12110c;--s1:#1c1a13;--s2:#29261b;--line:#363224;--line-control:#8a826c;--txt:#f8f5ea;--muted:#b8b19d;--accent:#ffe34d;--accent-txt:#ffe34d;--accent-soft:#3d3716;--on-accent:#171505;--good:#5fdc9a;--warn:#ffb454;--bad:#ff9186;--on-bad:#2a0805;--on-good:#06210f;--focus:#ffe34d;--d-casa:#35d0b5;--d-pubblica:#9db0ff;--d-sole:#ff8f4a;--d-viaggio:#ffe34d;--w1:#6d611f;--w2:#2d2810;--w3:#171509;--w-txt:#fbf8ec;--w-muted:#d3cbb0;--led:#ffe34d;color-scheme:dark}
+.app[data-theme="giallo"][data-mode="light"]{--bg:#f5f4ee;--s1:#ffffff;--s2:#eeece2;--line:#e0ddd0;--line-control:#767260;--txt:#18170f;--muted:#555141;--accent:#ffe34d;--accent-txt:#655600;--accent-soft:#fff6bf;--on-accent:#171505;--good:#126a3a;--warn:#8a4f00;--bad:#b3241b;--on-bad:#ffffff;--on-good:#ffffff;--focus:#655600;--d-casa:#0c7a69;--d-pubblica:#3557d6;--d-sole:#b04a00;--d-viaggio:#2a281c;--w1:#fff4a3;--w2:#ffe34d;--w3:#f8d62f;--w-txt:#171505;--w-muted:#4a4204;--led:#ffe34d;color-scheme:light}
+.app[data-theme="verde"]{--bg:#0a110d;--s1:#121c17;--s2:#1c2a23;--line:#283a32;--line-control:#768c80;--txt:#eff6f2;--muted:#a4b7ac;--accent:#63d6a0;--accent-txt:#78deae;--accent-soft:#153a2a;--on-accent:#04150c;--good:#5fdc9a;--warn:#ffb454;--bad:#ff9186;--on-bad:#2a0805;--on-good:#06210f;--focus:#78deae;--d-casa:#4cc6e6;--d-pubblica:#a8b4ff;--d-sole:#ff9a55;--d-viaggio:#78deae;--w1:#2a7355;--w2:#13382a;--w3:#0b1d15;--w-txt:#f1faf5;--w-muted:#bcd8ca;--led:#6fe3ac;color-scheme:dark}
+.app[data-theme="verde"][data-mode="light"]{--bg:#eef3f0;--s1:#ffffff;--s2:#e4ece8;--line:#d2ddd7;--line-control:#68756d;--txt:#0f1a14;--muted:#45524a;--accent:#146a49;--accent-txt:#125f42;--accent-soft:#d3f0e1;--on-accent:#ffffff;--good:#126a3a;--warn:#8a4f00;--bad:#b3241b;--on-bad:#ffffff;--on-good:#ffffff;--focus:#125f42;--d-casa:#0b6b86;--d-pubblica:#4a4fc4;--d-sole:#b04a00;--d-viaggio:#146a49;--w1:#2f9a6d;--w2:#17734c;--w3:#115c3c;--w-txt:#ffffff;--w-muted:#dcf3e8;--led:#7ceab6;color-scheme:light}
+.app[data-theme="aviation"]{--bg:#0f1114;--s1:#181b20;--s2:#242930;--line:#313740;--line-control:#7f8795;--txt:#f2f4f7;--muted:#abb2bd;--accent:#d3deec;--accent-txt:#d3deec;--accent-soft:#2c343f;--on-accent:#10161f;--good:#5fdc9a;--warn:#ffb454;--bad:#ff9186;--on-bad:#2a0805;--on-good:#06210f;--focus:#d3deec;--d-casa:#35d0b5;--d-pubblica:#8ea5ff;--d-sole:#ff9a55;--d-viaggio:#d3deec;--w1:#667287;--w2:#2d333e;--w3:#171a20;--w-txt:#f6f8fb;--w-muted:#c8cfda;--led:#dfe9f6;color-scheme:dark}
+.app[data-theme="aviation"][data-mode="light"]{--bg:#eef0f3;--s1:#ffffff;--s2:#e5e8ed;--line:#d5d9e0;--line-control:#6b717c;--txt:#14171c;--muted:#494f5a;--accent:#35435a;--accent-txt:#303d52;--accent-soft:#dde4ee;--on-accent:#ffffff;--good:#126a3a;--warn:#8a4f00;--bad:#b3241b;--on-bad:#ffffff;--on-good:#ffffff;--focus:#303d52;--d-casa:#0c7a69;--d-pubblica:#3557d6;--d-sole:#b04a00;--d-viaggio:#35435a;--w1:#f3f7fc;--w2:#cfdae8;--w3:#bccadb;--w-txt:#12161c;--w-muted:#3b4554;--led:#dfe9f6;color-scheme:light}
 :host{display:block;container:rec / inline-size;--rec-top:0px}
-.app{--curva:cubic-bezier(.2,0,0,1);display:grid;grid-template-columns:minmax(0,1fr);min-height:calc(100vh - var(--rec-top));background:var(--bg);color:var(--txt);font:400 14px/1.45 var(--ha-font-family-body,Roboto),"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:left;-webkit-font-smoothing:antialiased;accent-color:var(--accent);caret-color:var(--accent-txt);scrollbar-color:var(--line-control) transparent}
+/* --curva: arrivi; --scatto: comandi. Un solo carattere, largo (125%) per numeri e titoli */
+.app{--curva:cubic-bezier(.16,1,.3,1);--scatto:cubic-bezier(.34,1.35,.5,1);--suolo:#0a0b0e;--spento:rgba(255,255,255,.13);--f:"EV Center Sans",var(--ha-font-family-body,Roboto),"Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr);min-height:calc(100vh - var(--rec-top));background:var(--bg);color:var(--txt);font:400 15px/1.5 var(--f);text-align:left;-webkit-font-smoothing:antialiased;accent-color:var(--accent);caret-color:var(--accent-txt);scrollbar-color:var(--line-control) transparent}
 .app [hidden]{display:none!important}
 .app *{box-sizing:border-box;scrollbar-width:thin}
 .app ::selection{background:var(--accent);color:var(--on-accent)}
-.app :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app :focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 .app a{color:inherit;text-underline-offset:3px}
+.app button,.app summary,.app a{-webkit-tap-highlight-color:transparent}
 .ico{flex:0 0 auto;display:inline-block;vertical-align:-.2em}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .muted{color:var(--muted)}
-.piccolo{font-size:12px}
+.piccolo{font-size:13px}
 .nowrap{white-space:nowrap}
+table,.row>b,time,.legenda{font-variant-numeric:tabular-nums}
 p{margin:0}
-h1,h2,h3{margin:0;font-weight:600;line-height:1.25;text-wrap:balance}
-h1{font-size:20px;margin-bottom:16px}
+h1,h2,h3{margin:0;font-weight:650;line-height:1.2;text-wrap:balance}
+h1{overflow-wrap:anywhere;margin-bottom:20px;font-size:30px;font-weight:700;font-stretch:125%;letter-spacing:-.025em;line-height:1.1}
 h1:focus{outline:none}
 h1:focus-visible{outline:2px solid var(--focus)}
-h2{font-size:16px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
-h3{font-size:13px;color:var(--muted);margin:16px 0 8px}
+h2{font-size:17px;font-stretch:112%;letter-spacing:-.005em;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+h3{font-size:14px;color:var(--muted);margin:20px 0 8px}
 
 /* struttura: barra laterale da 720 px di contenitore, altrimenti schede in alto e barra in basso */
 .col{display:flex;flex-direction:column;min-width:0}
-.main{flex:1;min-width:0;width:100%;padding:16px 16px 32px}
-.page{display:none;max-width:1180px;margin:0 auto}
+.main{flex:1;min-width:0;width:100%;padding:16px 12px 32px}
+.page{display:none;max-width:1320px;margin:0 auto}
 .page.active{display:block}
 .side{display:none}
-.logo{display:flex;align-items:center;gap:8px;min-width:0}
-.logo .ph{width:26px;height:26px;flex:0 0 auto;color:currentColor}
-.logo b{display:block;font-size:14px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
-.logo small{display:block;font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.testa{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;background:var(--rail);color:var(--rail-txt)}
-.modes{display:flex;gap:4px;flex:0 0 auto}
-.modes button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:36px;padding:0 8px;border:0;border-radius:4px;background:transparent;color:var(--rail-muted);font-size:13px;font-weight:500;font-family:inherit;cursor:pointer}
-.modes button.on{color:var(--rail-txt);box-shadow:inset 0 0 0 1px var(--rail-muted)}
+.logo{display:flex;align-items:center;gap:12px;min-width:0}
+.logo .ph{width:28px;height:28px;flex:0 0 auto;color:currentColor}
+.logo b{display:block;font-size:15px;font-weight:650;font-stretch:112%;line-height:1.2;overflow-wrap:anywhere}
+.logo small{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.testa{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 16px 4px}
+.modes{position:relative;display:flex;gap:0;flex:0 0 auto;padding:4px;border-radius:999px;background:var(--s2)}
+.modes button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:36px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:13px;font-weight:550;font-family:inherit;cursor:pointer;transition:background-color .3s var(--curva),color .3s var(--curva)}
+.modes button .ico{transition:transform .5s var(--scatto)}
+.modes button.on{background:var(--s1);color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.modes button:hover .ico{transform:rotate(25deg)}
 .testa .modes .et{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.schede{position:sticky;top:var(--rec-top);z-index:5;display:flex;gap:4px;padding:0 8px;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto}
+.schede{position:sticky;top:var(--rec-top);z-index:5;display:flex;gap:4px;padding:4px 12px;background:var(--bg);overflow-x:auto}
 .schede[hidden],.schede button[hidden]{display:none}
-.schede button{flex:1 0 auto;min-height:44px;margin:4px 0;padding:0 8px;border:0;border-radius:4px;background:transparent;color:var(--muted);font-size:14px;font-weight:500;font-family:inherit;cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px}
-.schede button.active{color:var(--txt);font-weight:600;background:var(--s2)}
+.schede button{flex:1 0 auto;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:14px;font-weight:550;font-family:inherit;cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;transition:background-color .3s var(--curva),color .3s var(--curva)}
+.schede button.active{color:var(--txt);font-weight:650;background:var(--s2)}
 .schede button.active .ico{color:var(--accent-txt)}
-.barra{position:sticky;bottom:0;z-index:6;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));background:var(--rail)}
-.barra button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;padding:4px 2px;border:0;border-radius:4px;background:transparent;color:var(--rail-muted);font-size:12px;font-weight:500;line-height:1.15;font-family:inherit;text-align:center;cursor:pointer;min-width:0;overflow-wrap:anywhere}
-.barra button.active{background:color-mix(in srgb,var(--rail-txt) 13%,transparent);color:var(--rail-txt);font-weight:600}
-.barra button.active .ico{color:var(--rail-accent)}
-.side button:focus-visible,.barra button:focus-visible,.testa button:focus-visible{outline-color:var(--rail-accent)}
+/* telefono: la barra dei gruppi galleggia e il segno scorre sotto la voce scelta */
+.barra{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:6;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;margin:0 8px 8px;padding:6px;border-radius:26px;background:var(--s2);box-shadow:0 12px 32px -8px rgba(0,0,0,.45)}
+.barra .cursore{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/var(--voci,5));border-radius:20px;background:var(--s1);transform:translateX(calc(var(--posto,0)*100%));transition:transform .5s var(--curva)}
+.barra button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;padding:4px 2px;border:0;border-radius:20px;background:transparent;color:var(--muted);font-size:12px;font-weight:550;line-height:1.15;font-family:inherit;text-align:center;cursor:pointer;min-width:0;overflow-wrap:anywhere;transition:color .3s var(--curva)}
+.barra button .ico{transition:transform .4s var(--scatto)}
+.barra button.active{color:var(--txt);font-weight:650}
+.barra button.active .ico{color:var(--accent-txt);transform:translateY(-1px) scale(1.08)}
 @container rec (min-width:720px){
-  .app{grid-template-columns:216px minmax(0,1fr)}
-  .side{display:flex;flex-direction:column;gap:4px;position:sticky;top:var(--rec-top);align-self:start;height:calc(100vh - var(--rec-top));overflow-y:auto;padding:16px 8px;background:var(--rail);color:var(--rail-txt)}
-  .side .logo{padding:0 8px 12px}
-  .side .grp{display:flex;flex-direction:column;gap:4px}
-  .side .grp-t{font-size:12px;font-weight:500;color:var(--rail-muted);padding:12px 8px 4px}
-  .side .grp button{display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 8px;border:0;border-radius:4px;background:transparent;color:var(--rail-txt);font-size:14px;font-weight:400;font-family:inherit;text-align:left;cursor:pointer}
-  .side .grp button:hover{box-shadow:inset 0 0 0 1px var(--rail-muted)}
-  .side .grp button.active{background:color-mix(in srgb,var(--rail-txt) 13%,transparent);font-weight:600}
-  .side .grp button.active .ico{color:var(--rail-accent)}
-  .side .modes{margin-top:auto;padding:12px 4px 0}
+  .app{grid-template-columns:236px minmax(0,1fr)}
+  .side{display:flex;flex-direction:column;gap:2px;position:sticky;top:var(--rec-top);align-self:start;height:calc(100vh - var(--rec-top));overflow-y:auto;padding:24px 12px 16px 16px}
+  .side .logo{padding:0 8px 16px}
+  .side .grp{display:flex;flex-direction:column;gap:2px}
+  .side .grp-t{font-size:12px;font-weight:550;color:var(--muted);padding:14px 12px 4px}
+  .side .grp button{position:relative;display:flex;align-items:center;gap:12px;min-height:40px;padding:4px 12px;border:0;border-radius:14px;background:transparent;color:var(--muted);font-size:14.5px;font-weight:500;font-family:inherit;text-align:left;cursor:pointer;transition:color .25s var(--curva),background-color .25s var(--curva)}
+  .side .grp button .ico{transition:transform .4s var(--scatto),color .25s var(--curva)}
+  .side .grp button:hover{color:var(--txt);background:color-mix(in srgb,var(--s2) 60%,transparent)}
+  .side .grp button:hover .ico{transform:translateX(2px)}
+  .side .grp button.active{background:var(--s2);color:var(--txt);font-weight:650}
+  .side .grp button.active .ico{color:var(--accent-txt)}
+  /* il segno scorre da una voce all'altra (posizione da _segno) */
+  .side.scorre .grp button.active{background:transparent}
+  .side>.cursore{position:absolute;top:0;left:16px;right:12px;height:var(--ch,40px);border-radius:14px;background:var(--s2);transform:translateY(var(--cy,0));transition:transform .5s var(--curva),height .5s var(--curva)}
+  .side .modes{margin-top:auto}
   .side .modes button{flex:1}
   .testa,.schede,.barra{display:none}
-  .main{padding:24px 28px 48px}
+  .main{padding:28px 28px 56px 16px}
+  h1{font-size:36px;margin-bottom:24px}
 }
+.side>.cursore{pointer-events:none}
+@container rec (max-width:719px){.side>.cursore{display:none}}
 @media (pointer:coarse){.side .grp button,.modes button{min-height:44px}}
+/* la carica sempre in vista, su ogni pagina */
+.mini{display:flex;flex-direction:column;gap:8px;margin:0 0 4px;padding:12px;border-radius:18px;background:var(--s1)}
+.mini p{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.mini b{color:var(--txt);font-size:20px;font-weight:700;font-stretch:125%;letter-spacing:-.02em;line-height:1}
+.mini .bar{height:12px;margin:0}
+.testa .mini{flex-direction:row;align-items:center;gap:8px;margin:0 0 0 auto;padding:6px 12px;border-radius:999px}
+.testa .mini p{gap:6px}
+.testa .mini b{font-size:15px}
+.testa .mini .bar,.testa .mini .km{display:none}
 
-/* sezione: spazio e un filetto, niente riquadri */
-.sez{min-width:0;border-top:1px solid var(--line);padding-top:16px;margin-top:24px}
-.sez.senza-filo{border-top:0;padding-top:0}
-.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 32px;align-items:start}
+/* sezione: una superficie, mai dentro un'altra */
+.sez{min-width:0;margin-top:16px;padding:20px 16px;border-radius:22px;background:var(--s1)}
+@container rec (min-width:720px){.sez{padding:24px;border-radius:26px}}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 16px;align-items:stretch}
 .grid>*{min-width:0}
 @container rec (min-width:920px){.grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container rec (min-width:1100px){.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* riga dato */
-.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;min-height:36px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;min-height:40px;padding:8px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row>span:first-child{color:var(--muted)}
-.row>b{margin-left:auto;font-weight:500;text-align:right;min-width:0;overflow-wrap:anywhere}
-.row.totale>span:first-child,.row.totale>b{color:var(--txt);font-weight:600}
+.row>b{margin-left:auto;font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
+.row.totale>span:first-child,.row.totale>b{color:var(--txt);font-weight:650}
 
 /* numero */
-.big{font-size:28px;font-weight:600;line-height:1.1}
-.big small{font-size:14px;font-weight:500;color:var(--muted)}
-.tiles,.numeri{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px 24px;margin:0 0 8px}
+.big,.tile .v,.num .v,.p1-verdetto,.costi-num,.vg-grande b,.ric-wb-kw b,.enorme,.vg-somma b{font-family:"EV Center Cifre",var(--f);font-stretch:125%;font-weight:700;letter-spacing:-.025em}
+.big{font-size:32px;line-height:1.1}
+.big small{font-size:14px;font-weight:550;color:var(--muted)}
+.tiles,.numeri{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:20px 24px;margin:0 0 8px}
 .tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
 button.tile{cursor:pointer;padding:4px 0 8px;border-bottom:1px solid var(--line-control);border-radius:0}
 button.tile:hover{background:var(--s2)}
-.tile .v,.num .v{font-size:20px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
-.tile .l,.num .l{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.tile .v,.num .v{font-size:20px;line-height:1.2;overflow-wrap:anywhere}
+.tile .l,.num .l{font-size:13px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
 .num{display:flex;flex-direction:column;gap:4px;min-width:0}
 .num .v{font-size:28px}
 .numeri.sei{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -10534,153 +10835,167 @@ button.tile:hover{background:var(--s2)}
 @container rec (min-width:560px){.numeri.sei{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container rec (min-width:1200px){.numeri.sei{grid-template-columns:repeat(6,minmax(0,1fr))}}
 
-/* pulsante: .primario (accento), .pericolo, .icona, .testo, .grande */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:8px 16px;border:1px solid var(--line-control);border-radius:4px;background:transparent;color:var(--txt);font-size:14px;font-weight:500;line-height:1.2;font-family:inherit;text-align:center;cursor:pointer;transition:background-color .16s var(--curva),border-color .16s var(--curva)}
-.btn:hover{background:var(--s2);border-color:var(--txt)}
-.btn:active{background:var(--accent-soft)}
-.btn:disabled,.btn[aria-disabled="true"]{opacity:.55;cursor:default}
-.btn.primario{background:var(--accent);border-color:var(--accent-txt);color:var(--on-accent);font-weight:600}
-.btn.primario:hover{border-color:var(--txt)}
-.btn.pericolo{border-color:var(--bad);color:var(--bad)}
-.btn.pericolo.pieno,.btn.ferma{background:var(--bad);border-color:var(--bad);color:var(--on-bad)}
-.btn.avvia{background:var(--good);border-color:var(--good);color:var(--on-good)}
-.btn.grande{flex:1;min-height:44px;font-size:16px;font-weight:600}
-.btn.icona{width:36px;padding:0}
-.btn.testo{border-color:transparent;color:var(--txt);padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
-.btn.testo:hover{border-color:transparent}
-.azioni-riga{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+/* pulsante: tono pieno senza bordo; .primario (accento), .pericolo, .icona, .testo, .grande */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 18px;border:1px solid transparent;border-radius:14px;background:var(--s2);color:var(--txt);font-size:14.5px;font-weight:600;line-height:1.2;font-family:inherit;text-align:center;cursor:pointer;transition:background-color .2s var(--curva),transform .35s var(--scatto),box-shadow .3s var(--curva)}
+.btn .ico{transition:transform .35s var(--scatto)}
+.btn:hover{background:color-mix(in srgb,var(--txt) 16%,var(--s2))}
+.btn:hover .ico{transform:scale(1.12)}
+.btn:active{transform:scale(.96)}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.55;cursor:default;transform:none}
+.btn.primario{background:var(--accent);border-color:transparent;color:var(--on-accent);font-weight:650}
+.btn.primario:hover{background:color-mix(in srgb,var(--accent) 86%,var(--txt));box-shadow:0 10px 24px -12px var(--accent)}
+.btn.pericolo{background:color-mix(in srgb,var(--bad) 13%,var(--s1));color:var(--bad)}
+.btn.pericolo:hover{background:color-mix(in srgb,var(--bad) 22%,var(--s1))}
+.btn.pericolo.pieno,.btn.ferma{background:var(--bad);color:var(--on-bad)}
+.btn.avvia{background:var(--good);color:var(--on-good)}
+.btn.grande{flex:1;min-height:52px;padding:8px 22px;border-radius:18px;font-size:16px;font-weight:650}
+.btn.icona{width:40px;padding:0;border-radius:12px}
+@container rec (max-width:479px){.btn.grande{padding:8px 12px;font-size:15px}}
+.btn.testo{background:none;color:var(--txt);padding:8px 4px;text-decoration:underline;text-decoration-color:var(--line-control);text-underline-offset:4px}
+.btn.testo:hover{text-decoration-color:currentColor}
+.azioni-riga{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .esito{min-height:20px;font-size:13px;color:var(--muted)}
 .stato .esito:empty{min-height:0}
 .esito.errore{color:var(--bad)}
-#toast:not(.errore)::before,.esito:not(:empty):not(.errore)::before{content:"";display:inline-block;width:5px;height:10px;margin:0 8px 1px 0;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#toast:not(.errore)::before,.esito:not(:empty):not(.errore)::before{content:"";display:inline-block;width:5px;height:10px;margin:0 10px 1px 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .stato.senza-dati .carica-num,.stato.senza-dati .batteria [data-c="batteria"],.stato.senza-dati .tacca{display:none}
 .gomme{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;max-width:520px}
-.val{display:inline;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:pointer;border-radius:4px}
-.val:hover{text-decoration:underline;text-underline-offset:3px}
+.val{display:inline;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:inherit;cursor:pointer;border-radius:6px}
+.val:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 .clk{cursor:pointer}
-.clk:hover{text-decoration:underline;text-underline-offset:3px}
+.clk:hover{text-decoration:underline;text-underline-offset:4px}
 @container rec (max-width:719px){.btn{min-height:44px}.btn.icona{width:44px}button.val{min-height:44px;min-width:44px}}
 @media (pointer:coarse){.btn{min-height:44px}.btn.icona{width:44px}button.val{min-height:44px;min-width:44px}}
 
 /* campo */
-.app input,.app select,.app textarea{min-width:0;max-width:100%;min-height:36px;padding:8px;border:1px solid var(--line-control);border-radius:4px;background:var(--s2);color:var(--txt);font-size:14px;font-weight:400;font-family:inherit;font-variant-numeric:tabular-nums}
+.app input,.app select,.app textarea{min-width:0;max-width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--line-control);border-radius:12px;background:var(--s2);color:var(--txt);font-size:14.5px;font-weight:500;font-family:inherit;font-variant-numeric:tabular-nums;transition:border-color .2s var(--curva),box-shadow .2s var(--curva)}
+.app input:hover:not(:disabled),.app select:hover:not(:disabled),.app textarea:hover:not(:disabled){border-color:var(--txt)}
 .app textarea{width:100%;resize:vertical}
 .app input:disabled,.app select:disabled,.app textarea:disabled{border-style:dashed;background:transparent;color:var(--muted);cursor:default}
 .app input[type=range]{flex:1;width:100%;min-width:120px;padding:0;border:0;background:transparent}
-.app input[type=checkbox],.app input[type=radio]{min-height:0;width:18px;height:18px;padding:0}
+.app input[type=checkbox],.app input[type=radio]{min-height:0;width:20px;height:20px;padding:0}
 @container rec (max-width:719px){.app input,.app select{min-height:44px}}
-.inp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px;padding:4px 0}
+.inp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:48px;padding:4px 0}
 .inp>span:first-child{flex:1 1 90px;color:var(--muted)}
 .inp input{width:10em}
 .inp select{flex:1 1 11em}
 .inp select[data-lang]{flex-basis:15em}
-.inp>b{font-weight:500}
+.inp>b{font-weight:600}
 .u{min-width:3ch;font-size:13px;color:var(--muted)}
 .campi{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
-.campo{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;color:var(--muted)}
+.campo{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;color:var(--muted)}
 .campo.largo{flex:1 1 200px}
 
-/* interruttore */
-.switch{position:relative;display:inline-block;flex:0 0 auto;width:40px;height:24px}
-.app .switch input{position:absolute;top:-10px;left:-4px;width:48px;height:44px;margin:0;opacity:0;z-index:1;cursor:pointer}
-.switch input+span{position:absolute;inset:0;border:1px solid var(--line-control);border-radius:999px;background:var(--s2);transition:background-color .16s var(--curva)}
-.switch input+span::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:999px;background:var(--muted);transition:transform .16s var(--curva),background-color .16s var(--curva)}
+/* interruttore: il pallino si allunga mentre lo premi */
+.switch{position:relative;display:inline-block;flex:0 0 auto;width:48px;height:28px}
+.side:not(.scorre)>.cursore{display:none}
+.app .switch input{position:absolute;top:-8px;left:-2px;width:52px;height:44px;margin:0;opacity:0;z-index:1;cursor:pointer}
+.switch input+span{position:absolute;inset:0;border:1px solid var(--line-control);border-radius:999px;background:var(--s2);transition:background-color .25s var(--curva),border-color .25s var(--curva)}
+.switch input+span::after{content:"";position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:999px;background:var(--muted);transition:transform .4s var(--scatto),width .25s var(--curva),background-color .25s var(--curva)}
+.switch input:active+span::after{width:23px}
 .switch input:checked+span{background:var(--accent);border-color:var(--accent-txt)}
-.switch input:checked+span::after{transform:translateX(16px);background:var(--on-accent)}
-.switch input:focus-visible+span{outline:2px solid var(--focus);outline-offset:2px}
+.switch input:checked+span::after{transform:translateX(20px);background:var(--on-accent)}
+.switch input:checked:active+span::after{transform:translateX(15px)}
+.switch input:focus-visible+span{outline:2px solid var(--focus);outline-offset:3px}
 .switch input:disabled+span{opacity:.55}
 
 /* chip */
-.chip{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:4px 8px;border:0;border-radius:4px;background:var(--s2);color:var(--txt);font-size:12px;font-weight:500;font-family:inherit}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:4px 10px;border:0;border-radius:999px;background:var(--s2);color:var(--txt);font-size:13px;font-weight:600;font-family:inherit}
 .chip.ok{color:var(--good)}
 .chip.warn{color:var(--warn)}
 .chip.bad{color:var(--bad)}
-button.chip{min-width:36px;min-height:32px;justify-content:center;border:1px solid var(--line-control);background:transparent;cursor:pointer}
+button.chip{min-width:40px;min-height:36px;justify-content:center;border:1px solid var(--line-control);background:transparent;cursor:pointer;transition:background-color .2s var(--curva),color .2s var(--curva),transform .35s var(--scatto)}
+button.chip:active{transform:scale(.94)}
 button.chip.on{border-color:var(--accent-txt);background:var(--accent);color:var(--on-accent)}
 .giorni{display:flex;flex-wrap:wrap;gap:4px}
 @container rec (max-width:719px){button.chip{min-width:44px;min-height:44px}}
 
 /* avviso, vuoto, nota */
-.avvisi{margin-bottom:20px}
+.avvisi{margin-bottom:16px}
 .avvisi:empty{display:none}
-.avvisi .lista{border:1px solid var(--line);border-radius:8px;background:var(--s1)}
-.avviso{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 12px;border:0;background:transparent;color:var(--txt);font-size:14px;font-weight:400;font-family:inherit;text-align:left}
-.avvisi .lista>div+div{border-top:1px solid var(--line)}
+.avvisi .lista{display:grid;gap:8px}
+.avviso{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 16px;border:0;border-radius:18px;background:color-mix(in srgb,var(--warn) 13%,var(--s1));color:var(--txt);font-size:14.5px;font-weight:550;font-family:inherit;text-align:left}
+.avviso.bad{background:color-mix(in srgb,var(--bad) 14%,var(--s1))}
 .avviso>.ico{color:var(--warn)}
 .avviso.bad>.ico{color:var(--bad)}
+.avviso>.ico:last-child{color:var(--muted);transition:transform .35s var(--scatto)}
 .avviso>span{flex:1;min-width:0}
 button.avviso{cursor:pointer}
-button.avviso:hover{background:var(--s2)}
-.vuoto{max-width:68ch;padding:8px 0;color:var(--muted);font-size:13px;font-weight:400}
+button.avviso:hover>.ico:last-child{transform:translateX(4px)}
+.vuoto{max-width:68ch;padding:8px 0;color:var(--muted);font-size:14px;font-weight:400}
 .note,.nota{max-width:68ch;margin-top:8px;color:var(--muted);font-size:13px;line-height:1.55}
 .nota b,.note b{color:var(--txt);font-weight:600}
 
 /* dettaglio apribile */
-details.apri>summary,.app details>summary{display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 0;color:var(--txt);font-weight:500;cursor:pointer;list-style:none;border-radius:4px}
-.app details.apri>summary:hover{text-decoration:underline;text-underline-offset:3px}
+details.apri>summary,.app details>summary{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 0;color:var(--txt);font-weight:600;cursor:pointer;list-style:none;border-radius:8px}
+.app details.apri>summary:hover{text-decoration:underline;text-underline-offset:4px}
 .app details>summary::-webkit-details-marker{display:none}
-.app details>summary::before{content:"";flex:0 0 auto;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .16s var(--curva)}
+.app details>summary::before{content:"";flex:0 0 auto;width:7px;height:7px;margin:0 2px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .35s var(--scatto)}
 .app details[open]>summary::before{transform:rotate(45deg)}
 @container rec (max-width:719px){.app details>summary{min-height:44px}}
 
-/* barra di avanzamento */
-.bar{height:8px;margin-top:8px;overflow:hidden;border-radius:999px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line)}
-.bar i{display:block;height:100%;background:var(--txt)}
+/* striscia LED: 40 segmenti da 2,5%. È sempre su fondo nero, come il pavimento del palco */
+.bar{position:relative;height:16px;margin-top:8px;padding:3px;overflow:hidden;border-radius:7px;background:var(--suolo)}
+.bar::before{content:"";position:absolute;inset:3px;border-radius:3px;background:var(--spento)}
+.bar i{position:relative;display:block;height:100%;border-radius:3px 0 0 3px;background:var(--led);transition:width .9s var(--curva)}
+/* gli spazi fra i segmenti stanno sopra alla luce: così combaciano sempre */
+.bar::after{content:"";position:absolute;inset:3px;background:linear-gradient(90deg,transparent calc(100% - 2px),var(--suolo) 0) 0 0/2.5% 100%}
 
 /* tabella: diventa elenco sotto 720 px (l'etichetta di cella la mette _rifinisci) */
 .scorri{max-width:100%;overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{padding:8px;border-bottom:1px solid var(--line-control);color:var(--muted);font-size:12px;font-weight:500;text-align:left;vertical-align:bottom}
-td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{padding:8px;border-bottom:1px solid var(--line-control);color:var(--muted);font-size:13px;font-weight:550;text-align:left;vertical-align:bottom}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;white-space:nowrap}
 td:has(br),td:has(.nota),td[colspan]{white-space:normal}
 /* la prima cella di ogni riga è la sua intestazione (th scope=row) e si legge come le altre */
-th[scope="row"]{padding:8px;border-bottom:1px solid var(--line);color:var(--txt);font-size:inherit;font-weight:400;text-align:left;vertical-align:top;white-space:nowrap}
+th[scope="row"]{padding:10px 8px;border-bottom:1px solid var(--line);color:var(--txt);font-size:inherit;font-weight:500;text-align:left;vertical-align:top;white-space:nowrap}
 th[scope="row"]:has(br),th[scope="row"]:has(.nota),th[scope="row"][colspan]{white-space:normal}
 .app details.anno>summary,.app details.mese>summary{color:var(--txt)}
 th.dx,td.dx{text-align:right}
-tr.totrow td,tr.totrow th{font-weight:600}
+tr.totrow td,tr.totrow th{font-weight:650}
 .td-azioni{white-space:nowrap;text-align:right}
 @container rec (max-width:719px){
   .main table,.main tbody{display:block}
   .main tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--line)}
   .main tr:has(th:not([scope="row"])){display:none}
   .main td,.main td.dx,.main th[scope="row"]{display:block;min-width:0;padding:0;border:0;text-align:left;overflow-wrap:anywhere;white-space:normal}
-  .main td:first-child,.main th[scope="row"]:first-child{grid-column:1/-1;font-weight:600}
-  .main td[data-et]:not(:first-child)::before{content:attr(data-et);display:block;color:var(--muted);font-size:12px;font-weight:400}
+  .main td:first-child,.main th[scope="row"]:first-child{grid-column:1/-1;font-weight:650}
+  .main td[data-et]:not(:first-child)::before{content:attr(data-et);display:block;color:var(--muted);font-size:13px;font-weight:400}
   .main td:empty{display:none}
 }
 
-/* grafici */
+/* grafici: l'ultima barra (oggi, questo mese) è piena, le altre più quiete */
 .graf{margin:0}
-.graf .barre{display:flex;align-items:flex-end;gap:4px;height:var(--alt,120px);padding-top:20px}
+.graf .barre{display:flex;align-items:flex-end;gap:6px;height:var(--alt,120px);padding-top:20px}
 .graf .colonna{position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0;height:100%}
-.graf .colonna i{display:block;width:100%;max-width:44px;min-height:1px;background:var(--line-control)}
-.graf .colonna b{font-size:12px;font-weight:500;line-height:1.4;white-space:nowrap}
-.graf .etichette{display:flex;gap:4px;border-top:1px solid var(--line-control);padding-top:4px}
-.graf .etichette span{flex:1;min-width:0;overflow:hidden;color:var(--muted);font-size:12px;text-align:center;white-space:nowrap}
+.graf .colonna i{display:block;width:100%;max-width:56px;min-height:2px;border-radius:8px 8px 3px 3px;background:var(--line-control);transition:height .6s var(--curva)}
+.graf .colonna:last-child i{background:var(--d-viaggio)}
+.graf .colonna b{margin-bottom:4px;font-size:13px;font-weight:600;line-height:1.4;white-space:nowrap}
+.graf .etichette{display:flex;gap:6px;padding-top:8px}
+.graf .etichette span{flex:1;min-width:0;overflow:hidden;color:var(--muted);font-size:13px;text-align:center;white-space:nowrap}
 .graf svg.linee{display:block;width:100%;height:var(--alt,120px);overflow:visible}
-.impilata{display:flex;height:12px;gap:2px;overflow:hidden;border-radius:4px;background:var(--s2)}
-.impilata i{display:block;height:100%}
-.legenda{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:13px}
+.impilata{display:flex;height:20px;gap:3px;overflow:hidden;border-radius:8px;background:var(--s2)}
+.impilata i{display:block;height:100%;border-radius:3px}
+.legenda{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:14px}
 .legenda div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
-.legenda i{flex:0 0 auto;width:10px;height:10px;border-radius:2px}
+.legenda i{flex:0 0 auto;width:12px;height:12px;border-radius:4px}
 .legenda span:nth-of-type(1){flex:1 0 auto;color:var(--muted)}
 
 /* asse delle 24 ore e tracciato della giornata */
 .tracciato{position:relative;width:100%;min-width:0}
-.tracciato svg{display:block;width:100%;overflow:visible;font:400 12px var(--ha-font-family-body,Roboto),"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.tracciato text{fill:var(--txt);paint-order:stroke;stroke:var(--tr-sfondo,var(--bg));stroke-width:3px;stroke-linejoin:round}
+.tracciato svg{display:block;width:100%;overflow:visible;font:500 12px var(--f);font-variant-numeric:tabular-nums}
+.tracciato text{fill:var(--txt);paint-order:stroke;stroke:var(--tr-sfondo,var(--s1));stroke-width:3px;stroke-linejoin:round}
 .tracciato text.tr-muto{fill:var(--muted)}
-.tracciato text.tr-adesso{fill:var(--accent-txt);font-weight:600}
-.tracciato text.tr-nome{font-weight:600}
+.tracciato text.tr-adesso{fill:var(--accent-txt);font-weight:700}
+.tracciato text.tr-nome{font-weight:650}
 .asse-ora{stroke:var(--line);stroke-width:1;shape-rendering:crispEdges}
 .asse-forte{stroke:var(--line-control);stroke-width:1;shape-rendering:crispEdges}
 .tr-base{stroke:var(--line);stroke-width:1}
 .tr-auto{fill:none;stroke:var(--txt);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .tr-salto{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:2 3}
-.tr-futuro{fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:5 4}
+.tr-futuro{fill:none;stroke:var(--muted);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:1 7}
 .tr-ora{stroke:var(--accent-txt);stroke-width:2}
-.tr-nodo{fill:var(--tr-sfondo,var(--bg));stroke:var(--txt);stroke-width:2}
+.tr-nodo{fill:var(--tr-sfondo,var(--s1));stroke:var(--txt);stroke-width:2.5}
 .tr-carica{stroke-width:8;fill:none}
 .tr-carica.casa{stroke:var(--d-casa)}
 .tr-carica.pubblica{stroke:var(--d-pubblica);stroke-dasharray:7 2}
@@ -10690,25 +11005,25 @@ tr.totrow td,tr.totrow th{font-weight:600}
 .tr-programma{stroke:var(--d-viaggio);stroke-width:2;fill:none}
 .tr-frase{margin-top:8px}
 /* tracciato della giornata: notte, soste, viaggi, ricariche a fascia, futuro */
-.tr-notte{fill:var(--bg);opacity:.7}
-.tr-sosta{fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round}
-.tr-viaggio{fill:none;stroke:var(--d-viaggio);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.tr-notte{fill:var(--bg);opacity:.75}
+.tr-sosta{fill:none;stroke:var(--line-control);stroke-width:5;stroke-linecap:round}
+.tr-viaggio{fill:none;stroke:var(--d-viaggio);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .tr-fascia.casa{fill:var(--d-casa);stroke:var(--d-casa)}
 .tr-fascia.pubblica{fill:var(--d-pubblica);stroke:var(--d-pubblica)}
 .tr-fascia.sole{fill:var(--d-sole);stroke:var(--d-sole)}
 .tr-fascia.ignota{fill:var(--muted);stroke:var(--muted)}
 .tr-fascia.prevista{fill-opacity:.28;stroke-width:1.5;stroke-dasharray:4 3}
 .tr-fascia.programmata{fill:none;stroke-width:1.5;stroke-dasharray:4 3}
-.tr-trama{fill:none;stroke:var(--tr-sfondo,var(--bg));stroke-width:14;opacity:.6}
+.tr-trama{fill:none;stroke:var(--tr-sfondo,var(--s1));stroke-width:14;opacity:.6}
 .tr-trama.pubblica{stroke-dasharray:2 4}
 .tr-trama.sole{stroke-dasharray:1 2}
-.tr-capo{fill:var(--tr-sfondo,var(--bg));stroke:var(--d-viaggio);stroke-width:2}
-.tr-qui{fill:var(--accent);stroke:var(--txt);stroke-width:2}
-.tracciato text.tr-km{fill:var(--d-viaggio);font-weight:600}
-.tracciato text.tr-ev{font-weight:600}
+.tr-capo{fill:var(--tr-sfondo,var(--s1));stroke:var(--d-viaggio);stroke-width:2.5}
+.tr-qui{fill:var(--accent);stroke:var(--txt);stroke-width:2.5}
+.tracciato text.tr-km{fill:var(--accent-txt);font-weight:650}
+.tracciato text.tr-ev{font-weight:650}
 .eventi{list-style:none;margin:4px 0 0;padding:0}
-.eventi li{display:grid;grid-template-columns:12px minmax(0,9.5em) minmax(0,1fr);gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line)}
-.eventi li>i{width:10px;height:10px;margin-top:4px;border-radius:2px;background:var(--muted)}
+.eventi li{display:grid;grid-template-columns:12px minmax(0,9.5em) minmax(0,1fr);gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.eventi li>i{width:12px;height:12px;margin-top:5px;border-radius:4px;background:var(--muted)}
 .eventi li>i.viaggio{background:var(--d-viaggio)}
 .eventi li>i.casa{background:var(--d-casa)}
 .eventi li>i.pubblica{background:var(--d-pubblica)}
@@ -10721,17 +11036,18 @@ tr.totrow td,tr.totrow th{font-weight:600}
 
 /* sul tocco i valori restano da 44 px senza accavallarsi fra le righe */
 @container rec (max-width:719px){.row{min-height:44px}.row button.val{margin-block:-8px}}
-.mapbox{height:240px;overflow:hidden;border-radius:8px;background:var(--s2)}
+.mapbox{height:240px;overflow:hidden;border-radius:18px;background:var(--s2)}
 
 /* ricariche: calendario sopra l'elenco sotto 920 px */
 .due-col{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
-@container rec (min-width:920px){.due-col{grid-template-columns:minmax(220px,260px) minmax(0,1fr)}}
-.cal{max-width:320px;font-size:13px}
+@container rec (min-width:920px){.due-col{grid-template-columns:minmax(240px,290px) minmax(0,1fr);gap:28px}}
+.cal{max-width:340px;font-size:13px}
 .cal-testa{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.cal-griglia{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.cal-griglia{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
 .cal-griglia>span{color:var(--muted);font-size:12px}
-.cal-griglia button{min-height:36px;padding:2px 0;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--txt);font-size:13px;font-weight:400;font-family:inherit;cursor:pointer}
-.cal-griglia button.piena{background:var(--s2);font-weight:600}
+.cal-griglia button{min-height:40px;padding:2px 0;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--txt);font-size:13px;font-weight:450;font-family:inherit;cursor:pointer;transition:background-color .2s var(--curva)}
+.cal-griglia button:hover{background:var(--s2)}
+.cal-griglia button.piena{background:var(--s2);font-weight:650}
 .cal-griglia button.oggi{border-color:var(--accent-txt)}
 .cal-griglia button.scelto{background:var(--accent);border-color:var(--accent-txt);color:var(--on-accent)}
 .cal-griglia button small{display:block;font-size:12px;line-height:1;color:inherit}
@@ -10739,26 +11055,25 @@ tr.totrow td,tr.totrow th{font-weight:600}
 
 /* dialogo di conferma e avvisi a scomparsa */
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
-dialog{width:calc(100% - 32px);max-width:440px;padding:20px;border:1px solid var(--line-control);border-radius:8px;background:var(--s1);color:var(--txt);text-align:left}
-dialog::backdrop{background:rgba(0,0,0,.6)}
-dialog h2{margin-bottom:8px}
-dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
-.toastbox{position:sticky;bottom:72px;z-index:20;height:0}
-#toast{position:absolute;bottom:0;left:50%;width:max-content;max-width:min(520px,calc(100% - 24px));transform:translateX(-50%);padding:12px 16px;border-radius:8px;background:var(--txt);color:var(--bg);font-weight:500;text-align:center;opacity:0;pointer-events:none;transition:opacity .16s var(--curva)}
-#toast.show{opacity:1}
+dialog{width:calc(100% - 32px);max-width:460px;padding:28px;border:0;border-radius:28px;background:var(--s1);color:var(--txt);text-align:left;box-shadow:0 32px 80px -16px rgba(0,0,0,.6);transition:opacity .35s var(--curva),transform .45s var(--curva)}
+dialog::backdrop{background:rgba(6,7,10,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+@starting-style{dialog[open]{opacity:0;transform:translateY(24px) scale(.96)}}
+dialog h2{margin-bottom:8px;font-size:20px}
+dialog .azioni-riga{justify-content:flex-end;margin-top:24px}
+.toastbox{position:sticky;bottom:92px;z-index:20;height:0}
+#toast{position:absolute;bottom:0;left:50%;width:max-content;max-width:min(520px,calc(100% - 24px));transform:translate(-50%,16px) scale(.96);padding:14px 22px;border-radius:20px;background:var(--txt);color:var(--bg);font-weight:600;text-align:center;opacity:0;pointer-events:none;box-shadow:0 16px 40px -12px rgba(0,0,0,.5);transition:opacity .3s var(--curva),transform .5s var(--scatto)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.errore{background:var(--bad);color:var(--on-bad)}
-/* contorno del colore di fondo: i filetti non tagliano le scritte */
 #toast:empty{display:none}
-@container rec (min-width:720px){.toastbox{bottom:16px}}
+@container rec (min-width:720px){.toastbox{bottom:24px}}
 
 .palette{display:flex;flex-wrap:wrap;gap:8px}
 .palette .btn.active{border-color:var(--accent);background:var(--accent-soft)}
 .sw{flex:0 0 auto;width:14px;height:14px;border-radius:999px}
 .ver{font-size:12px;opacity:.75}
-
-@media (prefers-reduced-motion:reduce){.app *,.app *::before,.app *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media (forced-colors:active){
   .bar i,.impilata i,.legenda i,.graf .colonna i,.batteria .tacca{background:CanvasText;forced-color-adjust:none}
+  .bar{border:1px solid CanvasText}
   .switch input+span::after{background:CanvasText}
   .switch input:checked+span{background:Highlight}
   .tracciato text{fill:CanvasText;stroke:Canvas}
@@ -10774,75 +11089,150 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 }
 
 /* == p1 == */
-/* stato: una superficie, l'auto accanto alla percentuale */
-.p1-stato{display:grid;grid-template-columns:minmax(min-content,1fr) minmax(0,1.15fr);grid-template-areas:"frase frase" "num foto" "batt batt" "azioni azioni" "agg agg";align-items:center;gap:12px;padding:16px;border-radius:8px;background:var(--s1)}
-.p1-stato>.frase{grid-area:frase;max-width:40ch;font-size:20px;font-weight:500;line-height:1.3;text-wrap:balance}
-.p1-stato>.carica-num{grid-area:num;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;min-width:0}
-.p1-stato>.stato-foto{grid-area:foto;display:flex;align-items:center;justify-content:center;min-width:0}
-.stato-foto img{display:block;width:100%;max-width:460px;max-height:170px;object-fit:contain}
-.stato-foto .senza{color:var(--line-control)}
-.stato-foto .senza .ico{width:96px;height:96px}
-.enorme{font-size:56px;font-weight:600;line-height:1;letter-spacing:-.02em;white-space:nowrap}
-.enorme [data-c="batt-pct"]{margin-left:4px;color:var(--muted);font-size:28px;letter-spacing:0}
-.autonomia{font-size:20px;font-weight:500;line-height:1.2}
-.autonomia small{display:block;color:var(--muted);font-size:13px;font-weight:400}
-.p1-stato>.batteria{grid-area:batt;position:relative;min-width:0}
-.batteria .bar{height:10px;margin-top:0}
-.batteria .tacca{position:absolute;top:-3px;width:2px;height:16px;margin-left:-1px;background:var(--txt);box-shadow:0 0 0 1px var(--s1)}
-.p1-fatti{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:12px 0 0}
-.p1-fatti>div{min-width:0}
-.p1-fatti dt{color:var(--muted);font-size:12px}
-.p1-fatti dd{margin:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
-.p1-stato>.stato-azioni{grid-area:azioni;display:flex;flex-direction:column;gap:12px;min-width:0;margin-top:4px;padding-top:16px;border-top:1px solid var(--line)}
-.p1-principali,.stato-azioni .coppia{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9em,100%),1fr));gap:8px}
-.stato-azioni .btn{min-height:44px}
+/* IL PALCO: l'auto su un pavimento LED che è la batteria. In scuro le luci sono basse, in chiaro il fondale è pieno.
+   --b carica, --t obiettivo, --vel secondi di un giro d'onda (dalla potenza), --px --py puntatore (-1..1) */
+.palco{overflow:hidden;border-radius:26px;background:var(--s1)}
+.scena{--b:0;--t:0;--vel:2.6s;--px:0;--py:0;container:scena / inline-size;position:relative;isolation:isolate;display:flex;flex-direction:column;gap:18px;overflow:hidden;min-height:500px;padding:20px 18px 286px;color:var(--w-txt);background:linear-gradient(180deg,var(--w2),var(--w3) 78%)}
+/* il faro sul fondale segue il puntatore */
+.scena::before{content:"";position:absolute;z-index:-3;inset:-20%;background:radial-gradient(38% 52% at 62% 50%,var(--w1),transparent);transform:translate(calc(var(--px)*3%),calc(var(--py)*3%));transition:transform .6s var(--curva)}
+/* il riverbero dei LED accesi sul fondale */
+.scena::after{content:"";position:absolute;z-index:-2;right:0;bottom:104px;left:0;height:120px;background:linear-gradient(90deg,var(--led) calc(var(--b)*1% - 8%),transparent calc(var(--b)*1% + 6%));opacity:.2;-webkit-mask:linear-gradient(0deg,#000,transparent);mask:linear-gradient(0deg,#000,transparent)}
+.app[data-mode="light"] .scena::after{display:none}
+.scena>.frase{position:relative;z-index:2;font-size:19px;font-weight:600;font-stretch:112%;line-height:1.25;letter-spacing:-.01em;text-wrap:balance}
+.scena>.carica-num{position:relative;z-index:-1;display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;transform:translateX(calc(var(--px)*6px));transition:transform .6s var(--curva)}
+.enorme{position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;font-size:112px;line-height:.8;letter-spacing:-.05em;white-space:nowrap}
+.enorme .val,.enorme .val>span{display:block;line-height:inherit}
+.enorme .val:hover{text-decoration:none}
+.enorme [data-c="batt-pct"]{margin:.02em 0 0 .08em;font-size:.36em;line-height:1;letter-spacing:0;color:var(--w-muted)}
+.autonomia{font-size:22px;font-weight:700;font-stretch:125%;letter-spacing:-.02em;line-height:1.2}
+.autonomia small{margin-left:6px;color:var(--w-muted);font-size:14px;font-weight:500;font-stretch:100%;letter-spacing:0}
+.scena :focus-visible{outline-color:var(--w-txt)}
+/* l'auto poggia sul pavimento */
+.scena>.stato-foto{position:absolute;right:2%;bottom:52px;left:6%;height:236px;display:flex;align-items:flex-end;justify-content:center;transform:translate(calc(var(--px)*-9px),calc(var(--py)*-3px));transition:transform .5s var(--curva);pointer-events:none}
+.scena>.stato-foto::before{content:"";position:absolute;right:4%;bottom:-10px;left:4%;height:34px;background:radial-gradient(closest-side,rgba(0,0,0,.7),transparent)}
+.stato-foto img{position:relative;display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+/* una foto con lo sfondo (non scontornata) resta una foto: incorniciata, sopra il pavimento */
+.stato-foto.quadro::before{display:none}
+.stato-foto.quadro img{width:auto;max-width:86%;height:88%;margin-bottom:24px;border-radius:20px;object-fit:cover}
+.stato-foto .senza{color:var(--w-muted);padding-bottom:48px}
+.stato-foto .senza .ico{width:120px;height:120px}
+/* pavimento */
+.scena>.batteria{position:absolute;z-index:-1;right:0;bottom:0;left:0;height:104px;perspective:460px;perspective-origin:50% -34px;background:linear-gradient(180deg,#1b1d24,var(--suolo) 55%)}
+.scena>.batteria .piano{position:absolute;right:2.5%;bottom:14px;left:2.5%;height:196px;transform:rotateX(66deg);transform-origin:50% 100%}
+.piano>[data-c="batteria"]{height:100%}
+.scena .bar{height:100%;margin:0;padding:0;border-radius:6px;background:none;overflow:visible}
+.scena .bar::before{inset:0;border-radius:6px;background:rgba(255,255,255,.1)}
+.scena .bar i{overflow:hidden;border-radius:6px 0 0 6px;box-shadow:0 0 44px -6px var(--led)}
+.scena .bar::after{inset:0;background:linear-gradient(90deg,transparent calc(100% - 4px),var(--suolo) 0) 0 0/2.5% 100%,linear-gradient(0deg,transparent calc(100% - 7px),var(--suolo) 0) 0 0/100% 25%}
+/* la carica che arriva: le file si accendono una dopo l'altra fra quanto c'è e l'obiettivo */
+.scena .onda{position:absolute;top:0;bottom:0;left:calc(var(--b)*1%);width:calc(max(3,var(--t) - var(--b))*1%);overflow:hidden;opacity:0}
+.scena .onda::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--led) 70%,#fff 96%,transparent);transform:translateX(-101%)}
+.scena .bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%);opacity:0;transform:translateX(-60%)}
+.scena.in-carica .onda{opacity:.85}
+.scena.in-carica .onda::before{animation:onda var(--vel) var(--curva) infinite}
+.scena.in-carica .bar i::after{opacity:1;animation:corri var(--vel) linear infinite}
+/* in viaggio le file scorrono sotto l'auto */
+.scena.in-viaggio .bar::after{animation:strada 1.1s linear infinite}
+@keyframes onda{0%{transform:translateX(-101%)}70%,100%{transform:translateX(101%)}}
+@keyframes corri{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
+@keyframes strada{from{background-position:0 0,0 0}to{background-position:0 0,0 -49px}}
+.batteria .tacca{position:absolute;top:-5%;bottom:-5%;width:6px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 3px var(--suolo)}
+/* i comandi si vedono anche sul palco: fari, onde del clacson, aria, luce dati */
+.fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.fx>*{position:absolute;opacity:0}
+.fx .lampo{inset:0;background:radial-gradient(46% 60% at 58% 62%,rgba(255,255,255,.85),transparent)}
+.fx .cerchio{left:58%;top:62%;width:220px;height:220px;margin:-110px 0 0 -110px;border:3px solid var(--w-txt);border-radius:999px}
+.fx .aria{top:-10%;bottom:-10%;left:-45%;width:45%;background:linear-gradient(100deg,transparent,rgba(150,220,255,.55),rgba(255,255,255,.6),transparent)}
+.fx .raggio{left:0;right:0;top:-20%;height:20%;background:linear-gradient(180deg,transparent,var(--w-txt));opacity:0}
+.scena[data-fx="flash"] .lampo{animation:lampo 1.3s ease-in-out}
+.scena[data-fx="horn"] .cerchio{animation:cerchio 1.2s var(--curva)}
+.scena[data-fx="horn"] .cerchio+.cerchio{animation-delay:.18s}
+.scena[data-fx="horn"] .stato-foto img{animation:scossa .5s linear}
+.scena[data-fx="ac"] .aria{animation:aria 1.6s var(--curva)}
+.scena[data-fx="refresh_car"] .raggio{animation:raggio 1.3s ease-in-out}
+.scena[data-fx="charge"] .bar i,.scena[data-fx="charge_stop"] .bar i{animation:impulso 1.2s var(--curva)}
+@keyframes lampo{0%,45%,100%{opacity:0}18%,66%{opacity:1}}
+@keyframes cerchio{0%{opacity:.8;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}
+@keyframes scossa{0%,100%{transform:none}20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
+@keyframes aria{0%{opacity:0;transform:none}25%{opacity:1}100%{opacity:0;transform:translateX(360%)}}
+@keyframes raggio{0%{opacity:0;transform:none}15%,80%{opacity:.35}100%{opacity:0;transform:translateY(600%)}}
+@keyframes impulso{0%{filter:none}30%{filter:brightness(1.8)}100%{filter:none}}
+/* plancia: comandi e fatti sotto il palco */
+.plancia{display:grid;gap:20px;padding:18px 16px 16px}
+.stato-azioni{display:flex;flex-direction:column;gap:12px;min-width:0}
 .p1-principali{display:flex;flex-wrap:wrap;gap:8px}
 .p1-principali .btn{flex:1 1 max-content;min-width:0}
+.stato-azioni .coppia{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9em,100%),1fr));gap:8px}
+.stato-azioni .btn{min-height:44px}
+.stato-azioni .btn.grande{min-height:52px}
 .stato-azioni .trova>p{margin-bottom:4px;color:var(--muted);font-size:13px}
 /* vuoto non occupa posto, ma resta nell'albero: una regione che compare già piena non si annuncia */
 .stato-azioni .esito:empty{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)}
-.p1-stato>.p1-agg{grid-area:agg;min-width:0;align-self:end}
+.p1-fatti{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr));gap:16px;margin:0}
+.p1-fatti>div{min-width:0}
+.p1-fatti dt{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.p1-fatti dd{margin:0;font-size:17px;font-weight:650;font-stretch:112%;overflow-wrap:anywhere}
 .aggiornato{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;color:var(--muted);font-size:13px}
 .aggiornato.vecchio>span{color:var(--warn)}
-  .aggiornato>span:empty{display:none}
-.aggiornato .btn.testo{font-size:13px}
-.stato.senza-dati .p1-principali [data-cmd="charge"]{border-color:var(--line-control)}
-@container rec (max-width:719px){.autonomia button.val{margin-block:-8px 0}.stato-foto img{max-height:130px}.stato-foto .senza .ico{width:64px;height:64px}}
-@media (pointer:coarse){.autonomia button.val{margin-block:-8px 0}}
-@container rec (min-width:720px){.p1-stato{padding:24px;column-gap:24px}.enorme{font-size:64px}.stato-foto img{max-height:220px}}
-@container rec (min-width:1000px){.p1-fatti{display:flex;flex-wrap:wrap;gap:8px 28px}}
+.aggiornato>span:empty{display:none}
+.aggiornato .btn.testo{font-size:13px;min-height:32px}
+.aggiornato .btn.testo:active .ico{transform:rotate(360deg)}
+@container rec (max-width:719px){.autonomia button.val{margin-block:-8px 0}.aggiornato .btn.testo{min-height:44px}}
+@media (pointer:coarse){.autonomia button.val{margin-block:-8px 0}.aggiornato .btn.testo{min-height:44px}}
+@container rec (min-width:720px){
+  .scena{min-height:440px;padding:30px 32px 148px;gap:24px}
+  .scena>.frase{max-width:min(25em,56%);font-size:22px}
+  .scena>.carica-num{margin-top:auto;gap:16px}
+  .enorme{font-size:clamp(128px,18cqi,210px)}
+  .autonomia{font-size:26px}
+  .autonomia small{display:block;margin:2px 0 0;font-size:15px}
+  .scena>.stato-foto{right:1.5%;bottom:40px;left:auto;width:60%;height:300px}
+  .scena>.batteria{height:128px;perspective-origin:50% -48px}
+  .scena>.batteria .piano{bottom:20px;height:250px}
+  .scena::after{bottom:128px}
+  .plancia{padding:22px 28px 20px}
+}
 @container rec (min-width:1000px){
-  .p1-stato{grid-template-columns:minmax(0,1fr) minmax(320px,1.1fr);grid-template-areas:"frase foto" "num foto" "batt foto" "agg foto" "azioni azioni";grid-template-rows:auto auto auto 1fr auto;column-gap:32px}
-  .p1-stato>.frase{align-self:start;font-size:28px;line-height:1.2}
-  .p1-stato>.p1-agg{align-self:start}
-  .stato-foto img{max-height:280px}
-  .p1-stato>.stato-azioni{flex-direction:row;flex-wrap:wrap;align-items:flex-end;column-gap:24px}
-  .p1-principali{display:flex;flex-wrap:wrap}
-  .p1-principali .btn{flex:0 0 auto;min-width:11em}
+  .scena{min-height:480px}
+  .scena>.frase{font-size:26px}
+  .scena>.stato-foto{height:370px;width:63%}
+  .autonomia small{display:inline;margin:0 0 0 6px}
+  .stato-azioni{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:24px}
+  .p1-principali .btn{flex:0 0 auto;min-width:11.5em}
   .stato-azioni .trova{display:flex;align-items:center;gap:12px;margin-left:auto}
   .stato-azioni .trova>p{margin:0}
   .stato-azioni .coppia{display:flex}
   .stato-azioni .esito{flex-basis:100%}
 }
+@media (forced-colors:active){.scena{border:1px solid CanvasText}.scena .bar{border:1px solid CanvasText}.scena .bar::after,.scena .bar::before,.scena::after{display:none}}
+
+/* il mosaico: ogni dato nella forma che gli somiglia */
+.mosaico{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+.mosaico .sez{margin:0}
+.p1-lato{display:grid;gap:inherit;min-width:0;align-content:stretch}
+@container rec (min-width:640px){.mosaico{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}.mosaico>.intera{grid-column:1/-1}}
+/* due colonne: mappa e gomme prendono la riga intera, il riquadro dopo riempie il posto libero */
+@container rec (min-width:640px) and (max-width:1079px){.mosaico{grid-auto-flow:dense}.mosaico>.p1-posizione,.mosaico>.p1-lato{grid-column:1/-1}.mosaico>.p1-lato{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}}
+@container rec (min-width:1080px){.mosaico{grid-template-columns:repeat(12,minmax(0,1fr))}.mosaico>.terzo{grid-column:span 4}.mosaico>.p1-automazioni{grid-column:span 3}.mosaico>.p1-km{grid-column:span 5}.mosaico>.p1-posizione{grid-column:span 7}.mosaico>.p1-lato{grid-column:span 5}}
+.mosaico .sez{display:flex;flex-direction:column}
+.mosaico .sez>.p1-vai,.mosaico .sez>.p1-vie{margin-top:auto;padding-top:12px}
 
 /* la giornata: la superficie del tracciato */
-.p1-giornata{--tr-sfondo:var(--s1);margin-top:16px;padding:16px;border:0;border-radius:8px;background:var(--s1)}
-@container rec (min-width:720px){.p1-giornata{padding:20px 24px 12px}}
-.p1-testa{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;margin-bottom:8px}
+.p1-giornata{--tr-sfondo:var(--s1)}
+.p1-testa{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;margin-bottom:12px}
 .p1-testa h2{margin:0}
-.p1-legenda{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding:0;list-style:none;color:var(--muted);font-size:12px}
+.p1-legenda{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding:0;list-style:none;color:var(--muted);font-size:13px}
 .p1-legenda li{display:flex;align-items:center;gap:8px}
 .p1-legenda svg{flex:0 0 auto}
 .p1-giornata .vuoto:empty{display:none}
 /* la griglia resta sotto ai dati: filetti più quieti */
-.p1-giornata .asse-ora{stroke:color-mix(in srgb,var(--line) 55%,var(--s1))}
+.p1-giornata .asse-ora{stroke:color-mix(in srgb,var(--line) 45%,var(--s1))}
 .p1-giornata .asse-forte{stroke:var(--line)}
 .tr-clima{stroke:var(--muted);stroke-width:2}
 .p1-giornata details.apri{margin-top:4px}
 
-/* oggi e mese: numeri quieti su una fila */
-.p1-oggi{margin-top:32px}
-.numeri.p1-numeri{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px;align-items:start}
+/* oggi e mese */
+.numeri.p1-numeri{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px;align-items:start}
 /* bottone o testo, il numero sta alla stessa altezza */
 #p1 .num>.v{display:flex;align-items:center;min-height:28px}
 /* al tocco il bersaglio si allarga senza spostare né coprire le scritte */
@@ -10850,65 +11240,120 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 #p1 .p1-fatti button.val{position:relative;min-height:0}
 #p1 .num>button.v::after{content:"";position:absolute;inset:-8px 0}
 #p1 .p1-fatti button.val::after{content:"";position:absolute;inset:-12px 0}
-.p1-numeri .num .v,.p1-eff .num .v{font-size:20px}
-@container rec (min-width:1000px){.numeri.p1-numeri{grid-template-columns:repeat(6,minmax(0,1fr))}.p1-numeri .p1-mese{padding-left:16px;border-left:1px solid var(--line)}}
-.numeri.p1-eff{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px}
+.p1-numeri .num .v{font-size:23px}
+.p1-numeri .p1-mese .v{color:var(--accent-txt)}
+@container rec (min-width:640px){.numeri.p1-numeri{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container rec (min-width:1080px){.numeri.p1-numeri{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* efficienza: un numero guida, gli altri a coppie */
+.numeri.p1-eff{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.p1-eff .num .v{font-size:19px}
+.p1-eff .num:first-child{grid-column:1/-1}
+.p1-eff .num:first-child{gap:8px}
+.p1-eff .num:first-child .v{font-size:46px;line-height:1;min-height:46px}
+.p1-eff .num:first-child .v span{display:block;line-height:1}
 
-/* sotto: due colonne di altezze simili, una sola sotto 920 px */
-.p1-due{display:grid;grid-template-columns:minmax(0,1fr);column-gap:48px;align-items:start}
-.p1-col{min-width:0}
-#p1 .vuoto{overflow-wrap:anywhere}
+/* pronto per partire: la risposta è il colore del riquadro */
+.p1-pronto{transition:background-color .5s var(--curva)}
+.p1-pronto .segno{display:grid;place-items:center;width:64px;height:64px;margin-bottom:20px;border-radius:22px;background:var(--s2);color:var(--muted)}
+.p1-pronto .segno .ico{width:34px;height:34px;stroke-width:2.2}
+.p1-pronto .p1-verdetto{font-size:26px;line-height:1.12}
+.p1-pronto.si{background:color-mix(in srgb,var(--good) 17%,var(--s1))}
+.p1-pronto.si .segno{background:var(--good);color:var(--on-good)}
+.p1-pronto.no{background:color-mix(in srgb,var(--warn) 16%,var(--s1))}
+.p1-pronto.no .segno{background:var(--warn);color:#201200}
+.app[data-mode="light"] .p1-pronto.no .segno{color:#fff}
+.p1-pronto .p1-sotto{color:var(--txt);font-size:14px}
+
+.p1-serve{margin-top:auto;padding-top:24px;font-size:14px}
+.p1-serve p{display:flex;justify-content:space-between;gap:12px;margin-top:10px}
+.p1-serve .ric-livello .bar{height:20px;border-radius:8px}
+.p1-serve .ric-tacca{height:30px}
+.p1-pronto>.p1-serve+.p1-vai{margin-top:0}
+
+/* ultima ricarica: da quanto a quanto */
+.p1-salto{margin:0 0 12px}
+.p1-salto .bar{height:22px;margin:0}
+.p1-salto .bar i{margin-left:calc(var(--da)*1%);width:calc((var(--a) - var(--da))*1%);border-radius:0;background:var(--d-casa)}
+.app[data-mode="light"] .p1-salto .bar i{background:#35d0b5}
+.p1-salto .bar .prima{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)*var(--da)/100);background:rgba(255,255,255,.34)}
+
+/* risparmio: di che cosa è fatto */
+.p1-parti{display:flex;gap:3px;height:22px;margin:8px 0 8px;overflow:hidden;border-radius:8px}
+.p1-parti i{min-width:4px;border-radius:3px}
+.p1-parti .q1,.p1-q.q1{background:var(--d-viaggio)}
+.p1-parti .q2,.p1-q.q2{background:var(--d-casa)}
+.p1-parti .q3,.p1-q.q3{background:var(--d-pubblica)}
+.p1-q{display:inline-block;width:12px;height:12px;margin-right:8px;border-radius:4px;vertical-align:-1px}
+.p1-risp .p1-verdetto{font-size:36px;line-height:1.1}
+
 /* la colonna della posizione arriva in fondo come quella accanto: cresce la mappa */
-@container rec (min-width:600px){
-  .p1-due.p1-mappa{align-items:stretch}
-  .p1-mappa>.p1-col:first-child{display:flex;flex-direction:column}
-  .p1-posizione{flex:1;display:flex;flex-direction:column}
-  .p1-posizione>*{flex:none}
-  #p1 .p1-posizione>.mapbox{flex:1 0 240px;height:auto;max-height:360px;display:flex;flex-direction:column}
-  .p1-posizione>.mapbox>*{flex:1;min-height:0}
-}
-.p1-col>.sez{margin-top:32px}
-@container rec (min-width:600px){.p1-due{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@container rec (min-width:920px){#p1 .p1-posizione>.mapbox{max-height:520px}}
-@container rec (min-width:600px) and (max-width:919px){.p1-due{column-gap:24px}.numeri.p1-eff{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* in poco spazio il valore della gomma va sotto il nome: la griglia resta allineata */
-@container rec (max-width:919px){#p1 .p1-gomme .row{flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:4px}#p1 .p1-gomme .row>b{margin-left:0;text-align:left}}
-.p1-verdetto{margin:0 0 4px;font-size:20px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
-.p1-verdetto b{font-weight:600}
+#p1 .vuoto{overflow-wrap:anywhere}
+.p1-posizione>*{flex:none}
+#p1 .p1-posizione>.mapbox{flex:1 0 260px;height:auto;display:flex;flex-direction:column}
+.p1-posizione>.mapbox>*{flex:1;min-height:0}
+.p1-verdetto{margin:0 0 4px;font-size:24px;line-height:1.2;overflow-wrap:anywhere}
+.p1-verdetto b{font-weight:inherit}
 .p1-verdetto .val{min-height:0}
-.p1-auto .row>span:first-child{color:var(--txt)}
-.p1-sotto{color:var(--muted);font-size:13px;line-height:1.55;overflow-wrap:anywhere}
-.p1-vai{display:inline-flex;align-items:center;gap:4px;min-height:36px;margin-top:8px;padding:4px 0;border:0;border-radius:4px;background:none;color:var(--txt);font-size:14px;font-weight:500;line-height:1.2;font-family:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.p1-auto .row>span:first-child{display:flex;align-items:center;gap:12px;color:var(--txt);font-weight:500}
+.p1-auto .row>span:first-child::before{content:"";flex:0 0 auto;width:10px;height:10px;border-radius:999px;background:var(--good)}
+.p1-sotto{color:var(--muted);font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.p1-vai{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:36px;margin-top:8px;padding:4px 0;border:0;border-radius:8px;background:none;color:var(--txt);font-size:14.5px;font-weight:650;line-height:1.2;font-family:inherit;text-decoration:underline;text-decoration-color:var(--line-control);text-underline-offset:4px;cursor:pointer}
+.p1-vai .ico{transition:transform .35s var(--scatto)}
+.p1-vai:hover{text-decoration-color:currentColor}
+.p1-vai:hover .ico{transform:translateX(4px)}
 .p1-vie{display:flex;flex-wrap:wrap;column-gap:24px}
-#p1 .p1-col .row{min-height:32px;padding:4px 0}
-#p1 .p1-col .row button.val{margin-block:-8px}
 @container rec (max-width:719px){.p1-vai{min-height:44px;margin-top:4px}}
 @media (pointer:coarse){.p1-vai{min-height:44px}}
-.p1-posizione .mapbox{margin:12px 0 8px}
-.p1-tappa{display:grid;grid-template-columns:minmax(7.5em,auto) minmax(0,1fr);gap:12px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}
+.p1-posizione .mapbox{margin:16px 0 12px}
+.p1-tappa{display:grid;grid-template-columns:minmax(7.5em,auto) minmax(0,1fr);gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 .p1-tappa:last-child{border-bottom:0}
 .p1-tappa time{color:var(--muted)}
 .p1-tappa span{text-align:right;overflow-wrap:anywhere}
-#p1 .p1-gomme{max-width:none}
-.p1-bassa{display:inline-flex;align-items:center;gap:4px;color:var(--bad)}
+
+/* gomme: i valori stanno dove sono le ruote */
+#p1 .p1-gomme{position:relative;max-width:none;grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr);gap:36px 16px;align-items:center;padding:12px 0}
+#p1 .p1-gomme::before{content:"";grid-column:2;grid-row:1/span 2;align-self:stretch;min-height:190px;background:var(--line-control);-webkit-mask:var(--pianta) center/contain no-repeat;mask:var(--pianta) center/contain no-repeat}
+#p1 .p1-gomme .row{border:0;min-height:0;padding:0;font-size:14px}
+#p1 .p1-gomme .row>b{font-size:21px;font-weight:700;font-stretch:125%;letter-spacing:-.02em}
+#p1 .p1-gomme .row{flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:4px}
+#p1 .p1-gomme .row>b{margin-left:0;text-align:left}
+#p1 .p1-gomme .row:nth-child(odd){grid-column:1;align-items:flex-end}
+#p1 .p1-gomme .row:nth-child(odd)>b{text-align:right}
+#p1 .p1-gomme .row:nth-child(even){grid-column:3}
+.p1-gomme{--pianta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 200' fill='none' stroke='%23000' stroke-width='3' stroke-linejoin='round'%3E%3Cpath d='M56 6c20 0 32 6 35 22l3 40v78c0 24-3 34-10 40-6 5-16 8-28 8s-22-3-28-8c-7-6-10-16-10-40V68l3-40C24 12 36 6 56 6z'/%3E%3Cpath d='M28 74c8-9 18-12 28-12s20 3 28 12l-6 20c-7-3-14-4-22-4s-15 1-22 4zM33 168c7 5 14 7 23 7s16-2 23-7l-4-15c-6 2-12 3-19 3s-13-1-19-3zM34 94v59M78 94v59'/%3E%3Cpath fill='%23000' d='M8 36h8v32H8zM96 36h8v32h-8zM8 132h8v32H8zM96 132h8v32h-8z'/%3E%3C/svg%3E")}
+.p1-bassa{display:inline-flex;flex-direction:column;align-items:inherit;gap:2px;color:var(--bad)}
+#p1 .p1-gomme .row:nth-child(odd) .p1-bassa{align-items:flex-end}
+.p1-bassa small{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;font-stretch:100%;letter-spacing:0}
+@media (forced-colors:active){#p1 .p1-gomme::before{background:CanvasText;forced-color-adjust:none}}
+
+/* scadenze: più è vicina, più la barra è corta */
+.p1-sc .row{position:relative;padding:8px 0 16px}
+.p1-sc .conto{position:absolute;right:0;bottom:6px;left:0;height:4px;border-radius:999px;background:var(--s2);overflow:hidden}
+.p1-sc .conto i{display:block;height:100%;width:calc(var(--q)*100%);min-width:6px;border-radius:999px;background:var(--line-control)}
+.p1-sc .conto.warn i{background:var(--warn)}
+.p1-sc .conto.bad i{background:var(--bad)}
+.p1-sc .row{border-bottom:0}
 .p1-stato-bad,.p1-stato-warn{display:inline-flex;align-items:center;gap:8px}
 .p1-stato-bad{color:var(--bad)}
 .p1-stato-warn{color:var(--warn)}
-.p1-km .graf .colonna i{background:var(--d-viaggio)}
-.p1-km .graf .barre,.p1-km .graf .etichette{gap:2px}
+.p1-km .graf{margin-top:auto}
+.p1-km .graf .etichette{gap:0}
+.p1-km .graf .etichette span{font-size:12px;overflow:visible}
+.p1-km>[data-c="km7"]{flex:1;display:flex;flex-direction:column}
 /* == ricarica == */
 #p4 .app a,#p4 details.apri>summary,#p9 details.apri>summary,#p11 details.apri>summary,#p12 details.apri>summary{color:var(--txt)}
 #p4 .btn.testo,#p9 .btn.testo,#p11 .btn.testo,#p12 .btn.testo{color:var(--txt)}
-.ric-eroe{min-width:0;padding:20px;border-radius:8px;background:var(--s1)}
-.ric-frase{max-width:44ch;font-size:20px;font-weight:500;line-height:1.3;text-wrap:balance}
+.ric-eroe{min-width:0;padding:32px;border-radius:26px;background:var(--s1)}
+.ric-frase{max-width:30ch;font-size:26px;font-weight:650;font-stretch:112%;letter-spacing:-.015em;line-height:1.2;text-wrap:balance}
 .ric-sotto{margin-top:4px;color:var(--muted);font-size:13px}
 .ric-tr{margin:16px 0 0}
 .ric-tr:empty{display:none}
 .ric-tr text{stroke:var(--s1)}
+.ric-smart,.ric-p9>*{min-width:0}
 .ric-banda{fill:var(--d-casa)}
 .ric-smart{margin-bottom:24px}
 .ric-smart[hidden]{display:none}
-.sm-avviso{margin-top:8px;color:var(--warn);font-size:13px;font-weight:500}
+.sm-avviso{margin-top:8px;color:var(--warn);font-size:13px;font-weight:550}
 .sm-ora{fill:var(--s2);stroke:var(--line-control);stroke-width:1}
 .sm-ora.stima{stroke-dasharray:3 3}
 .sm-ora.scelta{fill:var(--d-casa);stroke:none}
@@ -10921,7 +11366,7 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .sm-scelte .campo{margin-top:16px}
 .sm-scelte input[type=number]{width:6em}
 .sm-modi{display:flex;flex-wrap:wrap;gap:8px}
-.sm-modi button{min-width:7em;min-height:36px;padding:0 12px;border:1px solid var(--line-control);border-radius:4px;background:transparent;color:var(--muted);font:500 13px/1.2 inherit;font-family:inherit;cursor:pointer}
+.sm-modi button{min-width:7em;min-height:40px;padding:0 16px;border:1px solid var(--line-control);border-radius:999px;background:transparent;color:var(--muted);font:500 13px/1.2 inherit;font-family:inherit;cursor:pointer}
 .sm-modi button[aria-pressed="true"]{border-color:var(--txt);color:var(--txt);box-shadow:inset 0 0 0 1px var(--txt)}
 .ric-smart>details{margin-top:16px}
 @media (pointer:coarse){.sm-modi button{min-height:44px}}
@@ -10941,16 +11386,16 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .ric-campi .campo input[type=time]{width:8.5em}
 .ric-campi .campo input[type=number]{width:6em}
 .ric-u{display:flex;align-items:center;gap:8px}
-.ric-spunta{display:flex;align-items:center;gap:8px;min-height:36px;font-weight:500;cursor:pointer}
+.ric-spunta{display:flex;align-items:center;gap:8px;min-height:36px;font-weight:550;cursor:pointer}
 .ric-giorni{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;max-width:360px;margin-top:12px}
 #p9 .ric-giorni button.chip{min-width:0;min-height:36px;font-size:13px}
 #p9 .ric-giorni button.chip.on{background:var(--accent-soft);border-color:var(--accent-txt);color:var(--txt);font-weight:600}
 .ric-salva{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px}
 .ric-mod:not(.sporco) [data-ric-annulla]{display:none}
 .ric-mod.sporco .ric-primo{background:var(--accent);border-color:var(--accent-txt);color:var(--on-accent);font-weight:600}
-.ric-sporco{color:var(--warn);font-size:13px;font-weight:500}
+.ric-sporco{color:var(--warn);font-size:13px;font-weight:550}
 .ric-sporco:empty{display:none}
-.ric-p9{display:grid;grid-template-columns:minmax(0,1fr);gap:0 40px;align-items:start}
+.ric-p9{display:grid;grid-template-columns:minmax(0,1fr);gap:0 16px;align-items:stretch}
 .ric-p9>*{min-width:0}
 @container rec (min-width:920px){.ric-p9{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"clima notifiche" "auto notifiche";grid-template-rows:auto 1fr}.ric-a-clima{grid-area:clima}.ric-a-notifiche{grid-area:notifiche}.ric-a-auto{grid-area:auto}}
 .ric-azione{display:flex;align-items:center;gap:8px;margin-left:auto}
@@ -10958,37 +11403,44 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .ric-bassa{border-top:1px solid var(--line)}
 .ric-bassa>.row{border-bottom:0}
 .ric-come{display:block}
-@container rec (max-width:719px){.ric-eroe{padding:16px 12px}#p9 .ric-giorni button.chip{min-height:44px}.ric-spunta{min-height:44px}.ric-campi .campo{flex:1 1 8.5em}.ric-campi .ric-spunta{flex:1 1 100%}}
+@container rec (max-width:719px){.ric-eroe{padding:20px 16px;border-radius:22px}#p9 .ric-giorni button.chip{min-height:44px}.ric-spunta{min-height:44px}.ric-campi .campo{flex:1 1 8.5em}.ric-campi .ric-spunta{flex:1 1 100%}}
 @media (pointer:coarse){.ric-spunta{min-height:44px}#p9 .ric-giorni button.chip{min-height:44px}}
 @media (forced-colors:active){.ric-banda{fill:CanvasText}.ric-banda.spenta{fill:none;stroke:CanvasText}.ric-parti{stroke:CanvasText}.ric-tr text.ric-in{fill:Canvas}}
 .ric-pronto{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 @container rec (min-width:920px){.ric-pronto{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"verdetto serve" "programma serve";column-gap:48px}.ric-verdetto-box{grid-area:verdetto}.ric-serve{grid-area:serve}.ric-programma{grid-area:programma;align-self:end}}
-.ric-verdetto{display:flex;align-items:center;gap:12px;font-size:28px;font-weight:600;line-height:1.15;text-wrap:balance}
+.ric-verdetto{display:flex;align-items:center;gap:20px;font-size:38px;font-weight:700;font-stretch:125%;letter-spacing:-.03em;line-height:1.05;text-wrap:balance}
+.ric-verdetto [data-c="ric-icona"]{display:grid;place-items:center;flex:0 0 auto;width:72px;height:72px;border-radius:24px;background:var(--s2)}
+.ric-verdetto .ico{width:38px;height:38px;stroke-width:2.2}
+.ric-pronto.pronto{background:color-mix(in srgb,var(--good) 13%,var(--s1))}
+.ric-pronto.da-caricare{background:color-mix(in srgb,var(--warn) 13%,var(--s1))}
+.ric-pronto.pronto .ric-verdetto [data-c="ric-icona"]{background:var(--good)}
+.ric-pronto.da-caricare .ric-verdetto [data-c="ric-icona"]{background:var(--warn)}
+@container rec (max-width:719px){.ric-verdetto{font-size:28px;gap:14px}.ric-verdetto [data-c="ric-icona"]{width:56px;height:56px;border-radius:18px}}
 .ric-verdetto>span:last-child{min-width:0;overflow-wrap:anywhere}
 .ric-verdetto .ico{color:var(--muted)}
-.ric-pronto.pronto .ric-verdetto .ico{color:var(--good)}
-.ric-pronto.da-caricare .ric-verdetto .ico{color:var(--warn)}
-.ric-pronto.da-caricare .ric-livello .bar i{background:var(--warn)}
+.ric-pronto.pronto .ric-verdetto .ico{color:var(--on-good)}
+.ric-pronto.da-caricare .ric-verdetto .ico{color:#201200}
+.app[data-mode="light"] .ric-pronto.da-caricare .ric-verdetto .ico{color:#fff}
+.ric-pronto.da-caricare .ric-livello .bar i{background:#ffb454}
 .ric-partenza{display:flex;flex-direction:column;margin-top:20px}
 .ric-partenza span{color:var(--muted);font-size:13px}
-.ric-partenza b{font-size:28px;font-weight:600;line-height:1.2}
+.ric-partenza b{font-size:30px;font-weight:700;font-stretch:125%;letter-spacing:-.025em;line-height:1.2}
 .ric-livello{position:relative;margin-top:8px}
-.ric-livello .bar{height:12px;margin-top:0}
-.ric-livello .bar i{background:var(--txt)}
-.ric-tacca{position:absolute;top:-4px;width:3px;height:20px;margin-left:-1.5px;background:var(--txt);box-shadow:0 0 0 2px var(--s1)}
+.ric-livello .bar{height:26px;margin-top:0;border-radius:9px}
+.ric-tacca{position:absolute;top:-5px;width:4px;height:36px;margin-left:-2px;border-radius:2px;background:var(--txt);box-shadow:0 0 0 3px var(--s1)}
 .ric-programma{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 .ric-programma p{color:var(--muted)}
 .ric-sett{margin-top:4px}
 /* alone largo quanto uno spazio: le linee delle ore non attraversano le scritte */
-.ric-sett text{stroke:var(--bg);stroke-width:8px}
+.ric-sett text{stroke:var(--s1);stroke-width:8px}
 .ric-sett text.ric-su{stroke:var(--s2)}
 @media (forced-colors:active){.ric-sett text,.ric-sett text.ric-su{stroke:Canvas}}
 .ric-prossimo{fill:var(--s2)}
 .ric-banda.tenue{opacity:.45}
-.ric-punto{fill:var(--d-viaggio);stroke:var(--bg);stroke-width:2}
-.ric-punto.stima{fill:var(--bg);stroke:var(--d-viaggio);stroke-width:2.5}
+.ric-punto{fill:var(--d-viaggio);stroke:var(--s1);stroke-width:2}
+.ric-punto.stima{fill:var(--s1);stroke:var(--d-viaggio);stroke-width:2.5}
 .ric-sett text .ric-ora{font-weight:600}
-.ric-due{display:grid;grid-template-columns:minmax(0,1fr);gap:0 40px;align-items:start}
+.ric-due{display:grid;grid-template-columns:minmax(0,1fr);gap:0 16px;align-items:stretch}
 .ric-due>*{min-width:0}
 @container rec (min-width:920px){.ric-due{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ric-due .bar{margin:8px 0}
@@ -10997,31 +11449,37 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 @container rec (min-width:920px){.ric-wb{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;align-items:start}}
 .ric-wb>*,.ric-wb-lato>*{min-width:0}
 .ric-wb-lato{display:flex;flex-direction:column;gap:20px}
-.ric-wb-sess .num .v{font-size:28px}
+.ric-wb-sess .num .v{font-size:26px}
 /* la durata (es. 1 h 25 min) sta su una riga: se due colonne non bastano, una */
 .ric-wb-sess .numeri.tre{grid-template-columns:repeat(auto-fill,minmax(min(100%,10em),1fr))}
-.ric-wb-testa{display:flex;align-items:center;justify-content:space-between;gap:16px}
-.ric-wb-testa img{flex:0 0 auto;width:104px;height:128px;object-fit:contain}
-.ric-wb-parola{font-size:20px;font-weight:500}
+.ric-wb-testa{display:flex;flex-wrap:wrap-reverse;align-items:center;justify-content:space-between;gap:16px}
+.ric-wb-testa>div{flex:1 1 0;min-width:min(100%,11em)}
+.ric-wb-testa img{flex:0 0 auto;width:150px;height:188px;object-fit:contain}
+.ric-wb-parola{font-size:20px;font-weight:600}
 .ric-wb-kw{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:4px}
-.ric-wb-kw b{font-size:28px;font-weight:600;line-height:1.15}
+.ric-wb-kw b{overflow-wrap:anywhere;font-size:clamp(40px,11.5cqi,60px);letter-spacing:-.045em;line-height:1}
 .ric-wb-kw span{color:var(--muted);font-size:13px}
-.ric-wb .ric-livello{margin-top:16px}
-.ric-wb .ric-livello .bar{height:16px}
-.ric-wb .ric-tacca{height:24px}
+.ric-wb .ric-livello{margin-top:24px}
+.ric-wb .ric-livello .bar{height:44px;border-radius:14px;padding:5px}
+.ric-wb .ric-livello .bar::before,.ric-wb .ric-livello .bar::after{inset:5px}
+.ric-wb .ric-tacca{height:54px}
+/* in carica la luce corre lungo la striscia */
+.ric-wb .ric-livello .bar i{overflow:hidden}
+.ric-wb .ric-livello .bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 40%,rgba(255,255,255,.8) 50%,transparent 60%);opacity:0;transform:translateX(-60%)}
+.ric-wb.in-carica .ric-livello .bar i::after{opacity:1;animation:corri 2.4s linear infinite}
 .ric-estremi{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:8px;color:var(--muted);font-size:13px}
 .ric-estremi b{color:var(--txt);font-size:14px}
 .ric-wb-azioni{margin-top:16px}
 #p11 .btn.grande{min-width:8em}
-#p11 .btn.avvia,#p11 .btn.ferma{background:transparent;border-color:var(--line-control);color:var(--txt)}
-#p11 .btn.avvia:hover,#p11 .btn.ferma:hover{background:var(--s2);border-color:var(--txt)}
-#p11 .btn.avvia.primario{background:var(--accent);border-color:var(--accent-txt);color:var(--on-accent)}
+#p11 .btn.avvia,#p11 .btn.ferma{background:var(--s2);color:var(--txt)}
+#p11 .btn.avvia:hover,#p11 .btn.ferma:hover{background:color-mix(in srgb,var(--txt) 16%,var(--s2))}
+#p11 .btn.avvia.primario{background:var(--accent);color:var(--on-accent)}
 .ric-wb .esito:empty{min-height:0}
 .ric-wb-guasto{margin-top:4px;color:var(--warn);font-size:13px}
 .ric-wb-guasto:empty{display:none}
 .ric-wb .ric-programma{margin-top:12px;gap:4px 12px;font-size:13px}
 #p11 .ric-corrente .inp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
-#p11 .ric-corrente .inp b{font-size:20px;font-weight:600}
+#p11 .ric-corrente .inp b{font-size:34px;font-weight:700;font-stretch:125%;letter-spacing:-.025em;line-height:1}
 #p11 .ric-corrente .inp input[type=range]{grid-column:1/-1;width:100%;min-height:44px}
 .ric-auto-testa{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ric-auto-testa h2{margin:0}
@@ -11034,26 +11492,28 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 @container rec (min-width:920px){.ric-periodi{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .ric-periodi button.tile{padding:8px 12px 12px;border:1px solid var(--line-control);border-radius:8px}
 .ric-periodi button.tile[aria-pressed="true"]{border-color:var(--accent-txt);background:var(--accent-soft);box-shadow:inset 0 -3px 0 var(--accent-txt)}
-.ric-periodi .v{font-size:28px;line-height:1.15}
+.ric-periodi .v{font-size:30px;line-height:1.15}
 .ric-periodi .nota{margin:0}
 .ric-periodi [data-f]{pointer-events:none}
 .ric-manuale{margin:0 0 16px}
-.app details.ric-manuale>summary{display:inline-flex;min-height:36px;padding:0 16px;border:1px solid var(--line-control);border-radius:4px;color:var(--txt)}
+.app details.ric-manuale>summary{display:inline-flex;min-height:42px;padding:0 18px;border:1px solid transparent;border-radius:14px;background:var(--s2);color:var(--txt);transition:background-color .2s var(--curva)}
+.app details.ric-manuale>summary:hover{background:color-mix(in srgb,var(--txt) 16%,var(--s2));text-decoration:none}
 .app details.ric-manuale>summary::before{display:none}
 .app details.ric-manuale[open]>summary{border-color:var(--txt)}
 .ric-form{margin-top:12px}
 .ric-manuale.modifica>summary .ico{display:none}
-.ric-campi-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 16px}
+.ric-campi-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,10em),1fr));gap:12px 16px}
 .ric-campi-form .campo[data-ric="largo"]{grid-column:1/-1}
 .ric-campi-form input,.ric-campi-form select,.ric-filtri input,.ric-filtri select{width:100%}
 .ric-filtri{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.6fr);gap:12px}
 .ric-attivo{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;min-height:36px;margin:8px 0;color:var(--muted);font-size:13px}
 .ric-lista{margin-top:4px}
+@container rec (min-width:920px){.due-col.ric-lista{display:flex;flex-wrap:wrap;align-items:flex-start;gap:24px}.ric-lista>:first-child{flex:0 1 17.3em;min-width:0}.ric-lista>:last-child{flex:1 1 20em;min-width:0}}
 #p4 .ric-tab .dx{text-align:right}
 .ric-tab td,.ric-tab th[scope="row"]{vertical-align:middle}
 .ric-tab .ric-quando{font-variant-numeric:tabular-nums;white-space:nowrap}
 .ric-tab td.ric-tipo{white-space:normal}
-.ric-dove{color:var(--muted);font-size:12px;font-weight:400}
+.ric-dove{color:var(--muted);font-size:13px;font-weight:400}
 .ric-az{text-align:right}
 .ric-az .ric-det-b{margin-right:4px;font-size:13px}
 .ric-det-b .ico{transition:transform .16s var(--curva)}
@@ -11062,8 +11522,8 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .ric-tab tr.ric-r.aperta td,.ric-tab tr.ric-r.aperta th{border-bottom-color:transparent}
 .ric-tab tr.ric-det td{padding:0 8px 12px;white-space:normal}
 .ric-det dl{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0}
-.ric-det dt{color:var(--muted);font-size:12px}
-.ric-det dd{margin:0;font-weight:500}
+.ric-det dt{color:var(--muted);font-size:13px}
+.ric-det dd{margin:0;font-weight:550}
 .ric-tab tr.totrow td,.ric-tab tr.totrow th{border-top:1px solid var(--line-control);border-bottom:0}
 .ric-riepilogo{margin-top:20px}
 .ric-riepilogo .num .v{font-size:20px}
@@ -11073,7 +11533,9 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 }
 
 .ric-tabbox{container:rictab / inline-size}
-@container rictab (max-width:599px){
+/* spazio giusto per la tabella intera: Dettagli resta come sola freccia (il nome è nell'aria-label) */
+@container rictab (min-width:560px) and (max-width:679px){#p4 .ric-tab .ric-det-b{width:36px;margin:0;padding:0}#p4 .ric-tab .ric-det-b .et{display:none}#p4 .ric-tab .ric-az .btn.icona{width:36px}#p4 .ric-tab .ric-az .btn{vertical-align:middle}#p4 .ric-tab .ric-az-b{gap:4px}}
+@container rictab (max-width:559px){
 #p4 .ric-tab,#p4 .ric-tab tbody{display:block}
 #p4 .ric-tab tr:has(th:not([scope="row"])){display:none}
 #p4 .ric-tab tr.ric-r{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:4px 8px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
@@ -11099,9 +11561,9 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 @media (pointer:coarse){.app details.ric-manuale>summary{min-height:44px}#p4 .cal-griglia button{min-height:44px}}
 
 /* == viaggi == */
-.vg-somma{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0;color:var(--muted);font-size:14px}
-.vg-somma b{color:var(--txt);font-size:16px;font-weight:600}
-.vg-corso{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin:0 0 20px;padding:16px;border-radius:8px;background:var(--s1);border:1px solid var(--line)}
+.vg-somma{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 36px;margin:0 0 20px;color:var(--muted);font-size:15px}
+.vg-somma b{color:var(--txt);font-size:34px;font-weight:700;font-stretch:125%;letter-spacing:-.03em;line-height:1.1}
+.vg-corso{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin:0 0 16px;padding:24px;border-radius:26px;background:var(--accent-soft)}
 .vg-corso-testo{flex:1 1 260px;min-width:0}
 .vg-corso h2{margin-bottom:8px}
 .vg-corso-km{margin:12px 0 0;color:var(--muted);font-size:13px}
@@ -11115,8 +11577,8 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .vg-tratta li:first-child .vg-punto::after{content:"";position:absolute;left:7px;top:17px;width:2px;height:calc(100% - 10px);background:var(--d-viaggio)}
 .vg-tratta li+li .vg-punto.adesso::before{border-color:var(--accent-txt);background:var(--accent)}
 .vg-luogo{min-width:0;overflow-wrap:anywhere}
-.vg-luogo b{font-weight:500}
-.vg-luogo small{margin-left:8px;color:var(--muted);font-size:12px}
+.vg-luogo b{font-weight:550}
+.vg-luogo small{margin-left:8px;color:var(--muted);font-size:13px}
 .vg-barra{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 20px}
 .app .vg-barra .vg-cerca{flex:0 1 340px}
 @container rec (max-width:719px){.app .vg-barra .vg-cerca{flex:1 1 100%;min-height:44px}}
@@ -11130,13 +11592,13 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .main table.vg-tab th.vg-percorso{width:100%;white-space:normal}
 .main table.vg-tab td:last-child,.main table.vg-tab th:last-child{padding-right:0}
 .main table.vg-tab th{padding:8px 12px 8px 0}
-.vg-n{display:block;font-size:16px;font-weight:600}
-.vg-s{display:block;color:var(--muted);font-size:12px}
+.vg-n{display:block;font-size:17px;font-weight:650;font-stretch:112%}
+.vg-s{display:block;color:var(--muted);font-size:13px}
 .main table.vg-tab tr.vg-giorno th{padding:20px 0 8px;color:var(--txt);font-size:14px;font-weight:600}
 .vg-giorno th span+span{float:right;color:var(--muted);font-weight:400;font-size:13px}
 .vg-det{display:none}
 .vg-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px 12px;margin:8px 0 4px;font-size:13px}
-.vg-dl dt{color:var(--muted);font-size:12px}
+.vg-dl dt{color:var(--muted);font-size:13px}
 .vg-dl dd{margin:0}
 .vg-dl .largo{grid-column:1/-1}
 @container rec (max-width:999px){
@@ -11158,7 +11620,7 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .vg-arch summary{gap:8px 12px}
 .vg-arch .vg-nome{flex:0 0 6.5em}
 .vg-arch .tr{margin-left:auto;color:var(--muted);font-size:13px;font-weight:400;text-align:right}
-.vg-asta{flex:1 1 40px;height:6px;border-radius:999px;background:var(--s2);overflow:hidden}
+.vg-asta{flex:1 1 40px;height:8px;border-radius:999px;background:var(--s2);overflow:hidden}
 .vg-asta i{display:block;height:100%;background:var(--d-viaggio)}
 .vg-arch details.mese{padding-left:16px}
 .vg-giorni{list-style:none;margin:0 0 8px;padding:0 0 0 16px}
@@ -11183,54 +11645,55 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .vg-q.pubblica{background:var(--d-pubblica)}
 .impilata>i.vg-q{margin:0;height:100%;border-radius:0}
 .main table.vg-per td,.main table.vg-per tbody th{vertical-align:baseline}
-.main table.vg-per th,.main table.vg-per td{white-space:normal;overflow-wrap:anywhere}
+.main table.vg-per th,.main table.vg-per td{padding-inline:5px;white-space:normal;overflow-wrap:normal}
+.main table.vg-per td{white-space:nowrap}
 .main table.vg-per th[scope="row"]{font-weight:600}
-.main table.vg-per td[data-vg-col="km"]{font-size:16px;font-weight:600}
+.main table.vg-per td[data-vg-col="km"]{font-size:15px;font-weight:650}
 .main table.vg-per thead th{vertical-align:bottom}
-.vg-grande{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0;color:var(--muted);font-size:13px}
-.vg-grande b{color:var(--txt);font-size:28px;font-weight:600}
-.vg-col{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;height:144px;border-bottom:1px solid var(--line-control)}
-.vg-col.basso{height:72px}
+.vg-grande{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:0;color:var(--muted);font-size:14px}
+.vg-grande b{color:var(--txt);font-size:clamp(34px,9cqi,48px);line-height:1.05;overflow-wrap:anywhere}
+.vg-col{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;height:200px}
+.vg-col.basso{height:88px}
 .vg-col span{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;height:100%;padding-top:20px}
-.vg-col i{display:block;flex:0 0 auto;background:var(--d-viaggio)}
-.vg-col b{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:12px;font-weight:500;line-height:16px;white-space:nowrap}
+.vg-col i{display:block;flex:0 0 auto;border-radius:7px 7px 3px 3px;background:var(--d-viaggio)}
+.vg-col b{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:13px;font-weight:550;line-height:16px;white-space:nowrap}
 .vg-col b.dx{left:auto;right:0;transform:none}
 .vg-col b.sx{left:0;transform:none}
-.vg-asse{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:4px;color:var(--muted);font-size:12px}
+.vg-asse{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:4px;color:var(--muted);font-size:13px}
 .vg-asse span{min-width:0;white-space:nowrap}
 .vg-asse .fine{justify-self:end}
 .app .vg-andamento details>summary,.app section details.apri>summary{color:var(--txt)}
 .main table.vg-mini{max-width:420px}
 .main table.vg-mini td,.main table.vg-mini th[scope="row"]{padding:8px}
-.vg-totali{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9em),1fr));gap:16px;margin:0}
-.vg-totali dt{color:var(--muted);font-size:12px}
-.vg-totali dd{margin:0;font-size:16px;font-weight:600}
+.vg-totali{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,11em),1fr));gap:16px;margin:0}
+.vg-totali dt{color:var(--muted);font-size:13px}
+.vg-totali dd{overflow-wrap:anywhere;margin:0;font-size:20px;font-weight:700;font-stretch:112%;letter-spacing:-.015em}
 .vg-totali div{display:flex;flex-direction:column;gap:4px;min-width:0}
 .main table.vg-rotte td,.main table.vg-rotte th[scope="row"]{vertical-align:middle}
 .main table.vg-rotte th[scope="row"]:first-child{width:40%;white-space:normal}
 .vg-rotte .vg-asta{display:block;margin-top:8px;height:4px;background:none}
 .vg-um{display:none}
-.vg-leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 4px;color:var(--muted);font-size:12px}
+.vg-leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 4px;color:var(--muted);font-size:13px}
 .vg-leg span{display:inline-flex;align-items:center}
 .vg-leg .vg-q{margin-right:8px}
-.app details.anno>summary .vg-tot{margin-left:auto;text-align:right;font-weight:500;font-size:13px}
+.app details.anno>summary .vg-tot{margin-left:auto;text-align:right;font-weight:550;font-size:13px}
 .vg-tot .vg-s{font-weight:400}
 .main table.vg-mesi td,.main table.vg-mesi th[scope="row"]{vertical-align:top;white-space:normal}
 .vg-mesi th:nth-child(2){width:30%}
 .vg-mesi th:nth-child(3){width:42%}
-.vg-mesi .vg-v{display:block;font-weight:500}
-.vg-mesi .vg-asta{display:block;height:8px;margin-top:4px;border-radius:2px;background:none}
-.vg-mesi .vg-asta i{border-radius:2px}
-.vg-pila{display:flex;gap:1px;height:8px;margin:4px 0;overflow:hidden;border-radius:2px}
+.vg-mesi .vg-v{display:block;font-weight:550}
+.vg-mesi .vg-asta{display:block;height:12px;margin-top:6px;border-radius:4px;background:none}
+.vg-mesi .vg-asta i{border-radius:4px}
+.vg-pila{display:flex;gap:2px;height:12px;margin:6px 0;overflow:hidden;border-radius:4px}
 .vg-pila i.vg-q{width:auto;height:100%;margin:0;border-radius:0}
 @container rec (max-width:999px){
   .main table.vg-per,.main table.vg-per tbody,.main table.vg-rotte,.main table.vg-rotte tbody,.main table.vg-mesi,.main table.vg-mesi tbody{display:block}
   .main table.vg-per thead,.main table.vg-rotte thead,.main table.vg-mesi thead{display:none}
-  .main table.vg-per tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .main table.vg-per tr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(5.2em,calc((100% - 26px)/3))),1fr));gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
   .main table.vg-per td,.main table.vg-rotte td,.main table.vg-mesi td,.main table.vg-per tbody th,.main table.vg-rotte tbody th,.main table.vg-mesi tbody th{display:block;min-width:0;padding:0;border:0;text-align:left;white-space:normal}
-  .main table.vg-per td[data-et]:not(:first-child)::before{content:attr(data-et);display:block;color:var(--muted);font-size:12px;font-weight:400}
-  .main table.vg-per th[scope="row"]{grid-column:1/3;align-self:center;font-size:14px}
-  .main table.vg-per td[data-vg-col="km"]{grid-column:3;grid-row:1;text-align:right}
+  .main table.vg-per td[data-et]:not(:first-child)::before{content:attr(data-et);display:block;color:var(--muted);font-size:13px;font-weight:400}
+  .main table.vg-per th[scope="row"]{grid-column:1/-2;align-self:center;font-size:14px}
+  .main table.vg-per td[data-vg-col="km"]{grid-column:-2/-1;text-align:right}
   .main table.vg-per td[data-vg-col="km"][data-et]::before{content:none}
   .main table.vg-rotte tr{display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 0}
   .main table.vg-rotte th[scope="row"]:first-child{flex:1 1 100%;width:auto;font-weight:600}
@@ -11247,10 +11710,8 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
   .app details.anno>summary .vg-tot{flex:1 1 100%;margin:0;text-align:left}
 }
 @container rec (min-width:600px) and (max-width:999px){
-  .main table.vg-per tr{grid-template-columns:repeat(5,minmax(0,1fr))}
-  .main table.vg-per th[scope="row"]{grid-column:1/5}
-  .main table.vg-per td[data-vg-col="km"]{grid-column:5}
-  .main table.vg-mesi tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"mese spesa" "km en"}
+  .main table.vg-per tr{grid-template-columns:repeat(auto-fill,minmax(min(100%,max(5.2em,calc((100% - 50px)/5))),1fr))}
+      .main table.vg-mesi tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"mese spesa" "km en"}
   .main table.vg-mesi td:nth-child(4){justify-self:end}
 }
 .main table.vg-mini,.main table.vg-mini thead{display:table}
@@ -11268,26 +11729,22 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 
 /* p8 */
 .vg-adesso{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:0 32px}
-.vg-stag{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
-.vg-stag dt{color:var(--muted);font-size:12px}
-.vg-stag dd{margin:0;font-size:20px;font-weight:600}
-.vg-stag small{color:var(--muted);font-size:12px;font-weight:400}
 .campo.vg-periodo{align-items:flex-start;margin-bottom:12px}
 .vg-scatter{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;padding-top:8px}
-.vg-y{position:relative;width:2.6em;height:300px;color:var(--muted);font-size:12px}
+.vg-y{position:relative;width:2.6em;height:300px;color:var(--muted);font-size:13px}
 .vg-y span{position:absolute;right:0;transform:translateY(50%);line-height:1}
-.vg-area{position:relative;height:300px;border-left:1px solid var(--line-control);border-bottom:1px solid var(--line-control);cursor:crosshair;touch-action:manipulation}
+.vg-area{position:relative;height:var(--vg-alt,300px);border-left:1px solid var(--line-control);border-bottom:1px solid var(--line-control);cursor:crosshair;touch-action:manipulation}
 .vg-area svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .vg-area line{vector-effect:non-scaling-stroke}
 .vg-filo{stroke:var(--line);stroke-width:1}
 .vg-media{stroke:var(--txt);stroke-width:4}
 .vg-tendenza{stroke:var(--txt);stroke-width:1.5;stroke-dasharray:6 4}
-.vg-area i{position:absolute;width:7px;height:7px;margin:0 0 -3.5px -3.5px;border-radius:999px;background:var(--d-viaggio);opacity:.8}
-.vg-area i.scelto{z-index:1;width:11px;height:11px;margin:0 0 -5.5px -5.5px;opacity:1;outline:2px solid var(--focus)}
-.vg-x{position:relative;grid-column:2;height:1.5em;margin-top:.6em;color:var(--muted);font-size:12px}
+.vg-area i{position:absolute;width:9px;height:9px;margin:0 0 -4.5px -4.5px;border-radius:999px;background:var(--d-viaggio);opacity:.72}
+.vg-area i.scelto{z-index:1;width:15px;height:15px;margin:0 0 -7.5px -7.5px;opacity:1;outline:2px solid var(--focus)}
+.vg-x{position:relative;grid-column:2;height:1.5em;margin-top:.6em;color:var(--muted);font-size:13px}
 .vg-x span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
 .vg-x span:last-child{transform:translateX(-100%)}
-.vg-unita{margin:4px 0 0;color:var(--muted);font-size:12px}
+.vg-unita{margin:4px 0 0;color:var(--muted);font-size:13px}
 .vg-segno{display:inline-block;width:14px;margin-right:8px;vertical-align:middle}
 .vg-segno.punto{width:7px;height:7px;border-radius:999px;background:var(--d-viaggio)}
 .vg-segno.media{height:4px;background:var(--txt)}
@@ -11301,12 +11758,13 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .main table.vg-barre td.dx{padding-left:12px;text-align:right}
 .main table.vg-barre td.vg-b{width:42%}
 .main table.vg-barre td::before{content:none!important}
-.vg-b i{display:block;height:8px;border-radius:2px;background:var(--d-viaggio)}
+.vg-b i{display:block;height:14px;border-radius:5px;background:var(--d-viaggio)}
 .vg-barre th .vg-s{white-space:nowrap}
+.vg-barre .delta-ok{color:var(--good)}.vg-barre .delta-ko{color:var(--bad)}
 .row .vg-s{margin-top:4px}
 @container rec (min-width:1000px){
   .grid.g2.vg-temp{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
-  .vg-lato>.sez:first-child{border-top:0;padding-top:0}
+  .vg-lato>.sez:first-child{margin-top:16px}
   /* nella colonna stretta: fascia e valore su una riga, la barra sotto */
   .main .vg-temp table.vg-barre,.main .vg-temp table.vg-barre tbody{display:block}
   .main .vg-temp table.vg-barre tr,.main .vg-temp table.vg-barre tr:has(th){display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -11324,34 +11782,32 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 }
 .vg-ora-b{fill:var(--d-viaggio)}
 /* == costi == */
-.costi-eroe{container:costi / inline-size;padding:24px;border-radius:8px;background:var(--s1)}
-.costi-num{margin:0;overflow-wrap:anywhere}
-.costi-eroe .costi-num{line-height:1.25;white-space:normal}
-.costi-frase{margin:8px 0 0;font-size:16px;line-height:1.4}
+.costi-eroe{container:costi / inline-size;padding:32px;border-radius:26px;background:var(--s1)}
+.costi-num.enorme{display:block;margin:0;font-size:clamp(46px,9cqi,92px);letter-spacing:-.045em;line-height:1;overflow-wrap:anywhere;white-space:normal}
+.costi-frase{margin:12px 0 0;font-size:18px;font-weight:550;line-height:1.35}
 .costi-eroe .costi-frase+.nota{margin-top:4px}
 .costi-riga-barra{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;margin-top:20px}
 .costi-riga-barra b{margin-left:auto;font-size:16px;font-weight:600}
-.costi-barra{display:flex;gap:2px;min-height:28px;margin-top:8px}
-.costi-s{display:block;min-width:2px;border-radius:2px}
-.costi-salto{display:flex;align-items:center;justify-content:center;min-width:0;padding:0 4px;border:1.5px dashed var(--good);border-radius:4px;color:var(--good);font-size:13px;font-weight:600;text-align:center}
+.costi-barra{display:flex;gap:3px;min-height:44px;margin-top:8px}
+.costi-s{display:block;min-width:3px;border-radius:6px}
+.costi-salto{display:flex;align-items:center;justify-content:center;min-width:0;padding:0 4px;border:2px dashed var(--good);border-radius:10px;color:var(--good);font-size:15px;font-weight:600;text-align:center}
 .costi-salto.su{border-color:var(--bad);color:var(--bad)}
-.costi-en{background:var(--txt)}
+.costi-en{background:var(--d-viaggio)}
 .costi-km{background:var(--d-viaggio)}
 .costi-pre{background:repeating-linear-gradient(135deg,var(--muted) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--muted)}
-.costi-tag{background:var(--muted)}
-.costi-bol{background:var(--line-control)}
-/* nel confronto le voci sono spese, non fonti di energia: scala neutra */
+.costi-tag{background:var(--d-casa)}
+.costi-bol{background:var(--d-pubblica)}
 #p5 details>summary,#p6 details>summary,#p7 details>summary,#p10 details>summary,#p6 .btn.testo,#p10 .btn.testo{color:var(--txt)}
 .costi-affid .nota{margin:8px 0 16px}
-.costi-q{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:2px}
-.costi-muto{color:var(--muted);font-size:12px;font-weight:400}
+.costi-q{display:inline-block;width:12px;height:12px;margin-right:8px;border-radius:4px}
+.costi-muto{color:var(--muted);font-size:13px;font-weight:400}
 .costi-tab{margin-top:24px}
 .costi-tab tr.costi-tot td,.costi-tab tr.costi-tot th{border-bottom:0;font-weight:600}
 .costi-buono{color:var(--good)}
 .costi-avviso{margin:8px 0 0;color:var(--warn);font-size:13px}
 .costi-avviso:empty,.nota:empty{display:none}
 @container rec (max-width:719px){
-.costi-eroe{padding:16px}
+.costi-eroe{padding:20px 16px;border-radius:22px}
 }
 /* sotto i 560px della superficie le quattro colonne non stanno: una voce per blocco */
 @container costi (max-width:40em){
@@ -11360,14 +11816,14 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .costi-eroe .costi-tab tr:has(th:not([scope="row"])){display:none}
 .costi-eroe .costi-tab td,.costi-eroe .costi-tab th[scope="row"]{display:block;min-width:0;padding:0;border:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .costi-eroe .costi-tab th[scope="row"]:first-child{grid-column:1/-1;font-weight:600}
-.costi-eroe .costi-tab td[data-et]:not(:first-child)::before{content:attr(data-et);display:block;color:var(--muted);font-size:12px;font-weight:400}
+.costi-eroe .costi-tab td[data-et]:not(:first-child)::before{content:attr(data-et);display:block;color:var(--muted);font-size:13px;font-weight:400}
 .costi-eroe .costi-tab tr.costi-tot{border-bottom:0}
 }
 @media (forced-colors:active){
 .costi-s,.costi-q{background:CanvasText;forced-color-adjust:none}
 .costi-pre{background:repeating-linear-gradient(135deg,CanvasText 0 3px,Canvas 3px 6px)}
 }
-.costi-titolo{margin:0;font-size:28px;font-weight:600;line-height:1.2}
+.costi-titolo{margin:0;font-size:36px;font-weight:700;font-stretch:125%;letter-spacing:-.03em;line-height:1.1}
 .costi-titolo.bad{color:var(--bad)}
 .costi-titolo.warn{color:var(--warn)}
 .costi-scad{margin:0;padding:0;list-style:none}
@@ -11375,29 +11831,29 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .costi-scad .costi-sc{min-height:56px;padding:8px 0;border-top:1px solid var(--line)}
 .costi-sc-nome,.costi-sc-stato{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
 .costi-sc-nome b,.costi-sc-stato b{font-weight:600}
-.costi-sc-nome span,.costi-sc-stato span{color:var(--muted);font-size:12px}
+.costi-sc-nome span,.costi-sc-stato span{color:var(--muted);font-size:13px}
 .costi-sc-stato{align-items:flex-end;text-align:right}
 .costi-sc.bad .costi-sc-stato b{color:var(--bad)}
 .costi-sc.warn .costi-sc-stato b{color:var(--warn)}
 .costi-traccia{position:relative;height:16px;margin:0 7px}
 .costi-scad .costi-traccia::before{content:"";position:absolute;top:7px;right:0;left:0;height:2px;background:var(--line-control);opacity:.5}
 .costi-filo{position:absolute;top:2px;bottom:2px;width:1px;background:var(--line)}
-.costi-punto{position:absolute;top:1px;width:14px;height:14px;margin-left:-7px;border-radius:999px;background:var(--txt)}
-.costi-punto.stima{background:var(--s1);border:3px solid var(--txt)}
+.costi-punto{position:absolute;top:-1px;width:18px;height:18px;margin-left:-9px;border-radius:999px;background:var(--accent);box-shadow:inset 0 0 0 2px var(--accent-txt)}
+.costi-punto.stima{background:var(--s1);border:3px solid var(--txt);box-shadow:none}
 .costi-sc.bad .costi-punto{background:var(--bad);border-color:var(--bad)}
 .costi-sc.warn .costi-punto{background:var(--warn);border-color:var(--warn)}
 .costi-sc.bad .costi-punto.stima,.costi-sc.warn .costi-punto.stima{background:var(--s1)}
-.costi-asse{margin-top:20px;color:var(--muted);font-size:12px}
+.costi-asse{margin-top:20px;color:var(--muted);font-size:13px}
 .costi-asse .costi-traccia{height:18px}
 .costi-oggi{position:absolute;left:0;transform:translateX(-25%)}
 .costi-etm{position:absolute;transform:translateX(-50%);white-space:nowrap}
-.p1-coppie{display:grid;grid-template-columns:minmax(0,1fr);gap:0 40px;align-items:start}
+.p1-coppie{display:grid;grid-template-columns:minmax(0,1fr);gap:0 16px;align-items:stretch}
 .p1-coppie>*{min-width:0}
 @container rec (min-width:920px){.p1-coppie{grid-template-columns:repeat(2,minmax(0,1fr))}.p1-coppie.larga{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
-.costi-moduli{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));column-gap:32px;align-items:start}
+.costi-moduli{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));column-gap:16px;align-items:stretch}
 .costi-moduli .campo,.costi-campi .campo{margin-top:12px}
 .costi-moduli .campo input,.costi-campi input,.costi-campi select{width:100%}
-.costi-campi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));column-gap:16px}
+.costi-campi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));column-gap:16px}
 .costi-stacco{margin-top:20px}
 .costi-sporco{margin:8px 0 0;color:var(--warn);font-size:13px}
 #p6 [data-gomme]{white-space:pre-line}
@@ -11422,7 +11878,7 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .costi-soh p{margin:0}
 .costi-soh .costi-riga-barra{margin-top:0}
 .costi-soh .nota{margin-top:8px}
-.costi-soh .enorme small{margin-left:4px;color:var(--muted);font-size:28px}
+.costi-soh .enorme small{margin-left:4px;color:var(--muted);font-size:.42em;letter-spacing:0}
 .costi-soh .costi-titolo{margin-top:4px}
 .costi-titolo.good{color:var(--good)}
 .costi-persa{min-width:6px;border:1px solid var(--muted);border-radius:2px;background:repeating-linear-gradient(135deg,var(--muted) 0 2px,transparent 2px 6px)}
@@ -11431,9 +11887,9 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .costi-scala{margin-top:28px}
 .costi-linea{position:relative;height:16px;margin:0 16px}
 .costi-linea::before{content:"";position:absolute;top:7px;right:0;left:0;height:2px;background:var(--line-control);opacity:.5}
-.costi-tacche{position:relative;height:18px;margin:4px 16px 0;color:var(--muted);font-size:12px}
+.costi-tacche{position:relative;height:18px;margin:4px 16px 0;color:var(--muted);font-size:13px}
 .costi-tacche span{position:absolute;transform:translateX(-50%)}
-.costi-chiave{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;color:var(--muted);font-size:12px}
+.costi-chiave{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;color:var(--muted);font-size:13px}
 .costi-chiave .costi-punto{position:static;display:inline-block;width:10px;height:10px;margin:0 8px 0 0}
 .costi-chiave .costi-punto.stima{border-width:2px}
 .costi-corto{max-width:10em}
@@ -11443,12 +11899,12 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 }
 .costi-imp{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
 .costi-indice{display:flex;flex-wrap:wrap;gap:8px}
-.costi-gruppi{min-width:0;max-width:760px}
-.costi-gruppi>.sez:first-child{margin-top:0;border-top:0;padding-top:0}
+.costi-gruppi{min-width:0;max-width:860px}
+.costi-gruppi>.sez:first-child{margin-top:0}
 .costi-gruppi h3{margin-top:24px}
 [data-costi-sez]{scroll-margin-top:calc(var(--rec-top) + 60px)}
 @container rec (min-width:1000px){
-.costi-imp{grid-template-columns:180px minmax(0,1fr);gap:40px}
+.costi-imp{grid-template-columns:190px minmax(0,1fr);gap:24px}
 .costi-indice{position:sticky;top:calc(var(--rec-top) + 16px);flex-direction:column;align-self:start;gap:4px}
 .costi-indice .btn{justify-content:flex-start;border-color:transparent;text-align:left}
 .costi-indice .btn:hover{border-color:var(--line-control)}
@@ -11465,28 +11921,28 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .costi-zona[hidden]{display:none}
 .costi-gruppi .campo{margin-top:12px}
 .costi-gruppi [data-costi-modulo="nt"] input,.costi-gruppi [data-costi-modulo="nt"] textarea{width:100%}
-.costi-temi{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,124px),1fr));gap:12px}
-.costi-tema{display:flex;flex-direction:column;gap:8px;min-width:0;padding:8px;border:1px solid var(--line-control);border-radius:8px;background:transparent;color:var(--txt);font-size:13px;font-weight:500;font-family:inherit;text-align:left;cursor:pointer}
+.costi-temi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:12px}
+.costi-tema{display:flex;flex-direction:column;gap:10px;min-width:0;padding:8px 8px 12px;border:1px solid var(--line-control);border-radius:20px;transition:transform .35s var(--scatto),border-color .2s var(--curva);background:transparent;color:var(--txt);font-size:13px;font-weight:550;font-family:inherit;text-align:left;cursor:pointer}
 .costi-tema:hover{border-color:var(--txt)}
+.costi-tema:active{transform:scale(.97)}
 .costi-tema[aria-pressed="true"]{border-color:var(--txt);box-shadow:inset 0 0 0 1px var(--txt)}
-.costi-ant{display:grid;grid-template-columns:22% 1fr;grid-template-rows:1fr auto;height:72px;overflow:hidden;border:1px solid var(--line);border-radius:4px;background:var(--a-bg);forced-color-adjust:none}
-.costi-ant i{grid-row:1 / 3;background:var(--a-rail)}
-.costi-ant b{position:relative;margin:8px;border-radius:3px;background:var(--a-s1)}
-.costi-ant b::before{content:"";position:absolute;top:8px;left:8px;width:45%;height:5px;border-radius:2px;background:var(--a-txt)}
-.costi-ant em{width:55%;height:8px;margin:0 8px 8px;border-radius:2px;background:var(--a-acc)}
-.app[data-mode="dark"] [data-ant="ev"]{--a-bg:#131311;--a-s1:#1b1b19;--a-rail:#0b0b0a;--a-acc:#ffd23f;--a-txt:#f3f2ec}
-.app[data-mode="light"] [data-ant="ev"]{--a-bg:#f1f2f2;--a-s1:#ffffff;--a-rail:#0e0e0d;--a-acc:#ffd23f;--a-txt:#161613}
-.app[data-mode="dark"] [data-ant="blu"]{--a-bg:#0f1218;--a-s1:#171b23;--a-rail:#090c12;--a-acc:#4d8dff;--a-txt:#eef1f7}
-.app[data-mode="light"] [data-ant="blu"]{--a-bg:#eff1f4;--a-s1:#ffffff;--a-rail:#0c1a33;--a-acc:#1f5fd0;--a-txt:#121722}
-.app[data-mode="dark"] [data-ant="giallo"]{--a-bg:#14130f;--a-s1:#1d1b15;--a-rail:#0c0b08;--a-acc:#f5cb39;--a-txt:#f6f2e6}
-.app[data-mode="light"] [data-ant="giallo"]{--a-bg:#f2f2f0;--a-s1:#ffffff;--a-rail:#1c1808;--a-acc:#f5cb39;--a-txt:#18160f}
-.app[data-mode="dark"] [data-ant="verde"]{--a-bg:#0f1411;--a-s1:#161d19;--a-rail:#090d0b;--a-acc:#57b98a;--a-txt:#edf3ef}
-.app[data-mode="light"] [data-ant="verde"]{--a-bg:#eef1ef;--a-s1:#ffffff;--a-rail:#0b2118;--a-acc:#1b7250;--a-txt:#111a15}
-.app[data-mode="dark"] [data-ant="aviation"]{--a-bg:#121316;--a-s1:#1a1c20;--a-rail:#0a0b0d;--a-acc:#c9d4e2;--a-txt:#eff1f4}
-.app[data-mode="light"] [data-ant="aviation"]{--a-bg:#f0f1f3;--a-s1:#ffffff;--a-rail:#1b2029;--a-acc:#3c4b60;--a-txt:#14161a}
-.modes.costi-modi{display:flex;gap:8px;margin-bottom:12px}
-.modes.costi-modi button{min-width:7em;border:1px solid var(--line-control);color:var(--muted)}
-.modes.costi-modi button.on{border-color:var(--txt);color:var(--txt);box-shadow:inset 0 0 0 1px var(--txt)}
+/* anteprima: il palco del tema in piccolo, fondale e pavimento LED */
+.costi-ant{position:relative;display:block;height:84px;overflow:hidden;border-radius:13px;background:radial-gradient(60% 80% at 64% 40%,var(--a-1),transparent),linear-gradient(180deg,var(--a-2),var(--a-3));forced-color-adjust:none}
+.costi-ant i{position:absolute;right:0;bottom:0;left:0;height:28px;background:var(--suolo)}
+.costi-ant b{position:absolute;bottom:9px;left:10px;width:62%;height:10px;border-radius:3px;background:linear-gradient(90deg,transparent calc(100% - 2px),var(--suolo) 0) 0 0/9px 100%,var(--a-led)}
+.costi-ant em{position:absolute;top:14px;left:12px;width:34%;height:16px;border-radius:5px;background:var(--a-txt)}
+.app[data-mode="dark"] [data-ant="ev"]{--a-1:#474c5d;--a-2:#20232d;--a-3:#13151b;--a-txt:#f7f8fa;--a-led:#ffd23f}
+.app[data-mode="light"] [data-ant="ev"]{--a-1:#ffe88f;--a-2:#ffd23f;--a-3:#fcc81f;--a-txt:#16130a;--a-led:#ffd23f}
+.app[data-mode="dark"] [data-ant="blu"]{--a-1:#3463c4;--a-2:#152c62;--a-3:#0c1734;--a-txt:#f4f7ff;--a-led:#7fb0ff}
+.app[data-mode="light"] [data-ant="blu"]{--a-1:#4a86f5;--a-2:#1f5fd6;--a-3:#1a51bd;--a-txt:#ffffff;--a-led:#8fb9ff}
+.app[data-mode="dark"] [data-ant="giallo"]{--a-1:#6d611f;--a-2:#2d2810;--a-3:#171509;--a-txt:#fbf8ec;--a-led:#ffe34d}
+.app[data-mode="light"] [data-ant="giallo"]{--a-1:#fff4a3;--a-2:#ffe34d;--a-3:#f8d62f;--a-txt:#171505;--a-led:#ffe34d}
+.app[data-mode="dark"] [data-ant="verde"]{--a-1:#2a7355;--a-2:#13382a;--a-3:#0b1d15;--a-txt:#f1faf5;--a-led:#6fe3ac}
+.app[data-mode="light"] [data-ant="verde"]{--a-1:#2f9a6d;--a-2:#17734c;--a-3:#115c3c;--a-txt:#ffffff;--a-led:#7ceab6}
+.app[data-mode="dark"] [data-ant="aviation"]{--a-1:#667287;--a-2:#2d333e;--a-3:#171a20;--a-txt:#f6f8fb;--a-led:#dfe9f6}
+.app[data-mode="light"] [data-ant="aviation"]{--a-1:#f3f7fc;--a-2:#cfdae8;--a-3:#bccadb;--a-txt:#12161c;--a-led:#dfe9f6}
+.modes.costi-modi{display:inline-flex;margin-bottom:12px}
+.modes.costi-modi button{min-width:7em}
 .costi-azione{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 24px;padding:16px 0;border-bottom:1px solid var(--line)}
 .costi-azione p{margin:4px 0 0;color:var(--muted);font-size:13px;max-width:60ch}
 .costi-bottoni{display:flex;flex-direction:column;gap:8px}
@@ -11495,7 +11951,7 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 .costi-azione>.btn{justify-self:start}
 .costi-bottoni{flex-direction:row;flex-wrap:wrap}
 }
-.costi-azzera{margin-top:56px;border-top:1px solid var(--line)}
+.costi-azzera{margin-top:48px}
 .modes.costi-modi{flex-wrap:wrap}
 #p5 td.costi-muto{font-weight:400}
 /* a testo ingrandito le due colonne e le etichette si fanno spazio invece di sovrapporsi */
@@ -11509,11 +11965,18 @@ dialog .azioni-riga{justify-content:flex-end;margin-top:20px}
 /* acceso in tono neutro pieno (l'accento resta all'azione principale); lo dice anche la forma: pallino spostato e spunta */
 .switch input:checked+span{background:var(--txt);border-color:var(--txt)}
 .switch input:checked+span::after{background:var(--bg)}
-.switch input:checked+span::before{content:"";position:absolute;left:25px;top:6px;width:3px;height:7px;border:solid var(--txt);border-width:0 2px 2px 0;transform:rotate(45deg);z-index:1}
+.switch input:checked+span::before{content:"";position:absolute;left:31px;top:7px;width:4px;height:9px;border:solid var(--txt);border-width:0 2px 2px 0;transform:rotate(45deg);z-index:1}
 .app input[type="checkbox"],.app input[type="radio"]{accent-color:var(--txt)}
 button.chip{position:relative}
 button.chip.on,#p9 .ric-giorni button.chip.on{border-color:var(--txt);background:var(--txt);color:var(--bg)}
-button.chip.on::after{content:"";position:absolute;top:4px;right:4px;width:3px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+button.chip.on::after{content:"";position:absolute;top:50%;left:12px;width:4px;height:8px;margin-top:-6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+button.chip.on{padding-left:25px}
+.giorni button.chip,#p9 .ric-giorni button.chip{min-width:52px;padding-inline:6px}
+.giorni button.chip.on,#p9 .ric-giorni button.chip.on{padding-left:20px}
+.giorni button.chip.on::after,#p9 .ric-giorni button.chip.on::after{left:8px}
+.ric-giorni{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));max-width:480px}
+/* sette giorni in una riga di telefono: il segno sta sotto il nome */
+@container rec (max-width:559px){.giorni button.chip,#p9 .ric-giorni button.chip{min-width:0}.giorni button.chip.on,.giorni button.chip,#p9 .ric-giorni button.chip.on,#p9 .ric-giorni button.chip{padding:4px 0}.ric-giorni{grid-template-columns:repeat(auto-fill,minmax(max(44px,2.9em),1fr))}.giorni button.chip.on::after,#p9 .ric-giorni button.chip.on::after{top:auto;bottom:4px;left:50%;margin:0 0 0 -3px;width:3px;height:6px}}
 @media (forced-colors:active){
   .switch input:checked+span{background:Highlight;border-color:Highlight}
   .switch input:checked+span::after{background:HighlightText}
@@ -11527,17 +11990,15 @@ button.chip.on::after{content:"";position:absolute;top:4px;right:4px;width:3px;h
 .cal-griglia button small{font-weight:400;color:var(--muted)}
 .cal-griglia button.scelto small{color:inherit}
 .cal-leg{margin:4px 0 0}
-/* quanto hai speso: una fila divisa da filetti, non riquadri */
-.ric-periodi{gap:0}
-/* i filetti sono ombre e non bordi: un bordo sul pulsante chiederebbe 3:1 */
-.ric-periodi button.tile{border:0;border-radius:0;background:transparent}
-.ric-periodi button.tile:nth-child(even){box-shadow:-1px 0 0 var(--line)}
-.ric-periodi button.tile:nth-child(3){box-shadow:0 -1px 0 var(--line)}
-.ric-periodi button.tile:nth-child(4){box-shadow:-1px 0 0 var(--line),0 -1px 0 var(--line)}
-.ric-periodi button.tile[aria-pressed="true"]{background:var(--s2);box-shadow:inset 0 -3px 0 var(--accent-txt)}
-@container rec (min-width:920px){.ric-periodi button.tile:not([aria-pressed="true"]):nth-child(n+2){box-shadow:-1px 0 0 var(--line)}}
+/* quanto hai speso: il periodo scelto è pieno, gli altri si accendono al passaggio */
+.ric-periodi{gap:8px}
+.ric-periodi button.tile{gap:6px;padding:18px 20px;border:0;border-radius:20px;background:var(--s2);transition:background-color .3s var(--curva),transform .4s var(--scatto)}
+.ric-periodi button.tile:hover{background:color-mix(in srgb,var(--txt) 12%,var(--s2))}
+.ric-periodi button.tile:active{transform:scale(.97)}
+.ric-periodi button.tile[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);box-shadow:none}
+.ric-periodi button.tile[aria-pressed="true"] :is(.l,.nota){color:inherit}
 .ric-az-b .ric-segnaposto{visibility:hidden}
-@container rictab (max-width:599px){#p4 .ric-tab .ric-segnaposto{display:none}}
+@container rictab (max-width:559px){#p4 .ric-tab .ric-segnaposto{display:none}}
 /* asse delle scadenze: "oggi" sopra, i mesi sotto: nessun mese sparisce */
 .costi-asse .costi-traccia{height:2.7em}
 .costi-oggi{top:0}
@@ -11545,7 +12006,7 @@ button.chip.on::after{content:"";position:absolute;top:4px;right:4px;width:3px;h
 .costi-etm.primo{transform:none}
 /* linea corta (o testo grande): un mese sì e uno no, poi uno ogni tre; il primo resta sempre */
 .costi-asse .costi-traccia{container:asse / inline-size}
-@container asse (max-width:28em){.costi-etm.alterno{display:none}}
+@container asse (max-width:34em){.costi-etm.alterno{display:none}}
 @container asse (max-width:16em){.costi-etm.alterno,.costi-etm.fitto{display:none}.costi-etm:not(.fitto){display:inline}}
 /* telefono: filtri, tratte e fonti a richiesta */
 .ric-filtri-b{display:none}
@@ -11564,7 +12025,7 @@ button.chip.on::after{content:"";position:absolute;top:4px;right:4px;width:3px;h
 @media (pointer:coarse){.app input:not([type="checkbox"]):not([type="range"]),.app select,.app details>summary,.p1-verdetto button.val{min-height:44px}}
 /* sotto le barre fisse il fuoco da tastiera non deve sparire (vedi anche _scopriFuoco) */
 @container rec (max-width:719px){.main :is(button,a[href],input,select,textarea,summary,[tabindex]){scroll-margin-top:calc(var(--rec-top) + 64px);scroll-margin-bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
-.campo-err{display:block;color:var(--bad);font-size:12px;font-weight:400}
+.campo-err{display:block;color:var(--bad);font-size:13px;font-weight:400}
 .campo-err[hidden]{display:none}
 .app [aria-invalid="true"]{border-color:var(--bad)}
 /* schermo basso (zoom 400%): schede e barra scorrono con la pagina */
@@ -11578,6 +12039,62 @@ button.chip.on::after{content:"";position:absolute;top:4px;right:4px;width:3px;h
   .ric-leg i.stima{background:Canvas;border-color:CanvasText}
   :focus-visible{outline:3px solid CanvasText!important;outline-offset:2px!important}
 }
+.vg-tratta b,.ric-auto-testa h2{min-width:0;overflow-wrap:anywhere}
+.main .nota{overflow-wrap:anywhere}
+/* schermo stretto e testo molto ingrandito: gli em della soglia seguono la grandezza del testo scelta dall'utente */
+@container rec (max-width:17em){
+h1{font-size:1.6em}
+.barra{display:flex;overflow-x:auto}.barra button{flex:1 0 auto;min-width:72px;padding-inline:10px;overflow-wrap:normal}.barra .cursore{display:none}.barra button.active{background:var(--s1)}
+.main table.vg-tab tr.vg-viaggio{grid-template-columns:auto minmax(0,1fr) 36px;grid-template-rows:auto;grid-template-areas:"tratta tratta tratta" "km spesa apri";align-items:center}
+.main table.vg-barre td.vg-b{display:none}
+.vg-x span:nth-child(even),.vg-asse span:nth-last-child(-n+11):not(:last-child){visibility:hidden}
+.main table.vg-barre tr,.main table.vg-barre tr:has(th){display:flex;flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid var(--line)}.main table.vg-barre :is(th,td.dx){border:0;padding-left:0}
+.main .ric-periodi,.main .p1-fatti,.main .costi-zona{grid-template-columns:minmax(0,1fr)}
+}
+/* == ritocchi: ritmo fra i blocchi, colonne di altezza diversa == */
+.p1-coppie.larga,.grid.vg-temp,.ric-p9,#p7 .grid.g2{align-items:start}
+.ric-livello{margin:14px 0 12px}
+.nota+.row,.nota+.inp,.graf+.nota,.vuoto+.row{margin-top:12px}
+.costi-eroe *+.costi-titolo{margin-top:20px}
+.costi-eroe>h2+.costi-titolo{margin-top:0}
+.campi+table,.vg-barra+table{margin-top:8px}
+@container rec (min-width:920px){.vg-temp{--vg-alt:440px}.vg-temp .vg-y{height:440px}}
+/* == movimento ==================================================================
+   Un solo momento da palcoscenico (il palco che si accende); altrove i grafici si disegnano una volta,
+   quando si entra nella pagina (.entra, tolta da _entra). Mai durante gli aggiornamenti dei dati. */
+@keyframes sorgi{from{opacity:0;transform:translateY(18px)}}
+@keyframes cresci{from{transform:scaleY(0)}}
+@keyframes allarga{from{transform:scaleX(0)}}
+@keyframes svela{from{clip-path:inset(-20px 100% -20px -20px)}to{clip-path:inset(-20px)}}
+@keyframes entra-auto{from{opacity:0;transform:translateX(90px)}}
+@keyframes accendi{from{width:0}}
+@keyframes luci{from{opacity:0}}
+@keyframes conta{from{--rec-n:0}}
+.entra>:not(h1),.entra>.mosaico>*{animation:sorgi .7s var(--curva) backwards}
+.entra>.mosaico{animation:none}
+.entra>:nth-child(3),.entra>.mosaico>:nth-child(1){animation-delay:.06s}
+.entra>:nth-child(4),.entra>.mosaico>:nth-child(2){animation-delay:.11s}
+.entra>:nth-child(5),.entra>.mosaico>:nth-child(3){animation-delay:.16s}
+.entra>.mosaico>:nth-child(4){animation-delay:.2s}
+.entra>.mosaico>:nth-child(5){animation-delay:.24s}
+.entra>.mosaico>:nth-child(n+6){animation-delay:.28s}
+.entra .graf .colonna i,.entra .vg-col i{transform-origin:50% 100%;animation:cresci .8s var(--curva) backwards}
+.entra .impilata,.entra .costi-barra,.entra .vg-asta i,.entra .vg-b i,.entra .vg-pila,.entra .p1-parti,.entra .conto i{transform-origin:0 50%;animation:allarga .9s var(--curva) .1s backwards}
+.entra .bar:not(.scena .bar) i{animation:accendi 1s var(--curva) .1s backwards}
+.entra .graf .colonna i,.entra .vg-col i{animation-delay:calc(var(--n,0)*28ms + 120ms)}
+.entra .tracciato svg,.entra .linee,.entra .vg-area svg{animation:svela 1.1s var(--curva) .15s backwards}
+.entra .scena::before{animation:luci 1.2s ease-out backwards}
+.entra .scena .stato-foto img{animation:entra-auto 1s var(--curva) .1s backwards}
+.entra .scena .bar i{animation:accendi 1.1s var(--curva) .1s backwards}
+.entra .scena .tacca{animation:luci .5s ease-out .8s backwards}
+/* il numero sale: il testo vero resta quello, sopra si vede il contatore */
+.enorme .conta{position:relative;color:transparent}
+.enorme .conta::after{content:counter(rec-n);counter-reset:rec-n var(--rec-n);position:absolute;inset:0 auto auto 0;color:var(--w-txt);animation:conta .95s var(--curva) .1s backwards}
+/* fuori vista o con la scheda nascosta niente gira a vuoto */
+.ferma-moto *,.ferma-moto *::before,.ferma-moto *::after{animation-play-state:paused!important}
+/* "Animazioni: spente" nelle impostazioni e la preferenza del sistema dicono la stessa cosa */
+.app[data-moto="no"] *,.app[data-moto="no"] *::before,.app[data-moto="no"] *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+@media (prefers-reduced-motion:reduce){.app *,.app *::before,.app *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 `;
 
 /** collegamento a una pagina del pannello, nel colore del testo */
@@ -11586,16 +12103,35 @@ function _p1Vai(p, testo) { return `<button type="button" class="p1-vai" data-p=
 const PAGES = () => ({
   p1: `<h1>${_t("nav_p1", "Panoramica")}</h1>
   <div class="avvisi" data-c="avvisi"></div>
-  <div class="stato p1-stato">
-    <p class="frase" data-c="frase">—</p>
-    <div class="carica-num">
-      <p class="enorme"><span class="sr">${_t("lbl_batteria", "Batteria")}</span><button type="button" class="val" data-more="batt"><span data-f="batt">—</span></button><span data-c="batt-pct">%</span></p>
-      <p class="autonomia"><button type="button" class="val" data-more="range"><span data-f="range" data-conv="km">—</span></button><small>${_t("u_autonomia")}</small></p>
+  <div class="stato p1-stato palco">
+    <div class="scena" data-c="scena">
+      <p class="frase" data-c="frase">—</p>
+      <div class="carica-num">
+        <p class="enorme"><span class="sr">${_t("lbl_batteria", "Batteria")}</span><button type="button" class="val" data-more="batt"><span data-f="batt">—</span></button><span data-c="batt-pct">%</span></p>
+        <p class="autonomia"><button type="button" class="val" data-more="range"><span data-f="range" data-conv="km">—</span></button><small>${_t("u_autonomia")}</small></p>
+      </div>
+      <div class="batteria"><div class="piano">
+        <div role="img" data-c="batteria"><div class="bar"><i data-b="battbar" style="width:0%"></i><span class="onda"></span></div></div>
+        <b class="tacca" data-c="tacca" aria-hidden="true"></b>
+      </div></div>
+      <div class="stato-foto" data-c="carimg"></div>
+      <div class="fx" aria-hidden="true"><i class="lampo"></i><i class="cerchio"></i><i class="cerchio"></i><i class="aria"></i><i class="raggio"></i></div>
     </div>
-    <div class="stato-foto" data-c="carimg"></div>
-    <div class="batteria">
-      <div role="img" data-c="batteria"><div class="bar"><i data-b="battbar" style="width:0%"></i></div></div>
-      <b class="tacca" data-c="tacca" aria-hidden="true"></b>
+    <div class="plancia">
+      <div class="stato-azioni comandi">
+        <div class="p1-principali">
+          <button type="button" class="btn grande" data-cmd="charge">${_ico("ricarica", 20)}${_t("u_avvia_carica")}</button>
+          <button type="button" class="btn grande" data-cmd="charge_stop">${_ico("ferma", 20)}${_t("u_ferma_carica")}</button>
+          <button type="button" class="btn grande" data-cmd="ac">${_ico("clima", 20)}${_t("u_avvia_clima")}</button>
+        </div>
+        <div class="trova"><p>${_t("u_trova")}</p>
+          <div class="coppia">
+            <button type="button" class="btn" data-cmd="flash">${_ico("faro")}${_t("u_lampeggia")}</button>
+            <button type="button" class="btn" data-cmd="horn">${_ico("clacson")}${_t("u_clacson")}</button>
+          </div>
+        </div>
+        <p class="esito" role="status" data-esito="auto"></p>
+      </div>
       <dl class="p1-fatti">
         <div><dt>${_t("p1_a_bordo")}</dt><dd><button type="button" class="val" data-more="batt_kwh"><span data-f="batt_kwh" data-conv="num" data-u=" kWh">—</span></button></dd></div>
         <div data-c="p1-obiettivo"><dt>${_t("p1_obiettivo")}</dt><dd data-c="obiettivo"></dd></div>
@@ -11604,35 +12140,22 @@ const PAGES = () => ({
         <div data-c="p1-wb"><dt>${_t("u_wallbox_ora")}</dt><dd><button type="button" class="val" data-more="charging"><span data-v="cmd_wb">—</span></button></dd></div>
         <div data-c="p1-fine"><dt>${_t("u_fine_ric")}</dt><dd><button type="button" class="val" data-more="ora_compl"><span data-v="cmd_ora">—</span></button></dd></div>
       </dl>
-    </div>
-    <div class="stato-azioni comandi">
-      <div class="p1-principali">
-        <button type="button" class="btn grande" data-cmd="charge">${_ico("ricarica", 20)}${_t("u_avvia_carica")}</button>
-        <button type="button" class="btn grande" data-cmd="charge_stop">${_ico("ferma", 20)}${_t("u_ferma_carica")}</button>
-        <button type="button" class="btn grande" data-cmd="ac">${_ico("clima", 20)}${_t("u_avvia_clima")}</button>
+      <div class="stato-testo p1-agg">
+        <p class="aggiornato" data-c="p1-agg"><span data-c="aggiornato"></span><button type="button" class="btn testo" data-cmd="refresh_car">${_ico("aggiorna")}${_t("u_aggiorna")}</button></p>
+        <p class="esito" role="status" data-esito="refresh_car"></p>
       </div>
-      <div class="trova"><p>${_t("u_trova")}</p>
-        <div class="coppia">
-          <button type="button" class="btn" data-cmd="flash">${_ico("faro")}${_t("u_lampeggia")}</button>
-          <button type="button" class="btn" data-cmd="horn">${_ico("clacson")}${_t("u_clacson")}</button>
-        </div>
-      </div>
-      <p class="esito" role="status" data-esito="auto"></p>
-    </div>
-    <div class="stato-testo p1-agg">
-      <p class="aggiornato" data-c="p1-agg"><span data-c="aggiornato"></span><button type="button" class="btn testo" data-cmd="refresh_car">${_ico("aggiorna")}${_t("u_aggiorna")}</button></p>
-      <p class="esito" role="status" data-esito="refresh_car"></p>
     </div>
   </div>
 
-  <section class="sez p1-giornata">
+  <div class="mosaico">
+  <section class="sez intera p1-giornata">
     <div class="p1-testa"><h2>${_t("tr_titolo")}</h2><ul class="p1-legenda" data-c="tr-legenda"></ul></div>
     <div class="tracciato" data-c="tracciato"></div>
     <p class="vuoto" data-c="tr-vuoto"></p>
     <details class="apri"><summary>${_t("tr_dettagli")}</summary><ol class="eventi" data-c="eventi"></ol></details>
   </section>
 
-  <section class="sez p1-oggi">
+  <section class="sez intera p1-oggi">
     <h2>${_t("u_oggi_mese")}</h2>
     <p class="vuoto" data-c="p1-oggi-vuoto" hidden>${_t("p1_oggi_vuoto")}</p>
     <div class="numeri sei p1-numeri">
@@ -11646,92 +12169,86 @@ const PAGES = () => ({
     <p class="nota" data-c="p1-fermo" hidden></p>
   </section>
 
-  <div class="p1-due">
-    <div class="p1-col">
-      <section class="sez p1-pronto">
-        <h2>${_t("nav_p12", "Pronto per partire")}</h2>
-        <p class="p1-verdetto"><span class="sr">${_t("lrn_status", "Stato")}: </span><b data-l="tile">—</b></p>
-        <p class="p1-sotto" data-c="p1-partenza"></p>
-        ${_p1Vai("p12", _t("u_pronto_apri"))}
-      </section>
-      <section class="sez">
-        <h2>${_t("h3_efficienza", "Efficienza")}</h2>
-        <div class="numeri tre p1-eff">
-          <div class="num"><button type="button" class="val v" data-more="kwh_100"><span data-f="kwh_100" data-dec="2" data-conv="eff">—</span></button><span class="l" data-p1u="u_eff_kwh100">${_t("u_eff_kwh100")}</span></div>
-          <div class="num"><button type="button" class="val v" data-more="km_per_kwh"><span data-f="km_per_kwh" data-dec="2" data-conv="perkwh">—</span></button><span class="l" data-p1u="u_eff_kmkwh">${_t("u_eff_kmkwh")}</span></div>
-          <div class="num"><button type="button" class="val v" data-more="perc_100km"><span data-f="perc_100km" data-dec="1" data-u="%" data-conv="eff">—</span></button><span class="l" data-p1u="u_eff_perc">${_t("u_eff_perc")}</span></div>
-          <div class="num"><button type="button" class="val v" data-more="costo_100"><span data-f="costo_100" data-dec="2" data-conv="eur100">—</span></button><span class="l" data-p1u="u_eff_costo100">${_t("u_eff_costo100")}</span></div>
-          <div class="num"><button type="button" class="val v" data-more="costo_km"><span data-f="costo_km" data-dec="3" data-conv="eur100">—</span></button><span class="l" data-p1u="u_eff_costokm">${_t("u_eff_costokm")}</span></div>
-        </div>
-        <p class="nota" data-c="p1-eff-nota">${_t("p1_eff_nota")}</p>
-        <p class="vuoto" data-c="p1-eff-vuoto" hidden>${_t("p1_eff_vuoto")}</p>
-      </section>
+  <section class="sez p1-pronto terzo">
+    <h2>${_t("nav_p12", "Pronto per partire")}</h2>
+    <span class="segno" data-c="p1-segno" aria-hidden="true"></span>
+    <p class="p1-verdetto"><span class="sr">${_t("lrn_status", "Stato")}: </span><b data-l="tile">—</b></p>
+    <p class="p1-sotto" data-c="p1-partenza"></p>
+      <div class="p1-serve" data-c="p1-serve" hidden><div class="ric-livello" aria-hidden="true"><div class="bar"><i data-l="socbar" style="width:0%"></i></div><span class="ric-tacca" data-c="p1-serve-tacca"></span></div><p>${_t("ric_serve")} <b data-l="target">—</b></p></div>
+    ${_p1Vai("p12", _t("u_pronto_apri"))}
+  </section>
+
+  <section class="sez terzo">
+    <h2>${_t("h3_efficienza", "Efficienza")}</h2>
+    <div class="numeri tre p1-eff">
+      <div class="num"><button type="button" class="val v" data-more="kwh_100"><span data-f="kwh_100" data-dec="2" data-conv="eff">—</span></button><span class="l" data-p1u="u_eff_kwh100">${_t("u_eff_kwh100")}</span></div>
+      <div class="num"><button type="button" class="val v" data-more="km_per_kwh"><span data-f="km_per_kwh" data-dec="2" data-conv="perkwh">—</span></button><span class="l" data-p1u="u_eff_kmkwh">${_t("u_eff_kmkwh")}</span></div>
+      <div class="num"><button type="button" class="val v" data-more="perc_100km"><span data-f="perc_100km" data-dec="1" data-u="%" data-conv="eff">—</span></button><span class="l" data-p1u="u_eff_perc">${_t("u_eff_perc")}</span></div>
+      <div class="num"><button type="button" class="val v" data-more="costo_100"><span data-f="costo_100" data-dec="2" data-conv="eur100">—</span></button><span class="l" data-p1u="u_eff_costo100">${_t("u_eff_costo100")}</span></div>
+      <div class="num"><button type="button" class="val v" data-more="costo_km"><span data-f="costo_km" data-dec="3" data-conv="eur100">—</span></button><span class="l" data-p1u="u_eff_costokm">${_t("u_eff_costokm")}</span></div>
     </div>
-    <div class="p1-col">
-      <section class="sez">
-        <h2>${_t("h3_ultima_ricarica", "Ultima ricarica")}</h2>
-        <p class="vuoto" data-c="p1-ult-vuoto" hidden>${_t("p1_ult_vuoto")}</p>
-        <div data-c="p1-ult-righe">
-        <div class="row"><span>${_t("p1_quando")}</span><b data-v="p1_ult_data">—</b></div>
-        <div class="row"><span data-c="p1-l-ult"></span><b><span data-f="energia_ult" data-conv="num" data-u=" kWh">—</span></b></div>
-        <div class="row"><span>${_t("lbl_batteria", "Batteria")}</span><b data-f="batt_ult_pct">—</b></div>
-        <div class="row"><span>${_t("p1_potenza")}</span><b><span data-f="media_ult" data-conv="num" data-u=" kW">—</span></b></div>
-        <div class="row"><span>${_t("p1_costo")}</span><b><span data-f="costo_ult" data-dec="2" data-conv="eur">—</span></b></div>
-        <div class="row" data-c="p1-resa"><span>${_t("p1_resa")}</span><b><span data-f="eff_ric" data-conv="num" data-u="%">—</span></b></div>
-        </div>
-        <div class="p1-vie">${_p1Vai("p4", _t("nav_p4", "Ricariche"))}<span data-c="p1-vai-wb">${_p1Vai("p11", "Wallbox")}</span></div>
-      </section>
+    <p class="nota" data-c="p1-eff-nota">${_t("p1_eff_nota")}</p>
+    <p class="vuoto" data-c="p1-eff-vuoto" hidden>${_t("p1_eff_vuoto")}</p>
+  </section>
+
+  <section class="sez terzo">
+    <h2>${_t("h3_ultima_ricarica", "Ultima ricarica")}</h2>
+    <p class="vuoto" data-c="p1-ult-vuoto" hidden>${_t("p1_ult_vuoto")}</p>
+    <div data-c="p1-ult-righe">
+    <div class="p1-salto" data-c="p1-salto" aria-hidden="true"></div>
+    <div class="row"><span>${_t("p1_quando")}</span><b data-v="p1_ult_data">—</b></div>
+    <div class="row"><span data-c="p1-l-ult"></span><b><span data-f="energia_ult" data-conv="num" data-u=" kWh">—</span></b></div>
+    <div class="row"><span>${_t("lbl_batteria", "Batteria")}</span><b data-f="batt_ult_pct">—</b></div>
+    <div class="row"><span>${_t("p1_potenza")}</span><b><span data-f="media_ult" data-conv="num" data-u=" kW">—</span></b></div>
+    <div class="row"><span>${_t("p1_costo")}</span><b><span data-f="costo_ult" data-dec="2" data-conv="eur">—</span></b></div>
+    <div class="row" data-c="p1-resa"><span>${_t("p1_resa")}</span><b><span data-f="eff_ric" data-conv="num" data-u="%">—</span></b></div>
     </div>
+    <div class="p1-vie">${_p1Vai("p4", _t("nav_p4", "Ricariche"))}<span data-c="p1-vai-wb">${_p1Vai("p11", "Wallbox")}</span></div>
+  </section>
+
+  <section class="sez p1-posizione">
+    <h2>${_t("u_posizione")}</h2>
+    <p class="p1-verdetto"><button type="button" class="val" data-more="loc"><b data-v="cmd_zona">—</b></button></p>
+    <p class="p1-sotto"><span class="sr">${_t("u_indirizzo")}: </span><span data-v="cmd_addr">—</span></p>
+    <p class="p1-sotto" data-c="p1-moto"><span class="sr">${_t("lbl_viaggio_in_corso", "Viaggio in corso")}: </span><span data-f="trip_attivo">—</span></p>
+    <div class="mapbox" id="evmap"></div>
+    <div class="p1-storia" data-c="pos-history"><p class="vuoto">${_t("p1_no_pos")}</p></div>
+  </section>
+
+  <div class="p1-lato">
+    <section class="sez" data-c="tyres" style="display:none">
+      <h2>${_t("h3_pressione_gomme", "Pressione gomme")}</h2>
+      <div class="gomme p1-gomme" data-c="tyre-rows"></div>
+      <p class="nota">${_t("p1_gomme_nota")}</p>
+      <p class="vuoto" data-c="p1-gomme-vuoto" hidden>${_t("p1_gomme_vuoto")}</p>
+    </section>
+    <section class="sez">
+      <h2>${_t("h3_scadenze_e_manutenzione", "Scadenze e manutenzione")}</h2>
+      <div class="p1-sc" data-c="tab-scadenze-p1"></div>
+      ${_p1Vai("p6", _t("nav_p6", "Manutenzione"))}
+    </section>
   </div>
 
-  <div class="p1-due p1-mappa">
-    <div class="p1-col">
-      <section class="sez p1-posizione">
-        <h2>${_t("u_posizione")}</h2>
-        <p class="p1-verdetto"><button type="button" class="val" data-more="loc"><b data-v="cmd_zona">—</b></button></p>
-        <p class="p1-sotto"><span class="sr">${_t("u_indirizzo")}: </span><span data-v="cmd_addr">—</span></p>
-        <p class="p1-sotto" data-c="p1-moto"><span class="sr">${_t("lbl_viaggio_in_corso", "Viaggio in corso")}: </span><span data-f="trip_attivo">—</span></p>
-        <div class="mapbox" id="evmap"></div>
-        <div class="p1-storia" data-c="pos-history"><p class="vuoto">${_t("p1_no_pos")}</p></div>
-      </section>
-    </div>
-    <div class="p1-col">
-      <section class="sez" data-c="tyres" style="display:none">
-        <h2>${_t("h3_pressione_gomme", "Pressione gomme")}</h2>
-        <div class="gomme p1-gomme" data-c="tyre-rows"></div>
-        <p class="nota">${_t("p1_gomme_nota")}</p>
-        <p class="vuoto" data-c="p1-gomme-vuoto" hidden>${_t("p1_gomme_vuoto")}</p>
-      </section>
-      <section class="sez">
-        <h2>${_t("h3_scadenze_e_manutenzione", "Scadenze e manutenzione")}</h2>
-        <div data-c="tab-scadenze-p1"></div>
-        ${_p1Vai("p6", _t("nav_p6", "Manutenzione"))}
-      </section>
-      <section class="sez">
-        <h2>${_t("h3_automazioni_attive", "Automazioni attive")}</h2>
-        <div class="p1-auto" data-c="autos-on"></div>
-        ${_p1Vai("p9", _t("nav_p9", "Automazioni"))}
-      </section>
-    </div>
-  </div>
+  <section class="sez terzo p1-automazioni">
+    <h2>${_t("h3_automazioni_attive", "Automazioni attive")}</h2>
+    <div class="p1-auto" data-c="autos-on"></div>
+    ${_p1Vai("p9", _t("nav_p9", "Automazioni"))}
+  </section>
 
-  <div class="p1-due">
-    <div class="p1-col">
-      <section class="sez">
-        <h2>${_t("u_risparmio_netto")}</h2>
-        <p class="p1-verdetto"><span class="sr">${_t("u_netto")}: </span><b><span data-f="risp_netto_tot" data-dec="2" data-conv="eur">—</span></b></p>
-        <div class="row"><span data-c="p1-l-carb"></span><b><span data-f="risp_tot" data-dec="2" data-conv="eur">—</span></b></div>
-        <div class="row"><span>${_t("lbl_tagliandi", "+ Tagliandi")}</span><b><span data-f="risp_tagliandi" data-dec="2" data-conv="eur">—</span></b></div>
-        <div class="row"><span>${_t("lbl_bollo", "+ Bollo")}</span><b><span data-f="risp_bollo" data-dec="2" data-conv="eur">—</span></b></div>
-        ${_p1Vai("p7", _t("nav_p7", "Risparmi"))}
-      </section>
-    </div>
-    <div class="p1-col">
-      <section class="sez p1-km">
-        <h2 data-p1u="u_km7">${_t("u_km7")}</h2>
-        <div data-c="km7"></div>
-      </section>
-    </div>
+  <section class="sez terzo p1-risp">
+    <h2>${_t("u_risparmio_netto")}</h2>
+    <p class="p1-verdetto"><span class="sr">${_t("u_netto")}: </span><b><span data-f="risp_netto_tot" data-dec="2" data-conv="eur">—</span></b></p>
+    <div class="p1-parti" data-c="p1-parti" aria-hidden="true" hidden></div>
+    <div class="row"><span><i class="p1-q q1"></i><span data-c="p1-l-carb"></span></span><b><span data-f="risp_tot" data-dec="2" data-conv="eur">—</span></b></div>
+    <div class="row"><span><i class="p1-q q2"></i>${_t("lbl_tagliandi", "+ Tagliandi")}</span><b><span data-f="risp_tagliandi" data-dec="2" data-conv="eur">—</span></b></div>
+    <div class="row"><span><i class="p1-q q3"></i>${_t("lbl_bollo", "+ Bollo")}</span><b><span data-f="risp_bollo" data-dec="2" data-conv="eur">—</span></b></div>
+    ${_p1Vai("p7", _t("nav_p7", "Risparmi"))}
+  </section>
+
+  <section class="sez p1-km terzo">
+    <h2 data-p1u="u_km7">${_t("u_km7")}</h2>
+    <div data-c="km7"></div>
+  </section>
   </div>`,
 
   p2: `<h1>Viaggi</h1>
@@ -11776,9 +12293,9 @@ const PAGES = () => ({
   <section class="sez senza-filo"><h2>${_t("vg_h_30")}</h2><div data-vg="g30"></div></section>
   <section class="sez">
     <h2>${_t("vg_per_periodo")}</h2>
-    <table class="vg-per" data-vg="per"><caption class="sr">${_t("vg_per_periodo")}</caption>
+    <div class="scorri"><table class="vg-per" data-vg="per"><caption class="sr">${_t("vg_per_periodo")}</caption>
       <thead><tr><th>${_t("vg_periodo")}</th><th class="dx" data-vg-col="km">${_t("vg_distanza")}</th><th class="dx">${_t("vg_usata")}</th><th class="dx">${_t("vg_caricata")}</th><th class="dx" data-vg-col="casa">${_t("vg_rete_casa")}</th><th class="dx" data-vg-col="fv">${_t("vg_sole")}</th><th class="dx" data-vg-col="batteria">${_t("vg_batt_casa")}</th><th class="dx" data-vg-col="pubblica">${_t("vg_colonnine")}</th></tr></thead>
-      <tbody>${["Oggi", "Ieri", "Settimana", "Mese", "Anno"].map((p) => `<tr><th scope="row">${p}</th>${["km", "usati", "caricati", "casa", "fv", "batteria", "pubblica"].map((c) => `<td class="dx" data-per="${p.toLowerCase()}|${c}" data-vg-col="${c}">—</td>`).join("")}</tr>`).join("")}</tbody></table>
+      <tbody>${["Oggi", "Ieri", "Settimana", "Mese", "Anno"].map((p) => `<tr><th scope="row">${p}</th>${["km", "usati", "caricati", "casa", "fv", "batteria", "pubblica"].map((c) => `<td class="dx" data-per="${p.toLowerCase()}|${c}" data-vg-col="${c}">—</td>`).join("")}</tr>`).join("")}</tbody></table></div>
     <button type="button" class="btn vg-altre" data-cmd="vg-fonti" aria-expanded="false">${_t("vg_per_fonti")}</button>
   </section>
   <div class="grid g2">
@@ -12253,6 +12770,8 @@ const PAGES = () => ({
     <div class="costi-temi">${THEMES.map(([id, , label]) => `<button type="button" class="costi-tema" data-palette="${id}"><span class="costi-ant" data-ant="${id}" aria-hidden="true"><i></i><b></b><em></em></span><span>${_t("theme_" + id, label)}</span></button>`).join("")}</div>
     <h3>${_t("costi_modo")}</h3>
     <div class="modes costi-modi"><button type="button" data-mode="dark">${_ico("luna")}<span>${_t("mode_dark", "Scuro")}</span></button><button type="button" data-mode="light">${_ico("sole")}<span>${_t("mode_light", "Chiaro")}</span></button></div>
+    <div class="inp"><span>${_t("costi_moto")}</span><label class="switch"><input type="checkbox" role="switch" data-moto-sw aria-label="${_t("costi_moto")}"><span></span></label></div>
+    <p class="nota">${_t("costi_moto_nota")}</p>
     <label class="inp"><span>${_t("lbl_lingua_pannello", "Lingua pannello")}</span>
       <select data-lang>
         <option value="">${_t("costi_lingua_auto")}</option>
