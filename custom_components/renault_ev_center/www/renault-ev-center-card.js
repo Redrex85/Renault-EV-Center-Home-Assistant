@@ -24,7 +24,7 @@
  * Testi e fondo dal tema di Home Assistant; il palco segue i colori scelti nel pannello. Lingua, miglia, sterline e separatore
  * decimale sono quelli scelti nel pannello.
  */
-const CARD_VER = "1.5.0-beta";
+const CARD_VER = "1.6.0";
 let _cardVerChecked = false;
 /** stesso carattere del pannello, da un file locale: si registra una volta sola nel documento */
 (function () {

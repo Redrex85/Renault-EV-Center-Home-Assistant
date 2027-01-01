@@ -33,11 +33,13 @@ class _Dummy:
 
 
 _mod("homeassistant")
+_mod("homeassistant.exceptions", ServiceValidationError=Exception)
 _mod("homeassistant.config_entries", ConfigEntry=_Dummy)
 _mod("homeassistant.const", EVENT_HOMEASSISTANT_STOP="x",
      STATE_UNAVAILABLE="unavailable", STATE_UNKNOWN="unknown")
-_mod("homeassistant.core", HomeAssistant=_Dummy)
+_mod("homeassistant.core", HomeAssistant=_Dummy, callback=lambda f: f)
 _mod("homeassistant.helpers")
+_mod("homeassistant.helpers.entity_registry")
 _mod("homeassistant.helpers.device_registry", DeviceInfo=dict)
 _mod("homeassistant.helpers.event", async_track_state_change_event=lambda *a, **k: None)
 _mod("homeassistant.helpers.update_coordinator", DataUpdateCoordinator=_Base, UpdateFailed=Exception)

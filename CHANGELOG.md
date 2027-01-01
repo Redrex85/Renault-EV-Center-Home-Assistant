@@ -1,3 +1,18 @@
+## 1.6.0 - Grafica nuova, tutte le migliorie e fix tagliando
+
+> **IT — ATTENZIONE: CAMBIA LA GRAFICA.** Aggiornando a questa versione cambia l'aspetto di tutto: pannello e card hanno un disegno nuovo, con colori, font e schermate diversi. Dentro trovi tutte le migliorie e aggiunte delle ultime versioni (carica intelligente, ore economiche, notifiche con pulsanti) e i fix: dati, comandi e servizi restano gli stessi, cambia solo come si vedono. La prima volta che apri può sembrare un altro programma: è normale.
+>
+> **EN — WARNING: THE LOOK CHANGES.** Updating to this version changes the appearance of everything: the panel and the card have a new design, with different colors, fonts and screens. Inside you find all the improvements and additions from the recent releases (smart charging, off-peak hours, notification buttons) plus fixes: data, controls and services stay the same, only the way they look changes. The first time you open it, it may look like a different app: that's expected.
+
+Versione stabile: diventa l'ultima disponibile per tutti su HACS, al posto della 1.2.5, anche per chi finora usava le beta.
+
+### Da 1.2.5 a 1.6.0
+
+- **Nuova grafica** (dalla 1.5.0-beta): pannello e card ridisegnati, cinque temi, nuovo carattere incluso, foto auto ritoccate.
+- **Carica intelligente, ore economiche, notifiche con pulsanti** (dalla 1.4.0-beta).
+- **Media per stagione** con km, costo e confronto anno su anno (dalla 1.5.1-beta).
+- **Fix di questa versione — Tagliando**: con la sola data salvata conta ora solo la data: non arriva più la scadenza a chilometraggio (né la notifica) ricavata dall'ultimo tagliando. Se salvi sia km sia data, quale dei due conta lo decide "Tagliando: scadenza per km o data" in Configura. Il cambio gomme non cambia.
+
 ## 1.5.1-beta - Media per stagione con km e temperatura
 
 Versione beta. Cambia solo il pannello, nella pagina Analisi consumi: dati, comandi, servizi ed entita sono quelli della 1.5.0-beta. Verificata controllando il codice del pannello: non provata su un Home Assistant reale.

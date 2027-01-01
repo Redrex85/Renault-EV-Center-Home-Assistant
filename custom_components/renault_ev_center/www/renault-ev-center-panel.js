@@ -20,7 +20,7 @@
  */
 
 /** Versione compilata: usata per l'auto-refresh quando l'integrazione viene aggiornata. */
-const REC_VER = "1.5.1-beta";
+const REC_VER = "1.6.0";
 let _recVerChecked = false;
 /** il carattere del pannello: file locale, nessuna richiesta fuori casa. Una @font-face dentro
     lo shadow DOM non vale: si registra nel documento, una volta (la card usa la stessa funzione) */
